@@ -20,7 +20,7 @@ Astra uses photos and a plan as references to model in Archicad.
 - Find elements that match conditions on type, properties, and classifications.
 - Create and modify model elements, and work with views and layouts.
 - Export project data and use supported IFC and Teamwork commands.
-- Access **843 Archicad commands**, discovered on demand by your assistant.
+- Access **848 Archicad commands**, discovered on demand by your assistant.
 - Connect to multiple running Archicad instances.
 
 ## Quick start
