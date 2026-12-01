@@ -32,11 +32,31 @@ Publishing triggers `.github/workflows/release.yml`, which requires a successful
 builds and validates the wheel, source distribution and MCPB, uploads the Python
 packages to PyPI, and attaches all release files to GitHub. Both the versioned
 MCPB and `tapir-archicad.mcpb` download alias are included. The release is visible
-while the job runs; check Actions for completion.
+while the job runs. A publishing status notice links to CI or the publishing
+workflow; the original release notes and generated credits are preserved.
 
 The full test suite runs in normal CI rather than again during publishing. If CI
-is missing, still running or unsuccessful, publishing stops before building or
-uploading. Once CI passes, rerun the release workflow for the same tag.
+is queued or running, the release displays **Awaiting CI** and publishing exits
+without holding a runner. Completion of a master push CI run automatically
+resumes publishing for published releases targeting that exact commit. The
+latest CI run is checked again, so stale events cannot bypass a newer run.
+
+Failed, cancelled or missing CI blocks publication and creates or updates one
+tracking issue per release, mentioning the release author. Build or upload
+failures use the same issue. Rerunning CI successfully automatically retries a
+blocked release; rerun **Publish release** with the same tag to retry a build or
+upload failure. Successful publication changes the notice to **Packages and
+downloads published** and closes the tracking issue. Email and web delivery of
+mentions depends on the author's GitHub notification settings.
+
+The coordinator is loaded from master; package files are built from the exact
+commit checked by CI. Per-tag concurrency prevents overlapping publication.
+Draft releases and CI from pull requests or other repositories cannot publish.
+Merge this workflow change before using it. For an older release created with
+the previous workflow, manually run **Publish release** on master with its tag
+to opt into the updated flow. Infrastructure failures before the coordinator
+starts, or forced workflow cancellation, may prevent status/issue updates; enable
+GitHub Actions failure notifications as a fallback.
 
 ## One-time publisher setup
 
