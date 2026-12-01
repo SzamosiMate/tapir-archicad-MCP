@@ -48,7 +48,10 @@ def create_angle_dimensions(conn_header: ConnHeader, params: CreateAngleDimensio
     points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite. The
     dimensions are static (not associated with elements) and are created in the current database - the floor plan, or
     the section, elevation, interior elevation, worksheet or detail whose window is active - or in the one given by
-    databaseId. GetDetailsOfElements returns their lines, arc and measured angle.
+    databaseId. The settings are those ModifyAngleDimensions takes (pens, text height, text position and direction,
+    witness lines, marker and the text box with its leader line style); each new dimension is read back, and one that
+    did not keep a given setting fails with the settings named and is deleted again. GetDetailsOfElements returns their
+    lines, arc, measured angle and settings.
     """
     return conn_header.core.post_tapir_command(
         command="CreateAngleDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -64,7 +67,10 @@ register_tool_for_dispatch(
         "by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension "
         "favorite. The dimensions are static (not associated with elements) and are created in the current database - "
         "the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active - "
-        "or in the one given by databaseId. GetDetailsOfElements returns their lines, arc and measured angle."
+        "or in the one given by databaseId. The settings are those ModifyAngleDimensions takes (pens, text height, "
+        "text position and direction, witness lines, marker and the text box with its leader line style); each new "
+        "dimension is read back, and one that did not keep a given setting fails with the settings named and is "
+        "deleted again. GetDetailsOfElements returns their lines, arc, measured angle and settings."
     ),
     params_model=CreateAngleDimensionsParameters,
 )
@@ -90,7 +96,9 @@ def create_associative_dimensions(conn_header: ConnHeader, params: CreateAssocia
     """
     Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or
     elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an
-    element.
+    element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox,
+    textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or
+    witnessExtensionLine fails with the settings named and is deleted again.
     """
     return conn_header.core.post_tapir_command(
         command="CreateAssociativeDimensions",
@@ -105,7 +113,9 @@ register_tool_for_dispatch(
     description=(
         "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, "
         "baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate "
-        "instead of an element."
+        "instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not "
+        "keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, "
+        "clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again."
     ),
     params_model=CreateAssociativeDimensionsParameters,
 )
@@ -146,9 +156,8 @@ def create_beams(conn_header: ConnHeader, params: CreateBeamsParameters) -> dict
     """
     Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as
     ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool
-    defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper and length
-    of single segments. Not written by either command: the surfaces of the beam segments, and the cut fill pens before
-    Archicad 27.
+    defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length
+    and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="CreateBeams", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -162,9 +171,8 @@ register_tool_for_dispatch(
     description=(
         "Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as "
         "ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool "
-        "defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper and "
-        "length of single segments. Not written by either command: the surfaces of the beam segments, and the cut fill "
-        "pens before Archicad 27."
+        "defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, "
+        "length and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27."
     ),
     params_model=CreateBeamsParameters,
 )
@@ -320,7 +328,9 @@ def create_labels(conn_header: ConnHeader, params: CreateLabelsParameters) -> di
     """
     Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label
     library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the
-    favorite in favoriteName.
+    favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label
+    tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label
+    Selected Items: an associative label at its default position.
     """
     return conn_header.core.post_tapir_command(
         command="CreateLabels", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -334,7 +344,9 @@ register_tool_for_dispatch(
     description=(
         "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name "
         "its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default "
-        "or of the favorite in favoriteName."
+        "or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the "
+        "favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates "
+        "this is Document > Label Selected Items: an associative label at its default position."
     ),
     params_model=CreateLabelsParameters,
 )
@@ -370,7 +382,9 @@ def create_level_dimensions(conn_header: ConnHeader, params: CreateLevelDimensio
     """
     Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId
     the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and
-    follows the element when it changes.
+    follows the element when it changes. The text box of each text (textBox and secondTextBox, DimensionNote: angle,
+    background and frame with their pens) is read back, and a new dimension that did not keep one fails with the
+    settings named and is deleted again.
     """
     return conn_header.core.post_tapir_command(
         command="CreateLevelDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -384,7 +398,9 @@ register_tool_for_dispatch(
     description=(
         "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a "
         "parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof "
-        "...) at its position and follows the element when it changes."
+        "...) at its position and follows the element when it changes. The text box of each text (textBox and "
+        "secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a new dimension "
+        "that did not keep one fails with the settings named and is deleted again."
     ),
     params_model=CreateLevelDimensionsParameters,
 )
@@ -535,15 +551,17 @@ def create_radial_dimensions(conn_header: ConnHeader, params: CreateRadialDimens
     """
     Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved
     wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial
-    Dimension favorite, with the line pen, marker, text height, pen, position and direction, a custom text and the
-    centre mark. The Archicad API does not document how a radial dimension stores the measured element, so the link is
-    written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and ownerElementLine
-    can be given), and each new dimension is read back: one Archicad did not link to the element, whose radius is not
-    the element's, whose dimension line Archicad moved off the given direction (it may lengthen the line so that the
-    text fits) or that did not keep a given setting fails with the values Archicad stored and is deleted again. Archicad
-    stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension
-    placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current
-    database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point and owner element.
+    Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position
+    and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the
+    dimension text (DimensionNote). The Archicad API does not document how a radial dimension stores the measured
+    element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex
+    and ownerElementLine can be given), and each new dimension is read back: one Archicad did not link to the element,
+    whose radius is not the element's, whose dimension line Archicad moved off the given direction (it may lengthen the
+    line so that the text fits) or that did not keep a given setting fails with the values Archicad stored and is
+    deleted again. Archicad stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex
+    -1, as for a dimension placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are
+    created in the current database or in the one given by databaseId; GetDetailsOfElements returns their radius, base
+    point, owner element and settings.
     """
     return conn_header.core.post_tapir_command(
         command="CreateRadialDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -557,16 +575,18 @@ register_tool_for_dispatch(
     description=(
         "Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a "
         "curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on "
-        "a Radial Dimension favorite, with the line pen, marker, text height, pen, position and direction, a custom "
-        "text and the centre mark. The Archicad API does not document how a radial dimension stores the measured "
-        "element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand "
-        "(ownerElementInIndex and ownerElementLine can be given), and each new dimension is read back: one Archicad "
-        "did not link to the element, whose radius is not the element's, whose dimension line Archicad moved off the "
-        "given direction (it may lengthen the line so that the text fits) or that did not keep a given setting fails "
-        "with the values Archicad stored and is deleted again. Archicad stores the link to a circle with the type Arc, "
-        "and to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad 29 "
-        "with circles, arcs and curved walls. The dimensions are created in the current database or in the one given "
-        "by databaseId; GetDetailsOfElements returns their radius, base point and owner element."
+        "a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text "
+        "height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix "
+        "and the text box of the dimension text (DimensionNote). The Archicad API does not document how a radial "
+        "dimension stores the measured element, so the link is written as GetDetailsOfElements reads it from "
+        "dimensions placed by hand (ownerElementInIndex and ownerElementLine can be given), and each new dimension is "
+        "read back: one Archicad did not link to the element, whose radius is not the element's, whose dimension line "
+        "Archicad moved off the given direction (it may lengthen the line so that the text fits) or that did not keep "
+        "a given setting fails with the values Archicad stored and is deleted again. Archicad stores the link to a "
+        "circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension placed by "
+        "hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current "
+        "database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point, owner "
+        "element and settings."
     ),
     params_model=CreateRadialDimensionsParameters,
 )
@@ -755,9 +775,10 @@ def create_stairs(conn_header: ConnHeader, params: CreateStairsParameters) -> di
     the floor plan and reflected ceiling plan display (shown stories and components, the symbol on each story, the break
     line and the line type, pen and fill overrides), and the line types, pens and fills of the structure symbols
     (structureSymbols, monolithStructureSymbols) with their visibility on the stories (structureVisibilityOnStories);
-    settings not given come from the Stair tool defaults or the favorite. Archicad lays out the boundaries and the
-    walking lines from the baseline and the flight width, and the API cannot write them: an item that gives one is
-    refused with an error that says so.
+    settings not given come from the Stair tool defaults or the favorite. A given walking direction or walking line is
+    read back: a stair Archicad did not keep it on is deleted again and its item fails with what Archicad made of it.
+    Archicad lays out the boundaries and the walking lines from the baseline and the flight width, and the API cannot
+    write them: an item that gives one is refused with an error that says so.
     """
     return conn_header.core.post_tapir_command(
         command="CreateStairs", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -779,8 +800,10 @@ register_tool_for_dispatch(
         "stories and components, the symbol on each story, the break line and the line type, pen and fill overrides), "
         "and the line types, pens and fills of the structure symbols (structureSymbols, monolithStructureSymbols) with "
         "their visibility on the stories (structureVisibilityOnStories); settings not given come from the Stair tool "
-        "defaults or the favorite. Archicad lays out the boundaries and the walking lines from the baseline and the "
-        "flight width, and the API cannot write them: an item that gives one is refused with an error that says so."
+        "defaults or the favorite. A given walking direction or walking line is read back: a stair Archicad did not "
+        "keep it on is deleted again and its item fails with what Archicad made of it. Archicad lays out the "
+        "boundaries and the walking lines from the baseline and the flight width, and the API cannot write them: an "
+        "item that gives one is refused with an error that says so."
     ),
     params_model=CreateStairsParameters,
 )

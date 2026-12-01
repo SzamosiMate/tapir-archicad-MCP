@@ -331,7 +331,7 @@ wheels = [
 
 [[package]]
 name = "multiconn-archicad"
-version = "0.10.1"
+version = "0.10.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "archicad" },
@@ -341,9 +341,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/f4/cbaaf676737fefb105434217e8ca13a764f649dcf6694c5ecf9924f43cc3/multiconn_archicad-0.10.1.tar.gz", hash = "sha256:50ae340b3ccb997449729e157ed73e03c443fe3cf12dcbb1360bdbd3bdc7db6b", size = 818548, upload-time = "2026-11-25T18:25:20.356Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/1e/63441a42417c46f9a58df695c2a33b6ebfdc6d82a0b502673f37770ec7f0/multiconn_archicad-0.10.2.tar.gz", hash = "sha256:264ac03b7b613e23c1306591c244f4454a9a4090bf7e50ea33554bd785da50f8", size = 848359, upload-time = "2026-12-01T12:23:12.279Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/db/8c3e663a42889902e40e26fc4bfbcb5f8ff8be27398f657c8fbbf9042c8a/multiconn_archicad-0.10.1-py3-none-any.whl", hash = "sha256:a751844186e2eff70c75ed3099dc756211f88a2d321f56318de7df49e4dfca39", size = 881740, upload-time = "2026-11-25T18:25:19.047Z" },
+    { url = "https://files.pythonhosted.org/packages/96/59/0ce9b989016e25fc8feb81e96c9cb24c3330c1d5a91719a6a2607abd8e60/multiconn_archicad-0.10.2-py3-none-any.whl", hash = "sha256:fd31ba4cb6a41058dcd09aab2a66e846d9a360d428d5ea2efa84f3b2984f967e", size = 911795, upload-time = "2026-12-01T12:23:10.876Z" },
 ]
 
 [[package]]
@@ -760,7 +760,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "mcp", specifier = ">=2,<3" },
-    { name = "multiconn-archicad", specifier = "==0.10.1" },
+    { name = "multiconn-archicad", specifier = "==0.10.2" },
     { name = "uvicorn", specifier = ">=0.35.0" },
 ]
 

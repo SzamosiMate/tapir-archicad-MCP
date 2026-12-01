@@ -677,8 +677,10 @@ register_tool_for_dispatch(
 
 def get_library_part_pictures(conn_header: ConnHeader, params: GetLibraryPartPicturesParameters) -> dict:
     """
-    Gets the preview picture and the GDL pictures of a loaded library part as base64 encoded PNGs, and from Archicad 29
-    also their dark user interface variants. Available from Archicad 28.
+    Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName as
+    returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user interface
+    variants. A GDL picture section that cannot be read is left out and its error is returned next to the other
+    pictures. Available from Archicad 28.
     """
     return conn_header.core.post_tapir_command(
         command="GetLibraryPartPictures", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -690,8 +692,10 @@ register_tool_for_dispatch(
     name="library_get_library_part_pictures",
     title="GetLibraryPartPictures",
     description=(
-        "Gets the preview picture and the GDL pictures of a loaded library part as base64 encoded PNGs, and from "
-        "Archicad 29 also their dark user interface variants. Available from Archicad 28."
+        "Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName "
+        "as returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user "
+        "interface variants. A GDL picture section that cannot be read is left out and its error is returned next to "
+        "the other pictures. Available from Archicad 28."
     ),
     params_model=GetLibraryPartPicturesParameters,
     image_field=("previewPicture", "darkPreviewPicture"),

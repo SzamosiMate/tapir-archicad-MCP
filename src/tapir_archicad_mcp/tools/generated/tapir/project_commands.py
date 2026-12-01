@@ -800,8 +800,9 @@ register_tool_for_dispatch(
 def get_project_preferences(conn_header: ConnHeader, params: GetProjectPreferencesParameters) -> dict:
     """
     Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the
-    calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Further pages may
-    follow.
+    calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, the
+    reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary folder), the
+    Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.
     """
     return conn_header.core.post_tapir_command(
         command="GetProjectPreferences", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -814,8 +815,9 @@ register_tool_for_dispatch(
     title="GetProjectPreferences",
     description=(
         "Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the "
-        "calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Further pages "
-        "may follow."
+        "calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, "
+        "the reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary "
+        "folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment."
     ),
     params_model=GetProjectPreferencesParameters,
 )
@@ -1462,9 +1464,11 @@ register_tool_for_dispatch(
 def set_project_preferences(conn_header: ConnHeader, params: SetProjectPreferencesParameters) -> dict:
     """
     Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the
-    calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Only the given fields
-    change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be
-    reserved first (ReserveLockableObjectSet). Available from Archicad 27.
+    calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the layouts
+    settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment. The data
+    safety page is read only. Only the given fields change, the rest of each page keeps its value. In Teamwork the
+    PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad
+    27.
     """
     return conn_header.core.post_tapir_command(
         command="SetProjectPreferences", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1477,9 +1481,11 @@ register_tool_for_dispatch(
     title="SetProjectPreferences",
     description=(
         "Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, "
-        "the calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Only the "
-        "given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object "
-        "set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27."
+        "the calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the "
+        "layouts settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work "
+        "Environment. The data safety page is read only. Only the given fields change, the rest of each page keeps its "
+        "value. In Teamwork the PreferencesDialog lockable object set has to be reserved first "
+        "(ReserveLockableObjectSet). Available from Archicad 27."
     ),
     params_model=SetProjectPreferencesParameters,
 )

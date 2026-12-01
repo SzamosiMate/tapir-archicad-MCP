@@ -638,8 +638,10 @@ def get_mep_routing_elements(conn_header: ConnHeader, params: GetMEPRoutingEleme
     polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes,
     anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid
     segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and
-    transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Available from Archicad
-    28.
+    transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Each rigid segment,
+    elbow and transition comes with the centres of its two drawn ends (beginPosition and endPosition: the positions of
+    its ports, ordered along the route), which show where it is drawn even where that is off the polyline. Available
+    from Archicad 28.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -661,7 +663,9 @@ register_tool_for_dispatch(
         "reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection "
         "style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, "
         "preferred transition placement, elbows and transitions, and the node positions with the key "
-        "ModifyMEPRoutingElements writes them with. Available from Archicad 28."
+        "ModifyMEPRoutingElements writes them with. Each rigid segment, elbow and transition comes with the centres of "
+        "its two drawn ends (beginPosition and endPosition: the positions of its ports, ordered along the route), "
+        "which show where it is drawn even where that is off the polyline. Available from Archicad 28."
     ),
     params_model=GetMEPRoutingElementsParameters,
     pagination_field="routingElements",
@@ -953,7 +957,8 @@ def modify_mep_routing_elements(conn_header: ConnHeader, params: ModifyMEPRoutin
     position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data
     (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and
     connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole
-    route (segments, elbows and transitions), and node positions. Available from Archicad 28.
+    route (segments, elbows and transitions), node positions, and the home story of the route and its parts
+    (floorIndex), keeping the nodes where they are. Available from Archicad 28.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyMEPRoutingElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -969,8 +974,8 @@ register_tool_for_dispatch(
         "(cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), "
         "cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall "
         "thickness, flange size and connection style of all segments, preferred transition placement of all nodes, "
-        "insulation thickness of the whole route (segments, elbows and transitions), and node positions. Available "
-        "from Archicad 28."
+        "insulation thickness of the whole route (segments, elbows and transitions), node positions, and the home "
+        "story of the route and its parts (floorIndex), keeping the nodes where they are. Available from Archicad 28."
     ),
     params_model=ModifyMEPRoutingElementsParameters,
 )
