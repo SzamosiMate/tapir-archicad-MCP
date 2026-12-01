@@ -1,0 +1,59 @@
+name: Retry CI runner allocation
+
+on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+  schedule:
+    # Reconcile recent failures if an API-triggered rerun event is missed.
+    - cron: '2,17,32,47 * * * *'
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_runs: ${{ steps.plan.outputs.has_runs }}
+    steps:
+      # This privileged workflow always executes trusted master code, including
+      # when the triggering CI belongs to a fork PR. No PR artifacts are loaded.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.ci_retry plan
+
+  retry:
+    needs: runs
+    if: needs.runs.outputs.has_runs == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.runs.outputs.matrix) }}
+    concurrency:
+      group: ci-retry-${{ matrix.run_id }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Retry confirmed macOS runner allocation failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ matrix.run_id }}
+        run: python -m scripts.ci_retry retry

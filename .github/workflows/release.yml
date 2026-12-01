@@ -7,6 +7,9 @@ on:
     workflows: [Continuous Integration]
     types: [completed]
     branches: [master]
+  schedule:
+    # Recover waiting releases even if a CI completion event is delayed/missed.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       tag:
@@ -39,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: python scripts/release_status.py plan
+        run: python -m scripts.release_status plan
 
   publish:
     needs: releases
@@ -60,6 +63,7 @@ jobs:
         working-directory: source
     permissions:
       actions: read
+      checks: read
       contents: write
       issues: write
       id-token: write
@@ -72,7 +76,7 @@ jobs:
       - name: Check CI and update release status
         id: gate
         working-directory: automation
-        run: python scripts/release_status.py prepare
+        run: python -m scripts.release_status prepare
       - uses: actions/checkout@v4
         if: steps.gate.outputs.state == 'ready'
         with:
@@ -118,4 +122,4 @@ jobs:
         working-directory: automation
         env:
           PUBLISH_RESULT: ${{ job.status }}
-        run: python scripts/release_status.py finish --result "$PUBLISH_RESULT"
+        run: python -m scripts.release_status finish --result "$PUBLISH_RESULT"

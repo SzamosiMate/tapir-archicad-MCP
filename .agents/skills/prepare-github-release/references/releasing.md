@@ -41,12 +41,30 @@ without holding a runner. Completion of a master push CI run automatically
 resumes publishing for published releases targeting that exact commit. The
 latest CI run is checked again, so stale events cannot bypass a newer run.
 
-Failed, cancelled or missing CI blocks publication and creates or updates one
-tracking issue per release, mentioning the release author. Build or upload
-failures use the same issue. Rerunning CI successfully automatically retries a
-blocked release; rerun **Publish release** with the same tag to retry a build or
-upload failure. Successful publication changes the notice to **Packages and
-downloads published** and closes the tracking issue. Email and web delivery of
+The separate `retry-ci.yml` workflow handles macOS runner allocation retries for
+both normal PRs and master push CI, independently of releases. It retries only
+confirmed allocation failures with no executed steps, retaining successful matrix
+jobs. The limit is nine total CI attempts (initial attempt plus up to eight
+retries, including manual attempts). See [CI and runner retries](../../../../docs/ci.md).
+The release workflow only reads that retry eligibility and displays **Awaiting
+macOS runner**, with the next attempt number, without opening a failure issue
+while retries remain. It does not request CI reruns and has no Actions write
+permission. Actual setup/test failures or explicitly cancelled workflows are not
+retried.
+
+Both workflows have scheduled recovery approximately every 15 minutes for
+delayed or suppressed completion events. The CI retry schedule considers only
+recent CI for open/current PRs and master pushes; the release schedule considers
+only published releases already marked as waiting. GitHub may delay scheduled
+runs during high load. Neither workflow holds a runner while waiting for CI.
+
+Exhausted capacity retries, actual setup/test failures, cancelled or missing CI
+block publication and create or update one tracking issue per release, mentioning
+the release author. Build or upload failures use the same issue. Retry-request
+failures are reported by the separate CI retry workflow in Actions.
+Rerunning CI successfully automatically retries a blocked release; rerun
+**Publish release** with the same tag to retry a build or upload failure. Successful publication changes the notice to
+**Packages and downloads published** and closes the tracking issue. Email and web delivery of
 mentions depends on the author's GitHub notification settings.
 
 The coordinator is loaded from master; package files are built from the exact
