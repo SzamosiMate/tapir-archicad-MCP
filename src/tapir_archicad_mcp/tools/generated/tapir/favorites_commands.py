@@ -271,8 +271,9 @@ register_tool_for_dispatch(
 def export_favorites(conn_header: ConnHeader, params: ExportFavoritesParameters) -> dict:
     """
     Export the project's Favorites to a .prefs file or folder. From Archicad 29 they can also be exported to a folder of
-    Favorite files (xml format) or to a legacy .prf file (legacyPRF format). With overwrite false an export to a single
-    file refuses to replace an existing file.
+    Favorite files (xml format) or to a legacy .prf file (legacyPRF format). Archicad 29 writes a folder with the prefs
+    format even at a .prefs path; ImportFavorites reads it back. With overwrite false an export to a single file refuses
+    to replace an existing file.
     """
     return conn_header.core.post_tapir_command(
         command="ExportFavorites", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -285,7 +286,8 @@ register_tool_for_dispatch(
     title="ExportFavorites",
     description=(
         "Export the project's Favorites to a .prefs file or folder. From Archicad 29 they can also be exported to a "
-        "folder of Favorite files (xml format) or to a legacy .prf file (legacyPRF format). With overwrite false an "
+        "folder of Favorite files (xml format) or to a legacy .prf file (legacyPRF format). Archicad 29 writes a "
+        "folder with the prefs format even at a .prefs path; ImportFavorites reads it back. With overwrite false an "
         "export to a single file refuses to replace an existing file."
     ),
     params_model=ExportFavoritesParameters,
@@ -484,8 +486,9 @@ def import_favorites(conn_header: ConnHeader, params: ImportFavoritesParameters)
     """
     Import Favorites from a .prefs file or folder into the current project. From Archicad 29 they can also be imported
     from a folder of Favorite files (xml format, all of them or the given fileNames) or from a legacy .prf file
-    (legacyPRF format), with the conflict policies Error, Skip, OverwriteExisting and RenameNew. In a Teamwork project
-    the Favorites lockable object set must be reserved first (see ReserveLockableObjectSet).
+    (legacyPRF format), with the conflict policies Error, Skip, OverwriteExisting and RenameNew. The answer says whether
+    the import succeeded and names the Favorites it added to the project. In a Teamwork project the Favorites lockable
+    object set must be reserved first (see ReserveLockableObjectSet).
     """
     return conn_header.core.post_tapir_command(
         command="ImportFavorites", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -499,8 +502,9 @@ register_tool_for_dispatch(
     description=(
         "Import Favorites from a .prefs file or folder into the current project. From Archicad 29 they can also be "
         "imported from a folder of Favorite files (xml format, all of them or the given fileNames) or from a legacy "
-        ".prf file (legacyPRF format), with the conflict policies Error, Skip, OverwriteExisting and RenameNew. In a "
-        "Teamwork project the Favorites lockable object set must be reserved first (see ReserveLockableObjectSet)."
+        ".prf file (legacyPRF format), with the conflict policies Error, Skip, OverwriteExisting and RenameNew. The "
+        "answer says whether the import succeeded and names the Favorites it added to the project. In a Teamwork "
+        "project the Favorites lockable object set must be reserved first (see ReserveLockableObjectSet)."
     ),
     params_model=ImportFavoritesParameters,
 )

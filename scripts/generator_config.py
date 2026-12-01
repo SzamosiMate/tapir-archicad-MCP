@@ -196,6 +196,8 @@ TAPIR_CONFIG = ApiSourceConfig(
         "GetStoryControlPrimitives": "primitives",
         "GetProfiles": "profiles",
         "GetRoofPlanes": "roofPlanesOfElements",
+        "GetPolygonVertexIdsOfElements": "polygonVertexIdsOfElements",
+        "GetViewSettings": "viewSettings",
     },
     image_fields={
         "GetElementPreviewImage": "previewImage",

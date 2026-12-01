@@ -58,6 +58,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetOpeningFloorPlanParametersParameters,
     GetOpeningSymbolParametersParameters,
     GetOpeningTransformationsParameters,
+    GetPolygonVertexIdsOfElementsParameters,
     GetProfileValuesOfElementsParameters,
     GetPropertyObjectsOfElementsParameters,
     GetQuantitiesOfElementsParameters,
@@ -121,6 +122,7 @@ from multiconn_archicad.models.tapir.commands import (
     SetOpeningSymbolParametersParameters,
     SetURLReferencesOfElementsParameters,
     SetZoneLabelingSettingsParameters,
+    SetZoneStampOfDefaultsParameters,
     SolveStairBaselineParameters,
     SplitElementsParameters,
     TriangulatePolygonsOfElementsParameters,
@@ -976,7 +978,12 @@ def get_details_of_elements(conn_header: ConnHeader, params: GetDetailsOfElement
     monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also
     returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database
     (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with
-    fromOtherDatabase set to true.
+    fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database,
+    without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP
+    element returns the details the MEP commands give: a route (routing element), routing segment or routing node as
+    GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as
+    GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the
+    elements GetMEPElementDetails reads).
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1003,7 +1010,12 @@ register_tool_for_dispatch(
         "its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its "
         "left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a "
         "worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase "
-        "set to true."
+        "set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without "
+        "opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element "
+        "returns the details the MEP commands give: a route (routing element), routing segment or routing node as "
+        "GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as "
+        "GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of "
+        "the elements GetMEPElementDetails reads)."
     ),
     params_model=GetDetailsOfElementsParameters,
     pagination_field="detailsOfElements",
@@ -1196,8 +1208,8 @@ def get_element_field_definitions(conn_header: ConnHeader, params: GetElementFie
     """
     Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that
     GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in
-    the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only. The list is generated from the
-    Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
+    the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is
+    generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1216,8 +1228,8 @@ register_tool_for_dispatch(
         "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that "
         "GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and "
         "SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is "
-        "read-only. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer "
-        "that it is not available."
+        "read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad "
+        "versions answer that it is not available."
     ),
     params_model=GetElementFieldDefinitionsParameters,
     pagination_field="fields",
@@ -1839,12 +1851,52 @@ register_tool_for_dispatch(
 )
 
 
+def get_polygon_vertex_ids_of_elements(
+    conn_header: ConnHeader, params: GetPolygonVertexIdsOfElementsParameters
+) -> dict:
+    """
+    Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes,
+    Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them,
+    its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID
+    of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs
+    to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the IDs are kept when vertices are inserted or
+    deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of
+    elements.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetPolygonVertexIdsOfElements",
+        parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
+
+
+register_tool_for_dispatch(
+    get_polygon_vertex_ids_of_elements,
+    name="elements_get_polygon_vertex_ids_of_elements",
+    title="GetPolygonVertexIdsOfElements",
+    description=(
+        "Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, "
+        "Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements "
+        "returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for "
+        "it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of "
+        "CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the "
+        "IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the "
+        "points. The output is aligned with the input array of elements."
+    ),
+    params_model=GetPolygonVertexIdsOfElementsParameters,
+    pagination_field="polygonVertexIdsOfElements",
+)
+
+
 def get_profile_values_of_elements(conn_header: ConnHeader, params: GetProfileValuesOfElementsParameters) -> dict:
     """
     Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and
     height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the
-    element (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no
-    function that writes an element's modifier values or stretch.
+    element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall,
+    one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's
+    modifier values or stretch.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1862,8 +1914,9 @@ register_tool_for_dispatch(
     description=(
         "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width "
         "and height of the stretched profile and the value of each profile modifier, measured on the stretched profile "
-        "of the element (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad "
-        "API has no function that writes an element's modifier values or stretch."
+        "of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per "
+        "Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that "
+        "writes an element's modifier values or stretch."
     ),
     params_model=GetProfileValuesOfElementsParameters,
     pagination_field="profileValuesOfElements",
@@ -2455,6 +2508,31 @@ register_tool_for_dispatch(
     ),
     params_model=GetZoneReductionsParameters,
     pagination_field="reductionsOfZones",
+)
+
+
+def get_zone_stamp_of_defaults(conn_header: ConnHeader) -> dict:
+    """
+    Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and
+    main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and
+    that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that
+    is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes.
+    """
+    return conn_header.core.post_tapir_command(command="GetZoneStampOfDefaults", parameters={})
+
+
+register_tool_for_dispatch(
+    get_zone_stamp_of_defaults,
+    name="elements_get_zone_stamp_of_defaults",
+    title="GetZoneStampOfDefaults",
+    description=(
+        "Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, "
+        "name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of "
+        "the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a "
+        "default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which "
+        "SetZoneStampOfDefaults fixes."
+    ),
+    params_model=None,
 )
 
 
@@ -3240,15 +3318,15 @@ def set_details_of_elements(conn_header: ConnHeader, params: SetDetailsOfElement
     Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text
     label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale
     in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode,
-    isTransparentBackground, rasterizeDPI and the anchor (anchorPoint, useOwnOriginAsAnchor). Not written, because the
-    Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the
-    Drawing Manager's update type and stored in project, and often a placed Drawing's drawingScale, which comes from its
-    source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object
-    settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by
-    ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is
-    changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not
-    reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept
-    unchanged is named in a failed execution result too.
+    isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's
+    update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the
+    source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's
+    drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab,
+    column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of
+    Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail
+    the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it
+    is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing
+    setting Archicad kept unchanged is named in a failed execution result too.
     """
     return conn_header.core.post_tapir_command(
         command="SetDetailsOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3270,16 +3348,16 @@ register_tool_for_dispatch(
         "fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, "
         "position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, "
         "model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library "
-        "part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI and the "
-        "anchor (anchorPoint, useOwnOriginAsAnchor). Not written, because the Archicad API does not take them: the "
-        "geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's update type and "
-        "stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's "
-        "result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by "
-        "their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by "
-        "ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of "
-        "it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it "
-        "is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting "
-        "Archicad kept unchanged is named in a failed execution result too."
+        "part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the "
+        "anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, "
+        "because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use "
+        "ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which "
+        "comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, "
+        "stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail "
+        "and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail "
+        "the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or "
+        "locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the "
+        "reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too."
     ),
     params_model=SetDetailsOfElementsParameters,
 )
@@ -3290,7 +3368,9 @@ def set_element_fields(conn_header: ConnHeader, params: SetElementFieldsParamete
     Writes fields of elements by their path in the element's struct in the Archicad API (see
     GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable
     command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field
-    and the value Archicad kept.
+    and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic
+    story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a
+    railing component Archicad generates from its node or segment.
     """
     return conn_header.core.post_tapir_command(
         command="SetElementFields", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3305,7 +3385,9 @@ register_tool_for_dispatch(
         "Writes fields of elements by their path in the element's struct in the Archicad API (see "
         "GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one "
         "undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that "
-        "names the field and the value Archicad kept."
+        "names the field and the value Archicad kept. A refusal or a value not kept also names the known condition "
+        "behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does "
+        "not take, linked arrowheads, or a railing component Archicad generates from its node or segment."
     ),
     params_model=SetElementFieldsParameters,
 )
@@ -3631,8 +3713,8 @@ register_tool_for_dispatch(
 def set_url_references_of_elements(conn_header: ConnHeader, params: SetURLReferencesOfElementsParameters) -> dict:
     """
     Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the
-    element's settings under Element Information > Link. Fails with APIERR_MOREUSER for an element that already holds a
-    link.
+    element's settings under Element Information > Link. Without a description the URL is used as the description. Fails
+    with APIERR_MOREUSER for an element that already holds a link.
     """
     return conn_header.core.post_tapir_command(
         command="SetURLReferencesOfElements",
@@ -3646,8 +3728,8 @@ register_tool_for_dispatch(
     title="SetURLReferencesOfElements",
     description=(
         "Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the "
-        "element's settings under Element Information > Link. Fails with APIERR_MOREUSER for an element that already "
-        "holds a link."
+        "element's settings under Element Information > Link. Without a description the URL is used as the "
+        "description. Fails with APIERR_MOREUSER for an element that already holds a link."
     ),
     params_model=SetURLReferencesOfElementsParameters,
 )
@@ -3672,6 +3754,33 @@ register_tool_for_dispatch(
         "settings are changed. Available from Archicad 28."
     ),
     params_model=SetZoneLabelingSettingsParameters,
+)
+
+
+def set_zone_stamp_of_defaults(conn_header: ConnHeader, params: SetZoneStampOfDefaultsParameters) -> dict:
+    """
+    Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone stamp is given by name, index or
+    guid (libraryPart), or taken from the Zone Category (useStampOfCategory); the defaults get the new stamp's own
+    parameters. Returns the zone stamp read back. Use it when CreateZones fails because the default zone stamp is
+    missing (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved with the project.
+    """
+    return conn_header.core.post_tapir_command(
+        command="SetZoneStampOfDefaults", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    set_zone_stamp_of_defaults,
+    name="elements_set_zone_stamp_of_defaults",
+    title="SetZoneStampOfDefaults",
+    description=(
+        "Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone stamp is given by name, "
+        "index or guid (libraryPart), or taken from the Zone Category (useStampOfCategory); the defaults get the new "
+        "stamp's own parameters. Returns the zone stamp read back. Use it when CreateZones fails because the default "
+        "zone stamp is missing (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved "
+        "with the project."
+    ),
+    params_model=SetZoneStampOfDefaultsParameters,
 )
 
 

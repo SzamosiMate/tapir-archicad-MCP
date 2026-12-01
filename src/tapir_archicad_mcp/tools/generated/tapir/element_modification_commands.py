@@ -19,6 +19,7 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyOpeningsParameters,
     ModifyPicturesParameters,
     ModifyPolylinesParameters,
+    ModifyRadialDimensionsParameters,
     ModifyRailingsParameters,
     ModifyRoofsParameters,
     ModifyShellsParameters,
@@ -37,7 +38,9 @@ from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
 def modify_angle_dimensions(conn_header: ConnHeader, params: ModifyAngleDimensionsParameters) -> dict:
     """
     Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and
-    GetDetailsOfElements returns: smallArc, the pen, and the text height and pen. Only the given settings are changed.
+    GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and
+    direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with
+    the style of its leader line (DimensionNote). Only the given settings are changed, also inside marker and textBox.
     The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and create it again
     with CreateAngleDimensions. The element is read back, so a value Archicad did not take is reported as a failure.
     """
@@ -52,10 +55,12 @@ register_tool_for_dispatch(
     title="ModifyAngleDimensions",
     description=(
         "Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and "
-        "GetDetailsOfElements returns: smallArc, the pen, and the text height and pen. Only the given settings are "
-        "changed. The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and "
-        "create it again with CreateAngleDimensions. The element is read back, so a value Archicad did not take is "
-        "reported as a failure."
+        "GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text "
+        "position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the "
+        "dimension text with the style of its leader line (DimensionNote). Only the given settings are changed, also "
+        "inside marker and textBox. The lines and the arc position cannot be changed, as Archicad keeps them: delete "
+        "the dimension and create it again with CreateAngleDimensions. The element is read back, so a value Archicad "
+        "did not take is reported as a failure."
     ),
     params_model=ModifyAngleDimensionsParameters,
 )
@@ -65,13 +70,16 @@ def modify_associative_dimensions(conn_header: ConnHeader, params: ModifyAssocia
     """
     Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension
     type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement
-    method, the text height, pen, frame, font and style (bold, italic, underline) and the witness line form and value,
-    with the same keys as the dimension creation commands. The text and witness line settings are applied to every
-    witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which
-    can contain the measured value), superscript, the text position and the reset to the automatic text position;
-    GetDetailsOfElements reads them back with the same keys. Not written: the witness points, the dimension line
-    position and direction (use MoveElements), the witness extension line and the hole and composite wall dimensioning
-    settings.
+    method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox,
+    DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill
+    (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of
+    the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the
+    opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The
+    text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness
+    points: the measured value or a custom text (which can contain the measured value), superscript, the text position
+    and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. The dimension
+    is read back, and a setting Archicad did not keep fails the item. Not written: the witness points, the dimension
+    line position and direction (use MoveElements).
     """
     return conn_header.core.post_tapir_command(
         command="ModifyAssociativeDimensions",
@@ -86,13 +94,17 @@ register_tool_for_dispatch(
     description=(
         "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the "
         "dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the "
-        "text placement method, the text height, pen, frame, font and style (bold, italic, underline) and the witness "
-        "line form and value, with the same keys as the dimension creation commands. The text and witness line "
-        "settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the "
-        "measured value or a custom text (which can contain the measured value), superscript, the text position and "
-        "the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. Not "
-        "written: the witness points, the dimension line position and direction (use MoveElements), the witness "
-        "extension line and the hole and composite wall dimensioning settings."
+        "text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of "
+        "the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing "
+        "order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness "
+        "extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, "
+        "clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same "
+        "keys as the dimension creation commands. The text and witness line settings are applied to every witness "
+        "point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which "
+        "can contain the measured value), superscript, the text position and the reset to the automatic text position; "
+        "GetDetailsOfElements reads them back with the same keys. The dimension is read back, and a setting Archicad "
+        "did not keep fails the item. Not written: the witness points, the dimension line position and direction (use "
+        "MoveElements)."
     ),
     params_model=ModifyAssociativeDimensionsParameters,
 )
@@ -102,12 +114,16 @@ def modify_beams(conn_header: ConnHeader, params: ModifyBeamsParameters) -> dict
     """
     Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and
     holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments
-    array, which changes the cross section, taper and length of single segments and leaves the others as they are. Also
-    writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display
-    option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis are shown,
-    and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read back after
-    the change, and one Archicad did not take fails the item. Not written: the surfaces of the beam segments, and the
-    cut fill pens before Archicad 27.
+    array, which changes the cross section, taper, length and the left, top, right, bottom, ends and extrusion surfaces
+    of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are.
+    Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility,
+    display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis
+    are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read
+    back after the change, and one Archicad did not take fails the item. verticalCurveHeight, beamShape,
+    isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve height on a beam that
+    is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam with
+    a custom profile) leaves the item a success with a warning naming the field, the value sent and read back and the
+    condition. Not written: the cut fill pens before Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyBeams", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -121,12 +137,17 @@ register_tool_for_dispatch(
     description=(
         "Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill "
         "and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the "
-        "same segments array, which changes the cross section, taper and length of single segments and leaves the "
-        "others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under the same "
-        "names: story visibility, display option, view depth, uncut and overhead projection modes, whether the contour "
-        "lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, overhead, "
-        "hidden and reference lines; each is read back after the change, and one Archicad did not take fails the item. "
-        "Not written: the surfaces of the beam segments, and the cut fill pens before Archicad 27."
+        "same segments array, which changes the cross section, taper, length and the left, top, right, bottom, ends "
+        "and extrusion surfaces of single segments (the surfaces in the shape GetDetailsOfElements returns them) and "
+        "leaves the others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under "
+        "the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether "
+        "the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, "
+        "overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails "
+        "the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one "
+        "Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a "
+        "non-zero arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success "
+        "with a warning naming the field, the value sent and read back and the condition. Not written: the cut fill "
+        "pens before Archicad 27."
     ),
     params_model=ModifyBeamsParameters,
 )
@@ -141,7 +162,9 @@ def modify_columns(conn_header: ConnHeader, params: ModifyColumnsParameters) -> 
     segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends
     surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or
     locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason.
-    Not written: the cut fill pens before Archicad 27.
+    isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2,
+    leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written:
+    the cut fill pens before Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyColumns", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -160,7 +183,9 @@ register_tool_for_dispatch(
         "fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: "
         "its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you "
         "edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed "
-        "execution result naming the reason. Not written: the cut fill pens before Archicad 27."
+        "execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle "
+        "above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the "
+        "value sent and read back and the reason. Not written: the cut fill pens before Archicad 27."
     ),
     params_model=ModifyColumnsParameters,
 )
@@ -348,9 +373,10 @@ def modify_level_dimensions(conn_header: ConnHeader, params: ModifyLevelDimensio
     """
     Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes
     (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or
-    custom text with Autotext keys) of both texts, and from Archicad 29 hide with associated element), with the same
-    keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or
-    ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).
+    custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with
+    associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner
+    element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static
+    checkbox).
     """
     return conn_header.core.post_tapir_command(
         command="ModifyLevelDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -364,10 +390,10 @@ register_tool_for_dispatch(
     description=(
         "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions "
         "takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content "
-        "(measured or custom text with Autotext keys) of both texts, and from Archicad 29 hide with associated "
-        "element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element "
-        "(parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static "
-        "checkbox)."
+        "(measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from "
+        "Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox "
+        "(staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, "
+        "which does not change the Static checkbox)."
     ),
     params_model=ModifyLevelDimensionsParameters,
 )
@@ -505,6 +531,38 @@ register_tool_for_dispatch(
 )
 
 
+def modify_radial_dimensions(conn_header: ConnHeader, params: ModifyRadialDimensionsParameters) -> dict:
+    """
+    Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and
+    GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height,
+    pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R
+    7.55) and the text box of the dimension text (DimensionNote). Only the given settings are changed, also inside
+    marker and textBox. The measured element and the dimension line are not changed: delete the dimension and create it
+    again with CreateRadialDimensions. The element is read back, so a value Archicad did not take is reported as a
+    failure.
+    """
+    return conn_header.core.post_tapir_command(
+        command="ModifyRadialDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    modify_radial_dimensions,
+    name="elements_modify_radial_dimensions",
+    title="ModifyRadialDimensions",
+    description=(
+        "Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and "
+        "GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text "
+        "height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix "
+        "(the R of R 7.55) and the text box of the dimension text (DimensionNote). Only the given settings are "
+        "changed, also inside marker and textBox. The measured element and the dimension line are not changed: delete "
+        "the dimension and create it again with CreateRadialDimensions. The element is read back, so a value Archicad "
+        "did not take is reported as a failure."
+    ),
+    params_model=ModifyRadialDimensionsParameters,
+)
+
+
 def modify_railings(conn_header: ConnHeader, params: ModifyRailingsParameters) -> dict:
     """
     Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story
@@ -514,13 +572,14 @@ def modify_railings(conn_header: ConnHeader, params: ModifyRailingsParameters) -
     GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and
     handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's
     rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and
-    baluster sets and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and
-    the post model of a node (nodes[].post: vertical position). Archicad generates posts, inner posts, panels and
-    baluster sets from these models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by
-    index) is tried, and on Archicad 29 it is refused with a message that names the model to change instead. On Archicad
-    29 every segment of a new railing follows the pattern of segment 0. The reference line, the other segments, nodes
-    and components and the railing's GUID stay as they are. Each railing is read back once the change is done, and a
-    value Archicad did not apply gets a failed execution result.
+    baluster sets, with the panel's library part as a symbolId already used by a railing panel of the project, and its
+    distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a
+    node (nodes[].post: vertical position). Archicad generates posts, inner posts, panels and baluster sets from these
+    models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on
+    Archicad 29 it is refused with a message that names the model to change instead. On Archicad 29 every segment of a
+    new railing follows the pattern of segment 0. The reference line, the other segments, nodes and components and the
+    railing's GUID stay as they are. Each railing is read back once the change is done, and a value Archicad did not
+    apply gets a failed execution result.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyRailings", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -539,14 +598,15 @@ register_tool_for_dispatch(
         "index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, "
         "relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a "
         "segment by their index among that segment's rails and handrails, the pattern of a segment "
-        "(segments[].pattern: the models of its inner posts, panels and baluster sets and its distribution, which the "
-        "inner posts, panels and baluster sets the railing has then follow) and the post model of a node "
-        "(nodes[].post: vertical position). Archicad generates posts, inner posts, panels and baluster sets from these "
-        "models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on "
-        "Archicad 29 it is refused with a message that names the model to change instead. On Archicad 29 every segment "
-        "of a new railing follows the pattern of segment 0. The reference line, the other segments, nodes and "
-        "components and the railing's GUID stay as they are. Each railing is read back once the change is done, and a "
-        "value Archicad did not apply gets a failed execution result."
+        "(segments[].pattern: the models of its inner posts, panels and baluster sets, with the panel's library part "
+        "as a symbolId already used by a railing panel of the project, and its distribution, which the inner posts, "
+        "panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical "
+        "position). Archicad generates posts, inner posts, panels and baluster sets from these models; a change to a "
+        "single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on Archicad 29 it is "
+        "refused with a message that names the model to change instead. On Archicad 29 every segment of a new railing "
+        "follows the pattern of segment 0. The reference line, the other segments, nodes and components and the "
+        "railing's GUID stay as they are. Each railing is read back once the change is done, and a value Archicad did "
+        "not apply gets a failed execution result."
     ),
     params_model=ModifyRailingsParameters,
 )
@@ -717,8 +777,9 @@ def modify_stairs(conn_header: ConnHeader, params: ModifyStairsParameters) -> di
     steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards
     (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read
     back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top
-    and bottom treads, the walking line position and offset, the step numbering, the walking direction, the uniform
-    finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence,
+    and bottom treads, the walking line position and offset, the step numbering, the walking direction (the walking line
+    and the direction are read back, and one Archicad did not apply is reported as an error), the uniform finish,
+    monolith and draining settings, and for the flights and the landings the tread and riser settings (presence,
     thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type,
     underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize,
     building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure:
@@ -755,18 +816,19 @@ register_tool_for_dispatch(
         "Standards (each limit and whether it is applied), the headroom (generation method, height and left and right "
         "offset; read back, and one Archicad did not apply is reported as an error), the finish and structure "
         "visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the "
-        "walking direction, the uniform finish, monolith and draining settings, and for the flights and the landings "
-        "the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the "
-        "structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith "
-        "structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and "
-        "drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the "
-        "monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the "
-        "floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the "
-        "reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, "
-        "up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and "
-        "below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill "
-        "overrides, and the line types, pens and fills of the structure symbols per structure type and view "
-        "(structureSymbols) and of the monolithic structure per view and visible or hidden part "
+        "walking direction (the walking line and the direction are read back, and one Archicad did not apply is "
+        "reported as an error), the uniform finish, monolith and draining settings, and for the flights and the "
+        "landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) "
+        "and the structure of each side (presence, type, underside shape and thickness, the monolith data of a "
+        "Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line "
+        "types and drainings, and the stringer data of a Side structure: width, height above tread and how it is "
+        "measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an "
+        "error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan "
+        "and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, "
+        "numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, "
+        "bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and "
+        "symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and "
+        "view (structureSymbols) and of the monolithic structure per view and visible or hidden part "
         "(monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the "
         "relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not "
         "apply is reported as an error. CreateStairs accepts the same settings. Only the given settings are changed. "

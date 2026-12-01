@@ -118,10 +118,10 @@ def change_drawing_link(conn_header: ConnHeader, params: ChangeDrawingLinkParame
     """
     Relinks a Drawing to a different source navigator item. Archicad has no in-place relink API, so this recreates the
     Drawing against the new source and deletes the original - the returned elementId is a NEW guid, not the input one.
-    The Drawing Title marker's own position is not preserved (undocumented Archicad limitation). The new source view is
-    made current before the Drawing is created (Archicad 27 or later), and the window and story that were active when
-    the command started are restored afterwards; the view settings (zoom, layers, scale) shown in that window are not
-    restored.
+    The Drawing Title marker's own position is not preserved (undocumented Archicad limitation). The new Drawing gets
+    the old one's update type (Manual or Automatic). The new source view is made current before the Drawing is created
+    (Archicad 27 or later), and the window and story that were active when the command started are restored afterwards;
+    the view settings (zoom, layers, scale) shown in that window are not restored.
     """
     return conn_header.core.post_tapir_command(
         command="ChangeDrawingLink", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -136,9 +136,10 @@ register_tool_for_dispatch(
         "Relinks a Drawing to a different source navigator item. Archicad has no in-place relink API, so this "
         "recreates the Drawing against the new source and deletes the original - the returned elementId is a NEW guid, "
         "not the input one. The Drawing Title marker's own position is not preserved (undocumented Archicad "
-        "limitation). The new source view is made current before the Drawing is created (Archicad 27 or later), and "
-        "the window and story that were active when the command started are restored afterwards; the view settings "
-        "(zoom, layers, scale) shown in that window are not restored."
+        "limitation). The new Drawing gets the old one's update type (Manual or Automatic). The new source view is "
+        "made current before the Drawing is created (Archicad 27 or later), and the window and story that were active "
+        "when the command started are restored afterwards; the view settings (zoom, layers, scale) shown in that "
+        "window are not restored."
     ),
     params_model=ChangeDrawingLinkParameters,
 )
@@ -431,9 +432,10 @@ register_tool_for_dispatch(
 
 def create_sections(conn_header: ConnHeader, params: CreateSectionsParameters) -> dict:
     """
-    Creates Section elements on the floor plan. A section looks to the left of its start to end direction, with its
-    depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back. The floor plan
-    must be the active window: creation fails while a Section or Elevation window is active.
+    Creates Section elements on the floor plan, from any window. A section line is straight (startCoordinate,
+    endCoordinate) or staggered (mainCoordinates, an even number of points, more than two, with right-angled breaks). A
+    section looks to the left of its first segment, with its depth line that far on that side. GetDetailsOfElements
+    reads the geometry of existing sections back.
     """
     return conn_header.core.post_tapir_command(
         command="CreateSections", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -445,9 +447,10 @@ register_tool_for_dispatch(
     name="navigator_create_sections",
     title="CreateSections",
     description=(
-        "Creates Section elements on the floor plan. A section looks to the left of its start to end direction, with "
-        "its depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back. The "
-        "floor plan must be the active window: creation fails while a Section or Elevation window is active."
+        "Creates Section elements on the floor plan, from any window. A section line is straight (startCoordinate, "
+        "endCoordinate) or staggered (mainCoordinates, an even number of points, more than two, with right-angled "
+        "breaks). A section looks to the left of its first segment, with its depth line that far on that side. "
+        "GetDetailsOfElements reads the geometry of existing sections back."
     ),
     params_model=CreateSectionsParameters,
 )
@@ -1282,7 +1285,12 @@ register_tool_for_dispatch(
 
 
 def get_view_settings(conn_header: ConnHeader, params: GetViewSettingsParameters) -> dict:
-    """Gets the view settings of navigator items"""
+    """
+    Gets the view settings of navigator items, including a view's own (custom) layer states
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
+    """
     return conn_header.core.post_tapir_command(
         command="GetViewSettings", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
     )
@@ -1292,8 +1300,9 @@ register_tool_for_dispatch(
     get_view_settings,
     name="navigator_get_view_settings",
     title="GetViewSettings",
-    description="Gets the view settings of navigator items",
+    description="Gets the view settings of navigator items, including a view's own (custom) layer states",
     params_model=GetViewSettingsParameters,
+    pagination_field="viewSettings",
 )
 
 
@@ -1434,9 +1443,10 @@ def rename_navigator_item(conn_header: ConnHeader, params: RenameNavigatorItemPa
     name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a
     Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed,
     for an interior elevation those of the segment the item stands for; the change is undone when the item does not show
-    the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. Fails when
-    Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom
-    name and follows its Project Map source again.
+    the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher
+    set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a
+    publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With
+    customName false the item drops its custom name and follows its Project Map source again.
     """
     return conn_header.core.post_tapir_command(
         command="RenameNavigatorItem", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1453,8 +1463,10 @@ register_tool_for_dispatch(
         "item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the "
         "viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is "
         "undone when the item does not show the new name. The name and ID of other Project Map items (stories, "
-        "schedules, ...) cannot be changed. Fails when Archicad refuses the change or does not apply the new name or "
-        "ID. With customName false the item drops its custom name and follows its Project Map source again."
+        "schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher "
+        "sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the "
+        "change or does not apply the new name or ID. With customName false the item drops its custom name and follows "
+        "its Project Map source again."
     ),
     params_model=RenameNavigatorItemParameters,
 )
@@ -1650,7 +1662,8 @@ def set_active_renovation_filter(conn_header: ConnHeader, params: SetActiveRenov
     """
     Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its
     renovationFilterId from GetRenovationFilters or by its name. Saved views keep their own filter: change that with
-    SetViewSettings.
+    SetViewSettings. A section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model is
+    refused, because Archicad would ask about it in a dialog a JSON command cannot answer.
     """
     return conn_header.core.post_tapir_command(
         command="SetActiveRenovationFilter", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1664,7 +1677,8 @@ register_tool_for_dispatch(
     description=(
         "Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its "
         "renovationFilterId from GetRenovationFilters or by its name. Saved views keep their own filter: change that "
-        "with SetViewSettings."
+        "with SetViewSettings. A section, elevation, interior elevation or 3D document that is not set to Auto-rebuild "
+        "Model is refused, because Archicad would ask about it in a dialog a JSON command cannot answer."
     ),
     params_model=SetActiveRenovationFilterParameters,
 )

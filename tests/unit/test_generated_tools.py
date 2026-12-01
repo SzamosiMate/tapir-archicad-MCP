@@ -126,6 +126,42 @@ async def test_library_primitives_page_without_repeating_the_read(fake_archicad)
     assert fake_archicad.calls == [("GetLibraryPart2DPrimitives", params)]
 
 
+@pytest.mark.parametrize(
+    ("name", "command", "params", "field", "item"),
+    [
+        (
+            "elements_get_polygon_vertex_ids_of_elements",
+            "GetPolygonVertexIdsOfElements",
+            {"elements": [{"elementId": {"guid": GUID}}]},
+            "polygonVertexIdsOfElements",
+            {"contours": [{"points": [{"coordinate": {"x": 1, "y": 2}, "inIndex": 1, "vertexId": 42}]}]},
+        ),
+        (
+            "navigator_get_view_settings",
+            "GetViewSettings",
+            {"navigatorItemIds": [{"navigatorItemId": {"guid": GUID}}]},
+            "viewSettings",
+            {"customLayers": [{"layerIndex": 1, "isHidden": False}]},
+        ),
+    ],
+)
+async def test_nested_geometry_and_view_settings_page_without_repeating_read(
+    fake_archicad, name, command, params, field, item
+):
+    items = [item for _ in range(101)]
+    fake_archicad.on_tapir_command(command, {field: items, "futureMetadata": {"value": 7}})
+    args = {"port": fake_archicad.port, "params": params}
+
+    first = await archicad_call_tool(name, args)
+    last = await archicad_call_tool(name, {**args, "page_token": first["next_page_token"]})
+
+    assert first[field] == items[:100]
+    assert last[field] == items[100:]
+    assert first["futureMetadata"] == last["futureMetadata"] == {"value": 7}
+    assert last["pagination"] == {"total": 101, "returned": 1, "truncated": False}
+    assert fake_archicad.calls == [(command, params)]
+
+
 async def test_component_property_values_use_tapir_and_page_the_outer_list(fake_archicad):
     values = [{"propertyValues": [{"value": str(index)}]} for index in range(101)]
     fake_archicad.on_tapir_command("GetPropertyValuesOfElementComponents", {"propertyValuesForElementComponents": values})

@@ -5,7 +5,7 @@ Connect your AI assistant to Archicad. Use natural language to explore projects 
 [![PyPI version](https://img.shields.io/pypi/v/tapir-archicad-mcp)](https://pypi.org/project/tapir-archicad-mcp/)
 [![CI](https://github.com/SzamosiMate/tapir-archicad-MCP/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/SzamosiMate/tapir-archicad-MCP/actions/workflows/test.yml)
 ![Platforms: Windows and macOS](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-blue)
-[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-2.0.1-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-2.0.2-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## See it in action

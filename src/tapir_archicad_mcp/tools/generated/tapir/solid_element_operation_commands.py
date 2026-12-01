@@ -18,7 +18,12 @@ from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
 
 
 def create_solid_element_links(conn_header: ConnHeader, params: CreateSolidElementLinksParameters) -> dict:
-    """Creates solid element operation links between target and operator elements."""
+    """
+    Creates solid element operation links between target and operator elements. An MEP route is linked by its routing
+    element (the whole route, with its elbows, is the operator) or by one of its rigid segments; a routing segment has
+    no 3D body of its own and is refused. The cut is in the target's 3D model (Get3DGeometryOfElements); the floor plan
+    symbol of a Slab does not show it, unlike a hole of its polygon.
+    """
     return conn_header.core.post_tapir_command(
         command="CreateSolidElementLinks", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
     )
@@ -28,7 +33,12 @@ register_tool_for_dispatch(
     create_solid_element_links,
     name="solid_ops_create_solid_element_links",
     title="CreateSolidElementLinks",
-    description="Creates solid element operation links between target and operator elements.",
+    description=(
+        "Creates solid element operation links between target and operator elements. An MEP route is linked by its "
+        "routing element (the whole route, with its elbows, is the operator) or by one of its rigid segments; a "
+        "routing segment has no 3D body of its own and is refused. The cut is in the target's 3D model "
+        "(Get3DGeometryOfElements); the floor plan symbol of a Slab does not show it, unlike a hole of its polygon."
+    ),
     params_model=CreateSolidElementLinksParameters,
 )
 

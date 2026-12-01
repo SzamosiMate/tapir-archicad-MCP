@@ -24,6 +24,7 @@ from multiconn_archicad.models.tapir.commands import (
     DeleteGraphicOverrideRuleGroupsParameters,
     DeleteGraphicOverrideRulesParameters,
     DeleteUserDataOfAttributesParameters,
+    DuplicateAttributesParameters,
     GetAttributeIndexesParameters,
     GetAttributesByTypeParameters,
     GetAttributesFromProjectParameters,
@@ -603,6 +604,44 @@ register_tool_for_dispatch(
         "each attribute that exists gets wouldDelete."
     ),
     params_model=DeleteUserDataOfAttributesParameters,
+)
+
+
+def duplicate_attributes(conn_header: ConnHeader, params: DuplicateAttributesParameters) -> dict:
+    """
+    Duplicates attributes of any type that can be created (layers, line types, fills, composites, surfaces, layer
+    combinations, zone categories, profiles, pen tables, MEP systems, operation profiles, building materials), each
+    given by attributeId or by attributeType and attributeIndex, under a new name. The copy gets every setting of the
+    source with its extended definition (composite skins, profile geometry, fill pattern, layer combination and pen
+    table items), its classification items, the values of its custom properties that are not the default, and from
+    Archicad 26 its attribute folder. A new name that is empty or already used by an attribute of the same type is an
+    error item, never a rename; pens and fonts cannot be created, so they are error items too. Archicad chooses the
+    index of the copy (ReindexAttributes can move it) and gives it a new attribute id. What could not be copied (a
+    classification item, a property value, the folder) is listed in the warnings of the copy. Returns one item per input
+    attribute.
+    """
+    return conn_header.core.post_tapir_command(
+        command="DuplicateAttributes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    duplicate_attributes,
+    name="attributes_duplicate_attributes",
+    title="DuplicateAttributes",
+    description=(
+        "Duplicates attributes of any type that can be created (layers, line types, fills, composites, surfaces, layer "
+        "combinations, zone categories, profiles, pen tables, MEP systems, operation profiles, building materials), "
+        "each given by attributeId or by attributeType and attributeIndex, under a new name. The copy gets every "
+        "setting of the source with its extended definition (composite skins, profile geometry, fill pattern, layer "
+        "combination and pen table items), its classification items, the values of its custom properties that are not "
+        "the default, and from Archicad 26 its attribute folder. A new name that is empty or already used by an "
+        "attribute of the same type is an error item, never a rename; pens and fonts cannot be created, so they are "
+        "error items too. Archicad chooses the index of the copy (ReindexAttributes can move it) and gives it a new "
+        "attribute id. What could not be copied (a classification item, a property value, the folder) is listed in the "
+        "warnings of the copy. Returns one item per input attribute."
+    ),
+    params_model=DuplicateAttributesParameters,
 )
 
 
