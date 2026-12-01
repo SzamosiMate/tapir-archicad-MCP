@@ -3,6 +3,10 @@ name: Publish release
 on:
   release:
     types: [published]
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
     inputs:
       tag:
@@ -13,67 +17,105 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
-  cancel-in-progress: false
-
-env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-
 defaults:
   run:
     shell: bash
 
 jobs:
-  publish:
+  releases:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_releases: ${{ steps.plan.outputs.has_releases }}
+    steps:
+      # Use the coordinator on master even when retrying an older release tag.
+      # workflow_run events must never execute code from a PR checkout.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Find published releases for this event
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: python scripts/release_status.py plan
+
+  publish:
+    needs: releases
+    if: needs.releases.outputs.has_releases == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.releases.outputs.matrix) }}
+    concurrency:
+      group: release-${{ matrix.tag }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ matrix.tag }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
     permissions:
       actions: read
       contents: write
+      issues: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ env.RELEASE_TAG }}
+          ref: master
+          path: automation
+          persist-credentials: false
+      - name: Check CI and update release status
+        id: gate
+        working-directory: automation
+        run: python scripts/release_status.py prepare
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.state == 'ready'
+        with:
+          ref: ${{ steps.gate.outputs.commit }}
+          path: source
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+        if: steps.gate.outputs.state == 'ready'
         with:
           python-version: "3.13"
-      - name: Require a published GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
-      - name: Require successful CI for the tagged commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          CI_URL=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow test.yml \
-            --commit "$(git rev-parse HEAD)" --branch master --event push --limit 1 \
-            --json status,conclusion,url \
-            --jq '.[0] | select(.status == "completed" and .conclusion == "success") | .url')
-          if [[ -z "$CI_URL" ]]; then
-            echo "::error::The tagged commit needs a successful test.yml push run on master. Wait for CI or fix/rerun it, then rerun this release workflow."
-            exit 1
-          fi
-          echo "CI passed: $CI_URL"
       - run: uv run --locked python scripts/release.py check --tag "$RELEASE_TAG"
+        if: steps.gate.outputs.state == 'ready'
       - run: uv build --no-sources --no-create-gitignore
+        if: steps.gate.outputs.state == 'ready'
       - run: uv tool run --from twine twine check dist/*
+        if: steps.gate.outputs.state == 'ready'
       - name: Test wheel installation outside the checkout
+        if: steps.gate.outputs.state == 'ready'
         run: |
-          WHEEL=$(find "$GITHUB_WORKSPACE/dist" -name '*.whl')
+          WHEEL=$(find "$GITHUB_WORKSPACE/source/dist" -name '*.whl')
           cd "$RUNNER_TEMP"
           uv run --no-project --with "$WHEEL" python -I -c "import tapir_archicad_mcp.server; import os; from importlib.metadata import version; assert version('tapir-archicad-mcp') == os.environ['RELEASE_TAG'][1:]"
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.state == 'ready'
         with:
           node-version: "22"
       - name: Build the MCPB and fixed-name download alias
+        if: steps.gate.outputs.state == 'ready'
         run: |
           npx --yes @anthropic-ai/mcpb@2.1.2 validate manifest.json
           npx --yes @anthropic-ai/mcpb@2.1.2 pack . "dist/tapir-archicad-${RELEASE_TAG#v}.mcpb"
           cp "dist/tapir-archicad-${RELEASE_TAG#v}.mcpb" dist/tapir-archicad.mcpb
       - name: Publish Python distributions with PyPI Trusted Publishing
+        if: steps.gate.outputs.state == 'ready'
         run: uv publish --trusted-publishing always --check-url https://pypi.org/simple dist/*.whl dist/*.tar.gz
       - name: Attach the published files to GitHub
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.gate.outputs.state == 'ready'
         run: gh release upload "$RELEASE_TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Report publishing result and notify on failure
+        if: >-
+          always() && steps.gate.outputs.state != 'waiting' &&
+          steps.gate.outputs.state != 'blocked' && steps.gate.outputs.state != 'published'
+        working-directory: automation
+        env:
+          PUBLISH_RESULT: ${{ job.status }}
+        run: python scripts/release_status.py finish --result "$PUBLISH_RESULT"
