@@ -157,7 +157,9 @@ def create_beams(conn_header: ConnHeader, params: CreateBeamsParameters) -> dict
     Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as
     ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool
     defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length
-    and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27.
+    and surfaces of single segments, and the same begCut and endCut, the cut at each end of the beam (horizontal,
+    vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before
+    Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="CreateBeams", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -172,7 +174,9 @@ register_tool_for_dispatch(
         "Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as "
         "ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool "
         "defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, "
-        "length and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27."
+        "length and surfaces of single segments, and the same begCut and endCut, the cut at each end of the beam "
+        "(horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill "
+        "pens before Archicad 27."
     ),
     params_model=CreateBeamsParameters,
 )
@@ -199,7 +203,9 @@ def create_columns(conn_header: ConnHeader, params: CreateColumnsParameters) -> 
     Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns,
     besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not
     given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments
-    list). Not written by either command: the cut fill pens before Archicad 27.
+    list). Both commands take the same begCut and endCut, the cut at the bottom and at the top of the column
+    (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens
+    before Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="CreateColumns", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -214,7 +220,9 @@ register_tool_for_dispatch(
         "Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as "
         "ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and "
         "veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single "
-        "column segments (its segments list). Not written by either command: the cut fill pens before Archicad 27."
+        "column segments (its segments list). Both commands take the same begCut and endCut, the cut at the bottom and "
+        "at the top of the column (horizontal, vertical or at a custom angle), which are read back. Not written by "
+        "either command: the cut fill pens before Archicad 27."
     ),
     params_model=CreateColumnsParameters,
 )
@@ -382,8 +390,10 @@ def create_level_dimensions(conn_header: ConnHeader, params: CreateLevelDimensio
     """
     Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId
     the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and
-    follows the element when it changes. The text box of each text (textBox and secondTextBox, DimensionNote: angle,
-    background and frame with their pens) is read back, and a new dimension that did not keep one fails with the
+    follows the element when it changes. With databaseId the dimensions are created in that floor plan, worksheet or
+    detail without changing the front window; a section, elevation, 3D Document or layout (given or active) is refused,
+    as Archicad has no Level Dimensions there. The text box of each text (textBox and secondTextBox, DimensionNote:
+    angle, background and frame with their pens) is read back, and a new dimension that did not keep one fails with the
     settings named and is deleted again.
     """
     return conn_header.core.post_tapir_command(
@@ -398,9 +408,11 @@ register_tool_for_dispatch(
     description=(
         "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a "
         "parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof "
-        "...) at its position and follows the element when it changes. The text box of each text (textBox and "
-        "secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a new dimension "
-        "that did not keep one fails with the settings named and is deleted again."
+        "...) at its position and follows the element when it changes. With databaseId the dimensions are created in "
+        "that floor plan, worksheet or detail without changing the front window; a section, elevation, 3D Document or "
+        "layout (given or active) is refused, as Archicad has no Level Dimensions there. The text box of each text "
+        "(textBox and secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a "
+        "new dimension that did not keep one fails with the settings named and is deleted again."
     ),
     params_model=CreateLevelDimensionsParameters,
 )

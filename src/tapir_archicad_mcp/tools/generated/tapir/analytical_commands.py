@@ -40,7 +40,10 @@ from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
 def add_load_cases_to_load_combination(
     conn_header: ConnHeader, params: AddLoadCasesToLoadCombinationParameters
 ) -> dict:
-    """Adds load cases with their factors to the given structural analysis load combination in one undo step."""
+    """
+    Adds load cases with their factors to the given structural analysis load combination in one undo step. A load case
+    that is already in the combination, or given twice, gets an error item: the Archicad API cannot change its factor.
+    """
     return conn_header.core.post_tapir_command(
         command="AddLoadCasesToLoadCombination",
         parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -52,7 +55,9 @@ register_tool_for_dispatch(
     name="analytical_add_load_cases_to_load_combination",
     title="AddLoadCasesToLoadCombination",
     description=(
-        "Adds load cases with their factors to the given structural analysis load combination in one undo step."
+        "Adds load cases with their factors to the given structural analysis load combination in one undo step. A load "
+        "case that is already in the combination, or given twice, gets an error item: the Archicad API cannot change "
+        "its factor."
     ),
     params_model=AddLoadCasesToLoadCombinationParameters,
 )
@@ -172,7 +177,9 @@ register_tool_for_dispatch(
 def create_analytical_loads(conn_header: ConnHeader, params: CreateAnalyticalLoadsParameters) -> dict:
     """
     Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as
-    GetAnalyticalLoads returns them, in one undo step. Available from Archicad 26.
+    GetAnalyticalLoads returns them, in one undo step. A load on an element that is not a member of the Structural
+    Analytical Model of the current view (run UpdateAnalyticalModel first) is not created and answers an error item.
+    Available from Archicad 26.
     """
     return conn_header.core.post_tapir_command(
         command="CreateAnalyticalLoads", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -185,7 +192,9 @@ register_tool_for_dispatch(
     title="CreateAnalyticalLoads",
     description=(
         "Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as "
-        "GetAnalyticalLoads returns them, in one undo step. Available from Archicad 26."
+        "GetAnalyticalLoads returns them, in one undo step. A load on an element that is not a member of the "
+        "Structural Analytical Model of the current view (run UpdateAnalyticalModel first) is not created and answers "
+        "an error item. Available from Archicad 26."
     ),
     params_model=CreateAnalyticalLoadsParameters,
 )

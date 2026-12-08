@@ -42,6 +42,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetElementsByCriteriaParameters,
     GetElementsInCreationOrderParameters,
     GetElementsInDrawOrderParameters,
+    GetElementTableParameters,
     GetElementTypeNamesParameters,
     GetFieldsOfElementDefaultsParameters,
     GetGDLParametersOfElementsParameters,
@@ -53,6 +54,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetLinkedPropertyObjectsOfElementsParameters,
     GetLinksOfElementsParameters,
     GetMarkerParametersOfElementsParameters,
+    GetModelSummaryParameters,
     GetOpeningDefaultParameters,
     GetOpeningDetailsParameters,
     GetOpeningFloorPlanParametersParameters,
@@ -61,6 +63,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetPolygonVertexIdsOfElementsParameters,
     GetProfileValuesOfElementsParameters,
     GetPropertyObjectsOfElementsParameters,
+    GetPropertyValueSummaryParameters,
     GetQuantitiesOfElementsParameters,
     GetRailingSegmentPatternsParameters,
     GetRelationsOfElementsParameters,
@@ -170,9 +173,9 @@ def capture_element_state(conn_header: ConnHeader, params: CaptureElementStatePa
     """
     Captures the current state of the elements of the project and returns a stateId for it, so that
     GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how
-    changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in the temporary
-    folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and
-    ReleaseElementState frees it earlier.
+    changes are detected (modification stamps by default, or the 3D model, which works only while the 3D window is the
+    current window). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when
+    the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.
     """
     return conn_header.core.post_tapir_command(
         command="CaptureElementState", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -186,9 +189,9 @@ register_tool_for_dispatch(
     description=(
         "Captures the current state of the elements of the project and returns a stateId for it, so that "
         "GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects "
-        "how changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in "
-        "the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad "
-        "restarts, and ReleaseElementState frees it earlier."
+        "how changes are detected (modification stamps by default, or the 3D model, which works only while the 3D "
+        "window is the current window). The state is kept in a file in the temporary folder for the Archicad session "
+        "only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier."
     ),
     params_model=CaptureElementStateParameters,
 )
@@ -512,7 +515,8 @@ def elevate_elements(conn_header: ConnHeader, params: ElevateElementsParameters)
     """
     Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited
     (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result
-    naming the reason instead of being skipped silently.
+    naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result:
+    move, rotate or mirror it with ChangeHotlinkInstances.
     """
     return conn_header.core.post_tapir_command(
         command="ElevateElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -526,7 +530,8 @@ register_tool_for_dispatch(
     description=(
         "Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be "
         "edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed "
-        "execution result naming the reason instead of being skipped silently."
+        "execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a "
+        "failed execution result: move, rotate or mirror it with ChangeHotlinkInstances."
     ),
     params_model=ElevateElementsParameters,
 )
@@ -868,7 +873,9 @@ def get_connected_elements(conn_header: ConnHeader, params: GetConnectedElements
     """
     Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example
     the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads
-    and structures of a Stair, or the posts, rails and panels of a Railing.
+    and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column. The
+    subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones GetSubelementsOfHierarchicalElements
+    lists, of the given type.
     """
     return conn_header.core.post_tapir_command(
         command="GetConnectedElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -882,7 +889,9 @@ register_tool_for_dispatch(
     description=(
         "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for "
         "example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the "
-        "risers, treads and structures of a Stair, or the posts, rails and panels of a Railing."
+        "risers, treads and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a "
+        "Beam or Column. The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones "
+        "GetSubelementsOfHierarchicalElements lists, of the given type."
     ),
     params_model=GetConnectedElementsParameters,
 )
@@ -1281,6 +1290,39 @@ register_tool_for_dispatch(
 )
 
 
+def get_element_table(conn_header: ConnHeader, params: GetElementTableParameters) -> dict:
+    """
+    Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then
+    each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the
+    elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like
+    GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant
+    gets many elements' data without the per-element objects of GetPropertyValuesOfElements.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetElementTable", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    get_element_table,
+    name="elements_get_element_table",
+    title="GetElementTable",
+    description=(
+        "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its "
+        "guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the "
+        "given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer "
+        "and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, "
+        "an export or an AI assistant gets many elements' data without the per-element objects of "
+        "GetPropertyValuesOfElements."
+    ),
+    params_model=GetElementTableParameters,
+    pagination_field="rows",
+)
+
+
 def get_element_type_names(conn_header: ConnHeader, params: GetElementTypeNamesParameters) -> dict:
     """
     Gets the localized names of the given element types, as the running Archicad shows them (for example 'Wand' for Wall
@@ -1646,9 +1688,9 @@ register_tool_for_dispatch(
 
 def get_marker_parameters_of_elements(conn_header: ConnHeader, params: GetMarkerParametersOfElementsParameters) -> dict:
     """
-    Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door and
-    Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are
-    separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change
+    Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight
+    and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters
+    are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change
     Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and
     gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.
 
@@ -1666,11 +1708,12 @@ register_tool_for_dispatch(
     name="elements_get_marker_parameters_of_elements",
     title="GetMarkerParametersOfElements",
     description=(
-        "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door "
-        "and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its "
-        "parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The "
-        "marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a "
-        "cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to."
+        "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, "
+        "Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor "
+        "plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements "
+        "returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker "
+        "with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is "
+        "linked to."
     ),
     params_model=GetMarkerParametersOfElementsParameters,
     pagination_field="markerParametersOfElements",
@@ -1700,7 +1743,9 @@ register_tool_for_dispatch(
 def get_model_extent(conn_header: ConnHeader) -> dict:
     """
     Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in
-    Window would show.
+    Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command
+    reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still
+    refuses.
     """
     return conn_header.core.post_tapir_command(command="GetModelExtent", parameters={})
 
@@ -1711,9 +1756,43 @@ register_tool_for_dispatch(
     title="GetModelExtent",
     description=(
         "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit "
-        "in Window would show."
+        "in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the "
+        "command reads it from the 3D model database without changing the visible window, and fails, saying so, when "
+        "Archicad still refuses."
     ),
     params_model=None,
+)
+
+
+def get_model_summary(conn_header: ConnHeader, params: GetModelSummaryParameters) -> dict:
+    """
+    Returns in one small answer what the current database (or the given databases) holds: the number of elements per
+    type, per home story, per layer and per renovation status, with includeClassifications per classification item, and
+    with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same
+    filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an
+    AI assistant learns the make-up of the model without listing every element.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetModelSummary", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    get_model_summary,
+    name="elements_get_model_summary",
+    title="GetModelSummary",
+    description=(
+        "Returns in one small answer what the current database (or the given databases) holds: the number of elements "
+        "per type, per home story, per layer and per renovation status, with includeClassifications per classification "
+        "item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements "
+        "lists, with the same filters (and, like GetElementsByCriteria, by type, story, layer and property value), so "
+        "a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
+    ),
+    params_model=GetModelSummaryParameters,
+    pagination_field="byClassification",
 )
 
 
@@ -1859,9 +1938,9 @@ def get_polygon_vertex_ids_of_elements(
     Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them,
     its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID
     of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs
-    to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the IDs are kept when vertices are inserted or
-    deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of
-    elements.
+    to attach to a vertex of the polygon, or with line true to the edge that starts at it (both by the vertexId); the
+    IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The
+    output is aligned with the input array of elements.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1881,9 +1960,9 @@ register_tool_for_dispatch(
         "Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements "
         "returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for "
         "it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of "
-        "CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the "
-        "IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the "
-        "points. The output is aligned with the input array of elements."
+        "CreateAssociativeDimensions needs to attach to a vertex of the polygon, or with line true to the edge that "
+        "starts at it (both by the vertexId); the IDs are kept when vertices are inserted or deleted, so they cannot "
+        "be worked out from the order of the points. The output is aligned with the input array of elements."
     ),
     params_model=GetPolygonVertexIdsOfElementsParameters,
     pagination_field="polygonVertexIdsOfElements",
@@ -1894,9 +1973,10 @@ def get_profile_values_of_elements(conn_header: ConnHeader, params: GetProfileVa
     """
     Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and
     height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the
-    element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall,
-    one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's
-    modifier values or stretch.
+    element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile
+    attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and
+    modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no
+    function that writes an element's modifier values or stretch.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1914,9 +1994,10 @@ register_tool_for_dispatch(
     description=(
         "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width "
         "and height of the stretched profile and the value of each profile modifier, measured on the stretched profile "
-        "of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per "
-        "Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that "
-        "writes an element's modifier values or stretch."
+        "of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on "
+        "the profile attribute when Archicad returns no profile of a beam or column segment, or one without its "
+        "profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read "
+        "only: the Archicad API has no function that writes an element's modifier values or stretch."
     ),
     params_model=GetProfileValuesOfElementsParameters,
     pagination_field="profileValuesOfElements",
@@ -1947,6 +2028,35 @@ register_tool_for_dispatch(
         "is aligned with the input array of elements."
     ),
     params_model=GetPropertyObjectsOfElementsParameters,
+)
+
+
+def get_property_value_summary(conn_header: ConnHeader, params: GetPropertyValueSummaryParameters) -> dict:
+    """
+    Returns, per given property, the distinct values of the elements with the number of elements that have each, the
+    number with an empty value and the number for which the property is not available, plus a few sample elements per
+    value. It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type,
+    story, layer and property value like GetElementsByCriteria, so finding duplicate IDs (minCount 2), checking a naming
+    scheme or spotting missing values needs one small answer instead of every element's value.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetPropertyValueSummary", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    get_property_value_summary,
+    name="elements_get_property_value_summary",
+    title="GetPropertyValueSummary",
+    description=(
+        "Returns, per given property, the distinct values of the elements with the number of elements that have each, "
+        "the number with an empty value and the number for which the property is not available, plus a few sample "
+        "elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, "
+        "narrowed by type, story, layer and property value like GetElementsByCriteria, so finding duplicate IDs "
+        "(minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every "
+        "element's value."
+    ),
+    params_model=GetPropertyValueSummaryParameters,
 )
 
 
@@ -2343,8 +2453,10 @@ def get_surface_types_of_elements(conn_header: ConnHeader, params: GetSurfaceTyp
     """
     Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType
     returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric
-    API_SurfaceTypeID value. The model is generated with separate components in a temporary sight, so the 3D window is
-    not changed. The output is aligned with the input array of elements. Available from Archicad 28.
+    API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, door or other GDL-based element, which have
+    no surface type. The model is generated with separate components in a temporary sight, so the 3D window is not
+    changed, and from the floor plan when a section, elevation or other 2D window is active. The output is aligned with
+    the input array of elements. Available from Archicad 28.
     """
     return conn_header.core.post_tapir_command(
         command="GetSurfaceTypesOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2358,9 +2470,11 @@ register_tool_for_dispatch(
     description=(
         "Gets the surface type of every polygon of the 3D model of the given elements, as "
         "ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon "
-        "index, polygon id and the numeric API_SurfaceTypeID value. The model is generated with separate components in "
-        "a temporary sight, so the 3D window is not changed. The output is aligned with the input array of elements. "
-        "Available from Archicad 28."
+        "index, polygon id and the numeric API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, "
+        "door or other GDL-based element, which have no surface type. The model is generated with separate components "
+        "in a temporary sight, so the 3D window is not changed, and from the floor plan when a section, elevation or "
+        "other 2D window is active. The output is aligned with the input array of elements. Available from Archicad "
+        "28."
     ),
     params_model=GetSurfaceTypesOfElementsParameters,
 )
@@ -2630,7 +2744,8 @@ def mirror_elements(conn_header: ConnHeader, params: MirrorElementsParameters) -
     """
     Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot
     be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution
-    result naming the reason instead of being skipped silently.
+    result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution
+    result: move, rotate or mirror it with ChangeHotlinkInstances.
     """
     return conn_header.core.post_tapir_command(
         command="MirrorElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2644,7 +2759,8 @@ register_tool_for_dispatch(
     description=(
         "Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that "
         "cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a "
-        "failed execution result naming the reason instead of being skipped silently."
+        "failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused "
+        "with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances."
     ),
     params_model=MirrorElementsParameters,
 )
@@ -2654,7 +2770,8 @@ def move_elements(conn_header: ConnHeader, params: MoveElementsParameters) -> di
     """
     Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked,
     or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped
-    silently.
+    silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with
+    ChangeHotlinkInstances.
     """
     return conn_header.core.post_tapir_command(
         command="MoveElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2668,7 +2785,8 @@ register_tool_for_dispatch(
     description=(
         "Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is "
         "locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being "
-        "skipped silently."
+        "skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it "
+        "with ChangeHotlinkInstances."
     ),
     params_model=MoveElementsParameters,
 )
@@ -2825,9 +2943,10 @@ def recreate_railings(conn_header: ConnHeader, params: RecreateRailingsParameter
     templateElementId, so it gets its node and segment settings, posts, rails, handrails, toprails, panels and
     balusters, story visibility, pens, layer, home story and bottom offset; it also gets its Element ID, renovation
     status, classifications, element categories, property values, solid element operations and trims, and the old
-    railing is then deleted. Each railing is recreated in its own undo step, and when any step fails nothing is changed
-    for that railing. The result lists what could not be carried over (labels, dimensions, group). Settings given to
-    single segments, nodes or posts of the old railing are not carried over: the new ones are generated from the
+    railing is deleted only once the new one is confirmed to be in the project. Each railing is recreated in two undo
+    steps (create, then delete the old one), and when any step fails the old railing is kept as it was and no new
+    railing is left behind. The result lists what could not be carried over (labels, dimensions, group). Settings given
+    to single segments, nodes or posts of the old railing are not carried over: the new ones are generated from the
     railing's defaults, as when it is drawn again in Archicad.
     """
     return conn_header.core.post_tapir_command(
@@ -2846,10 +2965,11 @@ register_tool_for_dispatch(
         "with the old one as templateElementId, so it gets its node and segment settings, posts, rails, handrails, "
         "toprails, panels and balusters, story visibility, pens, layer, home story and bottom offset; it also gets its "
         "Element ID, renovation status, classifications, element categories, property values, solid element operations "
-        "and trims, and the old railing is then deleted. Each railing is recreated in its own undo step, and when any "
-        "step fails nothing is changed for that railing. The result lists what could not be carried over (labels, "
-        "dimensions, group). Settings given to single segments, nodes or posts of the old railing are not carried "
-        "over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad."
+        "and trims, and the old railing is deleted only once the new one is confirmed to be in the project. Each "
+        "railing is recreated in two undo steps (create, then delete the old one), and when any step fails the old "
+        "railing is kept as it was and no new railing is left behind. The result lists what could not be carried over "
+        "(labels, dimensions, group). Settings given to single segments, nodes or posts of the old railing are not "
+        "carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad."
     ),
     params_model=RecreateRailingsParameters,
 )
@@ -3159,7 +3279,8 @@ def rotate_elements(conn_header: ConnHeader, params: RotateElementsParameters) -
     """
     Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is
     locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being
-    skipped silently.
+    skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with
+    ChangeHotlinkInstances.
     """
     return conn_header.core.post_tapir_command(
         command="RotateElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3173,7 +3294,8 @@ register_tool_for_dispatch(
     description=(
         "Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, "
         "it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of "
-        "being skipped silently."
+        "being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror "
+        "it with ChangeHotlinkInstances."
     ),
     params_model=RotateElementsParameters,
 )
@@ -3324,9 +3446,12 @@ def set_details_of_elements(conn_header: ConnHeader, params: SetDetailsOfElement
     drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab,
     column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of
     Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail
-    the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it
-    is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing
-    setting Archicad kept unchanged is named in a failed execution result too.
+    the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a
+    worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when
+    Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not
+    let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed
+    execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result
+    too.
     """
     return conn_header.core.post_tapir_command(
         command="SetDetailsOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3355,9 +3480,12 @@ register_tool_for_dispatch(
         "comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, "
         "stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail "
         "and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail "
-        "the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or "
-        "locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the "
-        "reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too."
+        "the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a "
+        "worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when "
+        "Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad "
+        "does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) "
+        "gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a "
+        "failed execution result too."
     ),
     params_model=SetDetailsOfElementsParameters,
 )
@@ -3548,10 +3676,13 @@ def set_marker_library_part_of_elements(
     conn_header: ConnHeader, params: SetMarkerLibraryPartOfElementsParameters
 ) -> dict:
     """
-    Changes which library part the marker of the given Window and Door elements uses, given by its name (find the
-    available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. The
-    marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards;
-    the opening's own settings are left as they are.
+    Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find
+    the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A
+    Window, Door or Skylight without a marker gets one, with this library part and the other marker settings of the
+    tool's defaults; an error is returned when Archicad does not add it or the marker read back does not use the library
+    part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change
+    afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its
+    marker can only be changed in the module's source file.
     """
     return conn_header.core.post_tapir_command(
         command="SetMarkerLibraryPartOfElements",
@@ -3564,10 +3695,13 @@ register_tool_for_dispatch(
     name="elements_set_marker_library_part_of_elements",
     title="SetMarkerLibraryPartOfElements",
     description=(
-        "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the "
-        "available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. "
-        "The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change "
-        "afterwards; the opening's own settings are left as they are."
+        "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name "
+        "(find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is "
+        "accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker "
+        "settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back "
+        "does not use the library part. The marker gets the new library part's default parameters, which "
+        "SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An "
+        "element from a hotlinked module is refused: its marker can only be changed in the module's source file."
     ),
     params_model=SetMarkerLibraryPartOfElementsParameters,
 )
@@ -3575,8 +3709,10 @@ register_tool_for_dispatch(
 
 def set_marker_parameters_of_elements(conn_header: ConnHeader, params: SetMarkerParametersOfElementsParameters) -> dict:
     """
-    Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker head of
-    a Change Marker). The element's own settings and the other marker parameters are left as they are.
+    Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the
+    marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are.
+    The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it.
+    An element from a hotlinked module is refused: its marker can only be changed in the module's source file.
     """
     return conn_header.core.post_tapir_command(
         command="SetMarkerParametersOfElements",
@@ -3589,8 +3725,11 @@ register_tool_for_dispatch(
     name="elements_set_marker_parameters_of_elements",
     title="SetMarkerParametersOfElements",
     description=(
-        "Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker "
-        "head of a Change Marker). The element's own settings and the other marker parameters are left as they are."
+        "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements "
+        "(the marker head of a Change Marker). The element's own settings and the other marker parameters are left as "
+        "they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution "
+        "result naming it. An element from a hotlinked module is refused: its marker can only be changed in the "
+        "module's source file."
     ),
     params_model=SetMarkerParametersOfElementsParameters,
 )

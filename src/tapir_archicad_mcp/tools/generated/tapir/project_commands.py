@@ -82,7 +82,8 @@ register_tool_for_dispatch(
 
 def calculate_sun_position(conn_header: ConnHeader, params: CalculateSunPositionParameters) -> dict:
     """
-    Calculates the sun position (azimuth and altitude in degrees) for a date and time, at the project location unless
+    Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise
+    like a compass bearing, and turned by the location's north) for a date and time, at the project location unless
     another one is given, without changing the project.
     """
     return conn_header.core.post_tapir_command(
@@ -95,8 +96,9 @@ register_tool_for_dispatch(
     name="project_calculate_sun_position",
     title="CalculateSunPosition",
     description=(
-        "Calculates the sun position (azimuth and altitude in degrees) for a date and time, at the project location "
-        "unless another one is given, without changing the project."
+        "Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not "
+        "clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project "
+        "location unless another one is given, without changing the project."
     ),
     params_model=CalculateSunPositionParameters,
 )
@@ -359,8 +361,10 @@ register_tool_for_dispatch(
 
 def get_all_auto_text_keys(conn_header: ConnHeader) -> dict:
     """
-    Retrieves every autotext key Archicad knows (not only the property-based ones returned by GetAutoTextKeys) with its
-    current value, resolved without an element context.
+    Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each
+    with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) and the
+    autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys
+    lists every key with its name; InterpretAutoTexts resolves any key, optionally for an element.
     """
     return conn_header.core.post_tapir_command(command="GetAllAutoTextKeys", parameters={})
 
@@ -370,8 +374,11 @@ register_tool_for_dispatch(
     name="project_get_all_auto_text_keys",
     title="GetAllAutoTextKeys",
     description=(
-        "Retrieves every autotext key Archicad knows (not only the property-based ones returned by GetAutoTextKeys) "
-        "with its current value, resolved without an element context."
+        "Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), "
+        "each with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) "
+        "and the autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). "
+        "GetAutoTextKeys lists every key with its name; InterpretAutoTexts resolves any key, optionally for an "
+        "element."
     ),
     params_model=None,
 )
@@ -620,8 +627,8 @@ register_tool_for_dispatch(
 
 def get_hotlink_source_status(conn_header: ConnHeader, params: GetHotlinkSourceStatusParameters) -> dict:
     """
-    Tells for each hotlink source file whether it is available, missing, not accessible, incompatible or offline.
-    Available from Archicad 27.
+    Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available,
+    missing, not accessible, incompatible or offline; any other path gets an error item. Available from Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="GetHotlinkSourceStatus", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -633,8 +640,9 @@ register_tool_for_dispatch(
     name="project_get_hotlink_source_status",
     title="GetHotlinkSourceStatus",
     description=(
-        "Tells for each hotlink source file whether it is available, missing, not accessible, incompatible or offline. "
-        "Available from Archicad 27."
+        "Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is "
+        "available, missing, not accessible, incompatible or offline; any other path gets an error item. Available "
+        "from Archicad 27."
     ),
     params_model=GetHotlinkSourceStatusParameters,
 )
@@ -1002,7 +1010,9 @@ def modify_story(conn_header: ConnHeader, params: ModifyStoryParameters) -> dict
     """
     Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it.
     It never adds or deletes a story. level moves only this story; height moves every story above with the top of this
-    one, as in Archicad's Story Settings dialog. The elements of a moved story move with it.
+    one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. It works from any window:
+    Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the
+    window that was in front is put back afterwards.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyStory", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1016,7 +1026,9 @@ register_tool_for_dispatch(
     description=(
         "Changes the name, level, height or level line display of one story, and returns the story as GetStories "
         "reports it. It never adds or deletes a story. level moves only this story; height moves every story above "
-        "with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it."
+        "with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. "
+        "It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to "
+        "the front for the change and the window that was in front is put back afterwards."
     ),
     params_model=ModifyStoryParameters,
 )
@@ -1397,9 +1409,9 @@ register_tool_for_dispatch(
 
 def set_place_settings(conn_header: ConnHeader, params: SetPlaceSettingsParameters) -> dict:
     """
-    Changes the place settings of the project: location (longitude, latitude, altitude, north), date, time, summer time
-    and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad
-    calculated for them. Available from Archicad 27.
+    Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in
+    radians), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with
+    the sun position Archicad calculated for them. Available from Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="SetPlaceSettings", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1411,9 +1423,9 @@ register_tool_for_dispatch(
     name="project_set_place_settings",
     title="SetPlaceSettings",
     description=(
-        "Changes the place settings of the project: location (longitude, latitude, altitude, north), date, time, "
-        "summer time and time zone. Only the given fields change. Returns the settings read back, with the sun "
-        "position Archicad calculated for them. Available from Archicad 27."
+        "Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, "
+        "north in radians), date, time, summer time and time zone. Only the given fields change. Returns the settings "
+        "read back, with the sun position Archicad calculated for them. Available from Archicad 27."
     ),
     params_model=SetPlaceSettingsParameters,
 )

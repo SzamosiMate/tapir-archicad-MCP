@@ -5,6 +5,7 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyAssociativeDimensionsParameters,
     ModifyBeamsParameters,
     ModifyColumnsParameters,
+    ModifyCurtainWallClassesParameters,
     ModifyCurtainWallFramesParameters,
     ModifyCurtainWallPanelsParameters,
     ModifyCurtainWallsParameters,
@@ -77,9 +78,13 @@ def modify_associative_dimensions(conn_header: ConnHeader, params: ModifyAssocia
     opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The
     text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness
     points: the measured value or a custom text (which can contain the measured value), superscript, the text position
-    and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. The dimension
-    is read back, and a setting Archicad did not keep fails the item. Not written: the witness points, the dimension
-    line position and direction (use MoveElements).
+    and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys.
+    witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of
+    the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not
+    keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates);
+    layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible
+    and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the
+    dimension line position and direction (use MoveElements).
     """
     return conn_header.core.post_tapir_command(
         command="ModifyAssociativeDimensions",
@@ -102,9 +107,13 @@ register_tool_for_dispatch(
         "keys as the dimension creation commands. The text and witness line settings are applied to every witness "
         "point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which "
         "can contain the measured value), superscript, the text position and the reset to the automatic text position; "
-        "GetDetailsOfElements reads them back with the same keys. The dimension is read back, and a setting Archicad "
-        "did not keep fails the item. Not written: the witness points, the dimension line position and direction (use "
-        "MoveElements)."
+        "GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness "
+        "points (not attached to an element), while the other points of the chain stay. The dimension is read back, "
+        "and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which "
+        "follows the witness points (static when they are all coordinates); layeredElementDimensions; "
+        "textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd "
+        "on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line "
+        "position and direction (use MoveElements)."
     ),
     params_model=ModifyAssociativeDimensionsParameters,
 )
@@ -115,15 +124,16 @@ def modify_beams(conn_header: ConnHeader, params: ModifyBeamsParameters) -> dict
     Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and
     holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments
     array, which changes the cross section, taper, length and the left, top, right, bottom, ends and extrusion surfaces
-    of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are.
-    Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility,
-    display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis
-    are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read
-    back after the change, and one Archicad did not take fails the item. verticalCurveHeight, beamShape,
-    isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve height on a beam that
-    is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam with
-    a custom profile) leaves the item a success with a warning naming the field, the value sent and read back and the
-    condition. Not written: the cut fill pens before Archicad 27.
+    of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are,
+    and the same begCut and endCut, the cut at each end of the beam (horizontal, vertical or at a custom angle), read
+    back after the change: one Archicad did not keep fails the item. Also writes the floor plan display settings
+    GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, uncut and overhead
+    projection modes, whether the contour lines and the reference axis are shown, and the pens and line types of the cut
+    contour, uncut, overhead, hidden and reference lines; each is read back after the change, and one Archicad did not
+    take fails the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one
+    Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a non-zero
+    arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success with a warning
+    naming the field, the value sent and read back and the condition. Not written: the cut fill pens before Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyBeams", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -139,15 +149,16 @@ register_tool_for_dispatch(
         "and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the "
         "same segments array, which changes the cross section, taper, length and the left, top, right, bottom, ends "
         "and extrusion surfaces of single segments (the surfaces in the shape GetDetailsOfElements returns them) and "
-        "leaves the others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under "
-        "the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether "
-        "the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, "
-        "overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails "
-        "the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one "
-        "Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a "
-        "non-zero arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success "
-        "with a warning naming the field, the value sent and read back and the condition. Not written: the cut fill "
-        "pens before Archicad 27."
+        "leaves the others as they are, and the same begCut and endCut, the cut at each end of the beam (horizontal, "
+        "vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also "
+        "writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, "
+        "display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference "
+        "axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; "
+        "each is read back after the change, and one Archicad did not take fails the item. verticalCurveHeight, "
+        "beamShape, isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve "
+        "height on a beam that is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross "
+        "section flags on a beam with a custom profile) leaves the item a success with a warning naming the field, the "
+        "value sent and read back and the condition. Not written: the cut fill pens before Archicad 27."
     ),
     params_model=ModifyBeamsParameters,
 )
@@ -155,16 +166,18 @@ register_tool_for_dispatch(
 
 def modify_columns(conn_header: ConnHeader, params: ModifyColumnsParameters) -> dict:
     """
-    Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill.
-    Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility,
-    display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines,
-    and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The
-    segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends
-    surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or
-    locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason.
-    isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2,
-    leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written:
-    the cut fill pens before Archicad 27.
+    Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill,
+    and the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a
+    custom angle), read back after the change: one Archicad did not keep fails the item. Also writes the floor plan
+    display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and
+    the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is
+    read back after the change, and one Archicad did not take fails the item. The segments list writes a given column
+    segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper
+    and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not
+    reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not
+    apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a
+    warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before
+    Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyColumns", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -177,17 +190,46 @@ register_tool_for_dispatch(
     title="ModifyColumns",
     description=(
         "Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover "
-        "fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story "
-        "visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead "
-        "and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take "
-        "fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: "
-        "its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you "
-        "edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed "
+        "fill, and the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, "
+        "vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also "
+        "writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, "
+        "display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden "
+        "lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the "
+        "item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its "
+        "extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit "
+        "(its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed "
         "execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle "
         "above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the "
         "value sent and read back and the reason. Not written: the cut fill pens before Archicad 27."
     ),
     params_model=ModifyColumnsParameters,
+)
+
+
+def modify_curtain_wall_classes(conn_header: ConnHeader, params: ModifyCurtainWallClassesParameters) -> dict:
+    """
+    Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a
+    custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of
+    a panel class. The frames and panels of the class take the new values. Written through the class memo of the curtain
+    wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.
+    """
+    return conn_header.core.post_tapir_command(
+        command="ModifyCurtainWallClasses", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    modify_curtain_wall_classes,
+    name="elements_modify_curtain_wall_classes",
+    title="ModifyCurtainWallClasses",
+    description=(
+        "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame "
+        "contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner "
+        "and edge surfaces of a panel class. The frames and panels of the class take the new values. Written through "
+        "the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements "
+        "lists the classes of a curtain wall."
+    ),
+    params_model=ModifyCurtainWallClassesParameters,
 )
 
 
@@ -376,7 +418,9 @@ def modify_level_dimensions(conn_header: ConnHeader, params: ModifyLevelDimensio
     custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with
     associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner
     element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static
-    checkbox).
+    checkbox). Archicad does not make an associative level dimension static through the API: level and staticLevel true
+    fail for one with an owner element that is not static yet, before anything is changed; customText shows a fixed
+    value on it instead.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyLevelDimensions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -393,7 +437,9 @@ register_tool_for_dispatch(
         "(measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from "
         "Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox "
         "(staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, "
-        "which does not change the Static checkbox)."
+        "which does not change the Static checkbox). Archicad does not make an associative level dimension static "
+        "through the API: level and staticLevel true fail for one with an owner element that is not static yet, before "
+        "anything is changed; customText shows a fixed value on it instead."
     ),
     params_model=ModifyLevelDimensionsParameters,
 )

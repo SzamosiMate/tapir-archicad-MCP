@@ -109,7 +109,10 @@ register_tool_for_dispatch(
 
 
 def get_revision_changes_of_elements(conn_header: ConnHeader, params: GetRevisionChangesOfElementsParameters) -> dict:
-    """Retrieves the changes belong to the given elements."""
+    """
+    Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a Change
+    Marker the Change it is linked to.
+    """
     return conn_header.core.post_tapir_command(
         command="GetRevisionChangesOfElements",
         parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -120,7 +123,10 @@ register_tool_for_dispatch(
     get_revision_changes_of_elements,
     name="revisions_get_revision_changes_of_elements",
     title="GetRevisionChangesOfElements",
-    description="Retrieves the changes belong to the given elements.",
+    description=(
+        "Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a "
+        "Change Marker the Change it is linked to."
+    ),
     params_model=GetRevisionChangesOfElementsParameters,
 )
 

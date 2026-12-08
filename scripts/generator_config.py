@@ -198,6 +198,8 @@ TAPIR_CONFIG = ApiSourceConfig(
         "GetRoofPlanes": "roofPlanesOfElements",
         "GetPolygonVertexIdsOfElements": "polygonVertexIdsOfElements",
         "GetViewSettings": "viewSettings",
+        "GetElementTable": "rows",
+        "GetModelSummary": "byClassification",
     },
     image_fields={
         "GetElementPreviewImage": "previewImage",
