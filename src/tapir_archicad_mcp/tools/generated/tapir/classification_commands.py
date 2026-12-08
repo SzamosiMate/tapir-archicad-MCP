@@ -332,7 +332,8 @@ def set_classifications_of_elements(conn_header: ConnHeader, params: SetClassifi
     classificationItemId field. It works for subelements of hierarchal elements also. Archicad refuses to classify an
     element on a hidden layer; the error then says so. With dryRun true nothing is changed and no undo step is created:
     the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with
-    the element's classification in the system now (oldValue) and the one a real run would set (newValue).
+    the element's classification in the system now (oldValue) and the one a real run would set (newValue); an item that
+    would change nothing, because the element already has that classification, gets success without wouldChange.
     """
     return conn_header.core.post_tapir_command(
         command="SetClassificationsOfElements",
@@ -350,7 +351,8 @@ register_tool_for_dispatch(
         "classify an element on a hidden layer; the error then says so. With dryRun true nothing is changed and no "
         "undo step is created: the response has dryRun set to true, and each item that passes the checks made before "
         "writing gets wouldChange, with the element's classification in the system now (oldValue) and the one a real "
-        "run would set (newValue)."
+        "run would set (newValue); an item that would change nothing, because the element already has that "
+        "classification, gets success without wouldChange."
     ),
     params_model=SetClassificationsOfElementsParameters,
 )

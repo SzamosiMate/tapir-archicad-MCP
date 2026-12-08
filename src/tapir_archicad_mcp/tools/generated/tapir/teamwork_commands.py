@@ -88,7 +88,7 @@ register_tool_for_dispatch(
 def get_teamwork_owners_of_databases(conn_header: ConnHeader, params: GetTeamworkOwnersOfDatabasesParameters) -> dict:
     """
     Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user
-    id is 0 when nobody owns the database.
+    id is 0 when nobody owns the database, as for every database of a solo project.
     """
     return conn_header.core.post_tapir_command(
         command="GetTeamworkOwnersOfDatabases",
@@ -102,7 +102,7 @@ register_tool_for_dispatch(
     title="GetTeamworkOwnersOfDatabases",
     description=(
         "Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. "
-        "The user id is 0 when nobody owns the database."
+        "The user id is 0 when nobody owns the database, as for every database of a solo project."
     ),
     params_model=GetTeamworkOwnersOfDatabasesParameters,
 )
@@ -131,7 +131,7 @@ register_tool_for_dispatch(
 def get_teamwork_rights_of_objects(conn_header: ConnHeader, params: GetTeamworkRightsOfObjectsParameters) -> dict:
     """
     Returns for each given object, for example an element, whether the current Teamwork user has the right to create
-    objects of its kind and to delete or modify it.
+    objects of its kind and to delete or modify it. In a solo project both are true.
     """
     return conn_header.core.post_tapir_command(
         command="GetTeamworkRightsOfObjects",
@@ -145,7 +145,7 @@ register_tool_for_dispatch(
     title="GetTeamworkRightsOfObjects",
     description=(
         "Returns for each given object, for example an element, whether the current Teamwork user has the right to "
-        "create objects of its kind and to delete or modify it."
+        "create objects of its kind and to delete or modify it. In a solo project both are true."
     ),
     params_model=GetTeamworkRightsOfObjectsParameters,
 )
@@ -174,8 +174,8 @@ register_tool_for_dispatch(
 
 def grant_elements(conn_header: ConnHeader, params: GrantElementsParameters) -> dict:
     """
-    Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Available from
-    Archicad 27.
+    Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in a
+    project that is not a Teamwork project. Available from Archicad 27.
     """
     return conn_header.core.post_tapir_command(
         command="GrantElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -187,8 +187,8 @@ register_tool_for_dispatch(
     name="teamwork_grant_elements",
     title="GrantElements",
     description=(
-        "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. "
-        "Available from Archicad 27."
+        "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in "
+        "a project that is not a Teamwork project. Available from Archicad 27."
     ),
     params_model=GrantElementsParameters,
 )

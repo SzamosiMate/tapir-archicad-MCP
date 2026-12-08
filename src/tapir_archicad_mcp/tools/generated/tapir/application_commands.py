@@ -5,6 +5,7 @@ from multiconn_archicad.models.tapir.commands import (
     CloseWindowsParameters,
     ConvertImagesParameters,
     DeleteGhostRecordsParameters,
+    ExecuteCommandsParameters,
     GetArcFromUserParameters,
     GetContainingDatabasesParameters,
     GetElementFromUserParameters,
@@ -125,6 +126,47 @@ register_tool_for_dispatch(
         "that database's window. A database without a trace reference gets a failed execution result. Not undoable."
     ),
     params_model=DeleteGhostRecordsParameters,
+)
+
+
+def execute_commands(conn_header: ConnHeader, params: ExecuteCommandsParameters) -> dict:
+    """
+    Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them
+    fails (an error, an item that was not created, or an execution result with success false), the batch stops and
+    Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command
+    changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema
+    before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same
+    way, so a script or an AI assistant can show what it would change before it changes anything. Only the element
+    create, modify, move and delete commands, the layer commands and the property and classification commands listed in
+    its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements,
+    layers, property groups and values, classifications and navigator items; the classification, property and category
+    defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may
+    also report elements a rolled-back batch created.
+    """
+    return conn_header.core.post_tapir_command(
+        command="ExecuteCommands", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+
+
+register_tool_for_dispatch(
+    execute_commands,
+    name="app_execute_commands",
+    title="ExecuteCommands",
+    description=(
+        "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one "
+        "of them fails (an error, an item that was not created, or an execution result with success false), the batch "
+        "stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool "
+        "defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked "
+        "against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does "
+        "and is then rolled back the same way, so a script or an AI assistant can show what it would change before it "
+        "changes anything. Only the element create, modify, move and delete commands, the layer commands and the "
+        "property and classification commands listed in its schema can run in a batch for now, without a databaseId. "
+        "Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications "
+        "and navigator items; the classification, property and category defaults a favorite sets are not put back, as "
+        "when the command runs on its own. Element change notifications may also report elements a rolled-back batch "
+        "created."
+    ),
+    params_model=ExecuteCommandsParameters,
 )
 
 

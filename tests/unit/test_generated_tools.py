@@ -183,6 +183,51 @@ async def test_component_property_values_use_tapir_and_page_the_outer_list(fake_
     assert fake_archicad.calls == [("GetPropertyValuesOfElementComponents", params)]
 
 
+async def test_element_table_pages_snapshot_before_advancing_upstream_offset(fake_archicad):
+    rows = [[f"element-{index}", str(index)] for index in range(101)]
+    metadata = {"columns": ["guid", "id"], "totalRowCount": 202, "nextOffset": 101}
+    fake_archicad.on_tapir_command("GetElementTable", {"rows": rows, **metadata})
+    params = {"columns": [{"field": "ElementID"}], "offset": 0, "limit": 101}
+    arguments = {"port": fake_archicad.port, "params": params}
+
+    first = await archicad_call_tool("elements_get_element_table", arguments)
+    last = await archicad_call_tool(
+        "elements_get_element_table", {**arguments, "page_token": first["next_page_token"]}
+    )
+
+    assert first["rows"] == rows[:100]
+    assert last["rows"] == rows[100:]
+    for key, value in metadata.items():
+        assert first[key] == last[key] == value
+    assert "next_page_token" not in last
+    assert fake_archicad.calls == [("GetElementTable", params)]
+
+
+@pytest.mark.parametrize("include_classifications", [False, True])
+async def test_model_summary_pages_optional_classifications_and_keeps_totals(fake_archicad, include_classifications):
+    summary = {"elementCount": 1000, "byType": [{"type": "Wall", "count": 1000}]}
+    classifications = [{"classificationId": {"guid": GUID}, "count": index} for index in range(101)]
+    if include_classifications:
+        summary["byClassification"] = classifications
+    fake_archicad.on_tapir_command("GetModelSummary", summary)
+    params = {"includeClassifications": include_classifications}
+    arguments = {"port": fake_archicad.port, "params": params}
+
+    first = await archicad_call_tool("elements_get_model_summary", arguments)
+
+    if include_classifications:
+        last = await archicad_call_tool(
+            "elements_get_model_summary", {**arguments, "page_token": first["next_page_token"]}
+        )
+        assert first["byClassification"] == classifications[:100]
+        assert last["byClassification"] == classifications[100:]
+        assert first["elementCount"] == last["elementCount"] == 1000
+        assert first["byType"] == last["byType"] == summary["byType"]
+    else:
+        assert first == summary
+    assert fake_archicad.calls == [("GetModelSummary", params)]
+
+
 async def test_upstream_command_catalog_is_not_discoverable(fake_archicad):
     from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema, archicad_list_commands
 

@@ -838,7 +838,7 @@ register_tool_for_dispatch(
 
 def get_graphic_override_combinations(conn_header: ConnHeader) -> dict:
     """
-    Gets all graphic override combinations of the project with the rules they contain. Available from Archicad 27.
+    Gets all graphic override combinations of the project with the rules they contain.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -850,9 +850,7 @@ register_tool_for_dispatch(
     get_graphic_override_combinations,
     name="attributes_get_graphic_override_combinations",
     title="GetGraphicOverrideCombinations",
-    description=(
-        "Gets all graphic override combinations of the project with the rules they contain. Available from Archicad 27."
-    ),
+    description="Gets all graphic override combinations of the project with the rules they contain.",
     params_model=None,
     pagination_field="graphicOverrideCombinations",
 )
@@ -886,7 +884,8 @@ def get_graphic_override_rules(conn_header: ConnHeader, params: GetGraphicOverri
     """
     Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion
     the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules
-    take back. Available from Archicad 27.
+    take back. On Archicad 25 and 26 the rules have no rule group (those versions have none) and includeCriterion has no
+    effect.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -903,7 +902,8 @@ register_tool_for_dispatch(
     description=(
         "Gets all graphic override rules of the project, with their rule group, criterion and style. With "
         "includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and "
-        "ModifyGraphicOverrideRules take back. Available from Archicad 27."
+        "ModifyGraphicOverrideRules take back. On Archicad 25 and 26 the rules have no rule group (those versions have "
+        "none) and includeCriterion has no effect."
     ),
     params_model=GetGraphicOverrideRulesParameters,
     pagination_field="graphicOverrideRules",

@@ -1249,7 +1249,11 @@ register_tool_for_dispatch(
 
 
 def get_view2_d_transformations(conn_header: ConnHeader, params: GetView2DTransformationsParameters) -> dict:
-    """Get zoom and rotation of 2D views"""
+    """
+    Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it do) it
+    returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator item, and for
+    databases, the current zoom and rotation of the database behind it.
+    """
     return conn_header.core.post_tapir_command(
         command="GetView2DTransformations", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
     )
@@ -1259,7 +1263,11 @@ register_tool_for_dispatch(
     get_view2_d_transformations,
     name="navigator_get_view2_d_transformations",
     title="GetView2DTransformations",
-    description="Get zoom and rotation of 2D views",
+    description=(
+        "Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it "
+        "do) it returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator "
+        "item, and for databases, the current zoom and rotation of the database behind it."
+    ),
     params_model=GetView2DTransformationsParameters,
 )
 
@@ -1386,7 +1394,8 @@ register_tool_for_dispatch(
 def modify_sections(conn_header: ConnHeader, params: ModifySectionsParameters) -> dict:
     """
     Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show,
-    and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with the horizontal range
+    and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its
+    first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range
     Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name, idStr,
     startCoordinate, endCoordinate and depth.
     """
@@ -1401,9 +1410,10 @@ register_tool_for_dispatch(
     title="ModifySections",
     description=(
         "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the "
-        "markers show, and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with "
-        "the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them "
-        "back as name, idStr, startCoordinate, endCoordinate and depth."
+        "markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a "
+        "staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, "
+        "only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements "
+        "reads them back as name, idStr, startCoordinate, endCoordinate and depth."
     ),
     params_model=ModifySectionsParameters,
 )
@@ -1443,10 +1453,14 @@ def rename_navigator_item(conn_header: ConnHeader, params: RenameNavigatorItemPa
     name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a
     Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed,
     for an interior elevation those of the segment the item stands for; the change is undone when the item does not show
-    the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher
-    set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a
-    publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With
-    customName false the item drops its custom name and follows its Project Map source again.
+    the new name. An independent detail or worksheet (one without a marker, e.g. made with CreateDetails or
+    CreateWorksheets) gets the new name and ID as the name and reference ID of its database, as GetDatabases lists them.
+    A folder of the Project Map (Archicad 30) is renamed like a View Map folder, and its clone folders in the View Map
+    follow; Archicad keeps the ID of a folder but does not show it in the Navigator. The name and ID of other Project
+    Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads
+    publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses
+    the change or does not apply the new name or ID. With customName false the item drops its custom name and follows
+    its Project Map source again.
     """
     return conn_header.core.post_tapir_command(
         command="RenameNavigatorItem", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1462,11 +1476,14 @@ register_tool_for_dispatch(
         "custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other "
         "item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the "
         "viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is "
-        "undone when the item does not show the new name. The name and ID of other Project Map items (stories, "
-        "schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher "
-        "sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the "
-        "change or does not apply the new name or ID. With customName false the item drops its custom name and follows "
-        "its Project Map source again."
+        "undone when the item does not show the new name. An independent detail or worksheet (one without a marker, "
+        "e.g. made with CreateDetails or CreateWorksheets) gets the new name and ID as the name and reference ID of "
+        "its database, as GetDatabases lists them. A folder of the Project Map (Archicad 30) is renamed like a View "
+        "Map folder, and its clone folders in the View Map follow; Archicad keeps the ID of a folder but does not show "
+        "it in the Navigator. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. "
+        "A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the "
+        "root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new "
+        "name or ID. With customName false the item drops its custom name and follows its Project Map source again."
     ),
     params_model=RenameNavigatorItemParameters,
 )
@@ -1757,8 +1774,9 @@ def set_interior_elevations_details(conn_header: ConnHeader, params: SetInterior
     Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's
     visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its
     name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its
-    segments keep their viewpoints. A bad segment entry changes nothing on that element, and a change Archicad does not
-    keep (read back after the change) fails the item with the fields it did not apply.
+    segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails
+    the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails
+    the item with the fields it did not apply.
     """
     return conn_header.core.post_tapir_command(
         command="SetInteriorElevationsDetails",
@@ -1774,8 +1792,9 @@ register_tool_for_dispatch(
         "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's "
         "visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, "
         "its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its "
-        "GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, and a "
-        "change Archicad does not keep (read back after the change) fails the item with the fields it did not apply."
+        "GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change "
+        "Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep "
+        "(read back after the change) fails the item with the fields it did not apply."
     ),
     params_model=SetInteriorElevationsDetailsParameters,
 )
@@ -1982,7 +2001,9 @@ def store_view_settings(conn_header: ConnHeader, params: StoreViewSettingsParame
     """
     Stores the current view settings (action Store) and puts them back later (action Restore), for example before and
     after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild
-    the view.
+    the view. Archicad does not document which settings it stores, and Restore does not bring back the zoom or the
+    Partial Structure Display of the window (seen in Archicad 29): a script that changes them reads them first
+    (GetView2DTransformations, GetStructureDisplay) and sets them back itself (SetZoom, SetStructureDisplay).
     """
     return conn_header.core.post_tapir_command(
         command="StoreViewSettings", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1996,7 +2017,10 @@ register_tool_for_dispatch(
     description=(
         "Stores the current view settings (action Store) and puts them back later (action Restore), for example before "
         "and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring "
-        "may rebuild the view."
+        "may rebuild the view. Archicad does not document which settings it stores, and Restore does not bring back "
+        "the zoom or the Partial Structure Display of the window (seen in Archicad 29): a script that changes them "
+        "reads them first (GetView2DTransformations, GetStructureDisplay) and sets them back itself (SetZoom, "
+        "SetStructureDisplay)."
     ),
     params_model=StoreViewSettingsParameters,
 )

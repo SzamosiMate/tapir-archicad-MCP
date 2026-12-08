@@ -14,6 +14,7 @@ from multiconn_archicad.models.tapir.commands import (
     FindLibraryPartsParameters,
     GetAvailableLibraryPartsParameters,
     GetGDLParametersOfLibraryPartsParameters,
+    GetLastValidEmbeddedLibraryPartNameParameters,
     GetLibrariesOfLibPartsParameters,
     GetLibraryPart2DPrimitivesParameters,
     GetLibraryPartCustomSectionParameters,
@@ -227,8 +228,8 @@ def create_library_part_from_elements(conn_header: ConnHeader, params: CreateLib
     Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded
     libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles,
     splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter
-    scripts, comment and keywords. A and B are taken from the extent of the symbol. The elements themselves are not
-    changed.
+    scripts, comment and keywords. The bottom left corner of the elements' bounding box, or a given origin, becomes the
+    origin of the symbol. A and B are taken from the extent of the symbol. The elements themselves are not changed.
     """
     return conn_header.core.post_tapir_command(
         command="CreateLibraryPartFromElements",
@@ -244,7 +245,8 @@ register_tool_for_dispatch(
         "Creates a library part in the embedded library (or in a given local library folder, which is added to the "
         "loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, "
         "arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, "
-        "3D and parameter scripts, comment and keywords. A and B are taken from the extent of the symbol. The elements "
+        "3D and parameter scripts, comment and keywords. The bottom left corner of the elements' bounding box, or a "
+        "given origin, becomes the origin of the symbol. A and B are taken from the extent of the symbol. The elements "
         "themselves are not changed."
     ),
     params_model=CreateLibraryPartFromElementsParameters,
@@ -416,17 +418,28 @@ register_tool_for_dispatch(
 )
 
 
-def get_last_valid_embedded_library_part_name(conn_header: ConnHeader) -> dict:
-    """Gets the name and file path of the last valid library part of the embedded library."""
-    return conn_header.core.post_tapir_command(command="GetLastValidEmbeddedLibraryPartName", parameters={})
+def get_last_valid_embedded_library_part_name(
+    conn_header: ConnHeader, params: GetLastValidEmbeddedLibraryPartNameParameters
+) -> dict:
+    """
+    Gets the file path of the last valid library part of the embedded library with the given name, or an error when the
+    embedded library has none of that name.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetLastValidEmbeddedLibraryPartName",
+        parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
 
 
 register_tool_for_dispatch(
     get_last_valid_embedded_library_part_name,
     name="library_get_last_valid_embedded_library_part_name",
     title="GetLastValidEmbeddedLibraryPartName",
-    description="Gets the name and file path of the last valid library part of the embedded library.",
-    params_model=None,
+    description=(
+        "Gets the file path of the last valid library part of the embedded library with the given name, or an error "
+        "when the embedded library has none of that name."
+    ),
+    params_model=GetLastValidEmbeddedLibraryPartNameParameters,
 )
 
 
@@ -502,7 +515,8 @@ register_tool_for_dispatch(
 def get_library_part_custom_section(conn_header: ConnHeader, params: GetLibraryPartCustomSectionParameters) -> dict:
     """
     Gets a custom section of a loaded library part by its section identifier and index: whether it exists, its data
-    version and its content as base64. Available from Archicad 28.
+    version (always 0, as Archicad stores none for a custom section) and its content as base64. Available from Archicad
+    28.
     """
     return conn_header.core.post_tapir_command(
         command="GetLibraryPartCustomSection",
@@ -516,7 +530,8 @@ register_tool_for_dispatch(
     title="GetLibraryPartCustomSection",
     description=(
         "Gets a custom section of a loaded library part by its section identifier and index: whether it exists, its "
-        "data version and its content as base64. Available from Archicad 28."
+        "data version (always 0, as Archicad stores none for a custom section) and its content as base64. Available "
+        "from Archicad 28."
     ),
     params_model=GetLibraryPartCustomSectionParameters,
 )
@@ -1067,10 +1082,11 @@ register_tool_for_dispatch(
 
 def set_library_part_custom_section(conn_header: ConnHeader, params: SetLibraryPartCustomSectionParameters) -> dict:
     """
-    Creates, replaces or deletes a custom section of a loaded library part. The content is given as base64. A library
-    part that is not editable is refused and left unchanged. A part of the embedded library that Archicad does not
-    report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID,
-    and the libraries are reloaded. Available from Archicad 28.
+    Creates, replaces or deletes a custom section of a loaded library part. The content is given as base64. Archicad
+    stores no data version for a custom section, so a dataVersion other than 0 is refused. A library part that is not
+    editable is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in
+    a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are
+    reloaded. Available from Archicad 28.
     """
     return conn_header.core.post_tapir_command(
         command="SetLibraryPartCustomSection",
@@ -1083,10 +1099,11 @@ register_tool_for_dispatch(
     name="library_set_library_part_custom_section",
     title="SetLibraryPartCustomSection",
     description=(
-        "Creates, replaces or deletes a custom section of a loaded library part. The content is given as base64. A "
-        "library part that is not editable is refused and left unchanged. A part of the embedded library that Archicad "
-        "does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, "
-        "keeping its main GUID, and the libraries are reloaded. Available from Archicad 28."
+        "Creates, replaces or deletes a custom section of a loaded library part. The content is given as base64. "
+        "Archicad stores no data version for a custom section, so a dataVersion other than 0 is refused. A library "
+        "part that is not editable is refused and left unchanged. A part of the embedded library that Archicad does "
+        "not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its "
+        "main GUID, and the libraries are reloaded. Available from Archicad 28."
     ),
     params_model=SetLibraryPartCustomSectionParameters,
 )
