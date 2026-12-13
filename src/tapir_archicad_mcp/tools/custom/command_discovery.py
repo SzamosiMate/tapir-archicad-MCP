@@ -5,7 +5,7 @@ import math
 import re
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 from importlib.resources import files
 from itertools import zip_longest
 from secrets import token_urlsafe
@@ -132,15 +132,20 @@ def _search_page(phrases: list[tuple[int, str]], scope: list[str], seen: SeenCom
     )
 
 
+@lru_cache(maxsize=1024)
+def _command_terms(name: str, description: str) -> tuple[set[str], set[str]]:
+    return search_terms(name), search_terms(description)
+
+
 def _rank_keywords(query: str, names: list[str]) -> list[str]:
     query_terms = search_terms(query)
     synonym_terms = _synonym_terms(query) - query_terms
     document_frequency: Counter[str] = Counter()
     matches: list[tuple[str, set[str], set[str], set[str]]] = []
     for name in names:
-        name_terms = search_terms(name)
+        name_terms, description_terms = _command_terms(name, TOOL_DISCOVERY_CATALOG[name]["description"])
         name_hits = query_terms & name_terms
-        description_hits = query_terms & search_terms(TOOL_DISCOVERY_CATALOG[name]["description"])
+        description_hits = query_terms & description_terms
         hits = name_hits | description_hits
         synonym_hits = synonym_terms & name_terms
         if hits or synonym_hits:
