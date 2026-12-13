@@ -159,3 +159,25 @@ def test_continuation_store_evicts_the_least_recently_used_id(monkeypatch):
     with pytest.raises(ToolError, match="Invalid or expired query_id"):
         archicad_list_commands(**arguments, query_id=other.query_id)
     assert archicad_list_commands(**arguments, query_id=oldest.query_id).result.exact_matches[0].commands == []
+
+
+def test_ranked_search_reuses_command_tokens_and_sees_description_updates(monkeypatch):
+    name = "sample_catalogue_action"
+    catalogue = {name: {"description": "Initial example."}}
+    monkeypatch.setattr(command_discovery, "TOOL_DISCOVERY_CATALOG", catalogue)
+    calls = []
+    tokenize = command_discovery.search_terms
+
+    def count_tokens(text):
+        calls.append(text)
+        return tokenize(text)
+
+    monkeypatch.setattr(command_discovery, "search_terms", count_tokens)
+    first = archicad_list_commands(keywords=["initial", "example"]).result
+    assert [match.name for match in first.matches] == [name]
+    assert calls.count(name) == calls.count("Initial example.") == 1
+
+    catalogue[name]["description"] = "Renamed example."
+    updated = archicad_list_commands(keywords=["renamed", "initial"]).result
+    assert [match.name for match in updated.matches] == [name]
+    assert archicad_list_commands(keywords=["initial"]).result.matches == []
