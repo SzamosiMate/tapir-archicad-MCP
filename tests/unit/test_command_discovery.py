@@ -164,6 +164,7 @@ def test_continuation_store_evicts_the_least_recently_used_id(monkeypatch):
 def test_ranked_search_reuses_command_tokens_and_sees_description_updates(monkeypatch):
     name = "sample_catalogue_action"
     catalogue = {name: {"description": "Initial example."}}
+    catalogue.update({f"filler_{n}": {"description": "Unrelated."} for n in range(1024)})
     monkeypatch.setattr(command_discovery, "TOOL_DISCOVERY_CATALOG", catalogue)
     calls = []
     tokenize = command_discovery.search_terms

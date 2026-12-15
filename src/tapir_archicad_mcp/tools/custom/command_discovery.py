@@ -5,7 +5,7 @@ import math
 import re
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
-from functools import cache, lru_cache
+from functools import cache
 from importlib.resources import files
 from itertools import zip_longest
 from secrets import token_urlsafe
@@ -132,7 +132,7 @@ def _search_page(phrases: list[tuple[int, str]], scope: list[str], seen: SeenCom
     )
 
 
-@lru_cache(maxsize=1024)
+@cache
 def _command_terms(name: str, description: str) -> tuple[set[str], set[str]]:
     return search_terms(name), search_terms(description)
 
