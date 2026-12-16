@@ -1,8 +1,10 @@
 """Per-connection menu discovery and state-aware menu execution."""
 
+import json
 import re
 from dataclasses import dataclass
-from functools import partial
+from functools import cache, partial
+from importlib.resources import files
 from secrets import token_urlsafe
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -85,7 +87,9 @@ def _identifier(key: AppCommandId) -> str:
 
 class ActionParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str | None = Field(None, description="Optional exact menu label to guard against a changed action.")
+    text: str | None = Field(
+        None, description="Optional exact live label in the target Archicad language. Omit unless you know that label."
+    )
 
 
 class ToggleParameters(ActionParameters):
@@ -139,32 +143,42 @@ def menu_entries(port: int) -> dict[str, MenuEntry]:
     if port not in DEFAULT_PORT_RANGE:
         raise ToolError(f"Invalid Archicad port {port}.")
     try:
-        return _connection_menu(port, get_header(port).core)
+        return _connection_menu(port, get_header(port))
     except APIErrorBase as error:
         raise ToolError(f"Cannot load the menu on port {port}: {error}") from error
 
 
-def _connection_menu(port: int, core) -> dict[str, MenuEntry]:
+@cache
+def _english_labels() -> dict[str, dict]:
+    return json.loads(files(__package__).joinpath("menu_catalog.json").read_text(encoding="utf-8"))
+
+
+def _connection_menu(port: int, header: ConnHeader) -> dict[str, MenuEntry]:
+    core = header.core
     cached = _menus.get(port)
     if cached is not None and cached.core is core:
         return cached.entries
 
     connection_id = token_urlsafe(9)
+    version = str(getattr(header.product_info, "version", ""))
     entries = {}
     for command in _read_commands(core, {}).appCommands:
         if command.opensDialog:
             continue
         key = command.appCommandId
-        title = command.text
-        if key.developerId == key.productId == 0 and key.commandId in (769, 770):
-            # Keep the localized verb without the last edit's transient name.
-            title = title.split(" ", 1)[0]
+        builtin = key.developerId == key.productId == 0
+        reference = _english_labels().get(str(key.commandId)) if builtin else None
+        if reference:
+            title = reference.get("overrides", {}).get(version, reference["title"])
+            category = reference["category"]
+        else:
+            title, category = command.text, command.category
         name = _identifier(key)
         entries[name] = MenuEntry(
             identifier=name,
             group="menu",
             title=title,
-            description=command.category,
+            description=category,
             key=key,
             connection_id=connection_id,
         )
@@ -190,7 +204,7 @@ def menu_tool_entry(name: str) -> ToolRegistryEntry:
 
 def execute_menu(name: str, conn_header: ConnHeader, params: ActionParameters | None) -> dict:
     core = conn_header.core
-    entry = _connection_menu(int(conn_header.port), core).get(name)
+    entry = _connection_menu(int(conn_header.port), conn_header).get(name)
     if entry is None:
         raise ToolError(f"Menu action '{name}' is unavailable on this instance. Search its menu again.")
     payload = {"appCommandId": entry.key.model_dump(mode="json")}
