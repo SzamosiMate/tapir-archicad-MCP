@@ -190,7 +190,12 @@ register_tool_for_dispatch(
 
 
 def create_favorites_from_elements(conn_header: ConnHeader, params: CreateFavoritesFromElementsParameters) -> dict:
-    """Create favorites from the given elements."""
+    """
+    Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories,
+    equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and
+    devices), with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for
+    those the folder must exist.
+    """
     return conn_header.core.post_tapir_command(
         command="CreateFavoritesFromElements",
         parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -201,7 +206,12 @@ register_tool_for_dispatch(
     create_favorites_from_elements,
     name="favorites_create_favorites_from_elements",
     title="CreateFavoritesFromElements",
-    description="Create favorites from the given elements.",
+    description=(
+        "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, "
+        "accessories, equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical "
+        "panels and devices), with the settings Pick Up Parameters takes from them, a route's with its segment and "
+        "node settings; for those the folder must exist."
+    ),
     params_model=CreateFavoritesFromElementsParameters,
 )
 
@@ -635,7 +645,10 @@ register_tool_for_dispatch(
 
 
 def update_favorites_from_elements(conn_header: ConnHeader, params: UpdateFavoritesFromElementsParameters) -> dict:
-    """Update existing favorites from the given elements."""
+    """
+    Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as
+    CreateFavoritesFromElements.
+    """
     return conn_header.core.post_tapir_command(
         command="UpdateFavoritesFromElements",
         parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -646,6 +659,9 @@ register_tool_for_dispatch(
     update_favorites_from_elements,
     name="favorites_update_favorites_from_elements",
     title="UpdateFavoritesFromElements",
-    description="Update existing favorites from the given elements.",
+    description=(
+        "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as "
+        "CreateFavoritesFromElements."
+    ),
     params_model=UpdateFavoritesFromElementsParameters,
 )

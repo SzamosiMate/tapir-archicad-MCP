@@ -22,6 +22,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetHotlinkOwnersOfElementsParameters,
     GetHotlinkProxyElementTableParameters,
     GetHotlinkSourceStatusParameters,
+    GetHotlinksParameters,
     GetLast3DDefaultLevelsParameters,
     GetNoteAutoTextKeywordsParameters,
     GetNoteAutotextsParameters,
@@ -61,7 +62,8 @@ from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
 def break_hotlink_nodes(conn_header: ConnHeader, params: BreakHotlinkNodesParameters) -> dict:
     """
     Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay
-    in the project as ordinary elements, no longer tied to the source file.
+    in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no
+    placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error.
     """
     return conn_header.core.post_tapir_command(
         command="BreakHotlinkNodes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -74,7 +76,9 @@ register_tool_for_dispatch(
     title="BreakHotlinkNodes",
     description=(
         "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed "
-        "instances stay in the project as ordinary elements, no longer tied to the source file."
+        "instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the "
+        "node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break "
+        "is reported as an error."
     ),
     params_model=BreakHotlinkNodesParameters,
 )
@@ -252,7 +256,11 @@ register_tool_for_dispatch(
 
 
 def delete_hotlink_nodes(conn_header: ConnHeader, params: DeleteHotlinkNodesParameters) -> dict:
-    """Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does."""
+    """
+    Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad
+    keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says
+    so; a node that had no placed instance to delete is reported as an error too.
+    """
     return conn_header.core.post_tapir_command(
         command="DeleteHotlinkNodes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
     )
@@ -262,7 +270,11 @@ register_tool_for_dispatch(
     delete_hotlink_nodes,
     name="project_delete_hotlink_nodes",
     title="DeleteHotlinkNodes",
-    description="Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does.",
+    description=(
+        "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. "
+        "Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an "
+        "error that says so; a node that had no placed instance to delete is reported as an error too."
+    ),
     params_model=DeleteHotlinkNodesParameters,
 )
 
@@ -648,15 +660,19 @@ register_tool_for_dispatch(
 )
 
 
-def get_hotlinks(conn_header: ConnHeader) -> dict:
+def get_hotlinks(conn_header: ConnHeader, params: GetHotlinksParameters) -> dict:
     """
     Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The
-    hotlinks can have tree hierarchy in the project.
+    hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances
+    (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged,
+    which Archicad keeps.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
     """
-    return conn_header.core.post_tapir_command(command="GetHotlinks", parameters={})
+    return conn_header.core.post_tapir_command(
+        command="GetHotlinks", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
 
 
 register_tool_for_dispatch(
@@ -665,9 +681,11 @@ register_tool_for_dispatch(
     title="GetHotlinks",
     description=(
         "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. "
-        "The hotlinks can have tree hierarchy in the project."
+        "The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no "
+        "instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, "
+        "broken or merged, which Archicad keeps."
     ),
-    params_model=None,
+    params_model=GetHotlinksParameters,
     pagination_field="hotlinks",
 )
 
@@ -984,7 +1002,9 @@ def merge_file(conn_header: ConnHeader, params: MergeFileParameters) -> dict:
     rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The
     Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the
     elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already
-    hotlinks is refused, because breaking would break that hotlink too.
+    hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is
+    used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists
+    it), and a later merge of the file uses it again.
     """
     return conn_header.core.post_tapir_command(
         command="MergeFile", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1000,7 +1020,9 @@ register_tool_for_dispatch(
         "origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex "
         "on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo "
         "step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file "
-        "the project already hotlinks is refused, because breaking would break that hotlink too."
+        "the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file "
+        "with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no "
+        "placed instance (GetHotlinks lists it), and a later merge of the file uses it again."
     ),
     params_model=MergeFileParameters,
 )

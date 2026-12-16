@@ -206,6 +206,9 @@ def get_classifications_of_elements(conn_header: ConnHeader, params: GetClassifi
     """
     Returns the classification of the given elements in the given classification systems. It works for subelements of
     hierarchal elements also.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetClassificationsOfElements",
@@ -222,6 +225,7 @@ register_tool_for_dispatch(
         "subelements of hierarchal elements also."
     ),
     params_model=GetClassificationsOfElementsParameters,
+    pagination_field="elementClassifications",
 )
 
 

@@ -413,11 +413,13 @@ def delete_and_replace_attributes(conn_header: ConnHeader, params: DeleteAndRepl
     a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not
     delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show
     elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too:
-    their layers are shown and unlocked for the change and put back afterwards (in the current window). If an element
-    cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is
-    not deleted. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are
-    not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the
-    deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the
+    their layers are shown and unlocked for the change and put back afterwards (in the current window; for a layer, also
+    in each view and layout that holds one of its elements, as the Layout Book keeps its own layer settings). If an
+    element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that
+    attribute is not deleted; for a layer, the error names why for the first elements and the view or layout each is in.
+    Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and
+    the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted
+    attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the
     replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings.
     The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has
     dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run
@@ -449,17 +451,18 @@ register_tool_for_dispatch(
         "from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the "
         "layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show "
         "elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed "
-        "too: their layers are shown and unlocked for the change and put back afterwards (in the current window). If "
-        "an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and "
-        "that attribute is not deleted. Elements from hotlinked modules cannot be changed and are listed. Indices "
-        "typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the "
-        "Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, "
-        "attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its "
-        "name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing "
-        "is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes "
-        "the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, "
-        "Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from "
-        "Archicad 27."
+        "too: their layers are shown and unlocked for the change and put back afterwards (in the current window; for a "
+        "layer, also in each view and layout that holds one of its elements, as the Layout Book keeps its own layer "
+        "settings). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is "
+        "put back and that attribute is not deleted; for a layer, the error names why for the first elements and the "
+        "view or layout each is in. Elements from hotlinked modules cannot be changed and are listed. Indices typed "
+        "into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain "
+        "Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute "
+        "or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a "
+        "new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed "
+        "and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks "
+        "gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, "
+        "other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27."
     ),
     params_model=DeleteAndReplaceAttributesParameters,
 )

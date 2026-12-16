@@ -346,15 +346,18 @@ register_tool_for_dispatch(
 def delete_elements(conn_header: ConnHeader, params: DeleteElementsParameters) -> dict:
     """
     Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...),
-    whichever window is the current one; the current window stays. The zones of the call are deleted before all the
-    other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is;
-    deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon
-    found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each
-    input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not
-    in the project gets a failed execution result instead of being skipped silently, and does not stop the other
-    elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has
-    dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can
-    preview a deletion before making it.
+    whichever window is the current one; the current window stays. An element the renovation filter of the current
+    window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another
+    of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it,
+    or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says
+    so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its
+    bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself
+    can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in
+    Archicad. Returns an execution result for each input element: an element that could not be deleted (for example
+    because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being
+    skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and
+    no undo step is created: the response has dryRun set to true, and each element that passes the checks made before
+    deleting gets wouldDelete, so a script can preview a deletion before making it.
     """
     return conn_header.core.post_tapir_command(
         command="DeleteElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -367,15 +370,19 @@ register_tool_for_dispatch(
     title="DeleteElements",
     description=(
         "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, "
-        "...), whichever window is the current one; the current window stays. The zones of the call are deleted before "
-        "all the other elements, so an automatic zone deleted together with its bounding walls is gone before its "
-        "boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No "
-        "closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an "
-        "execution result for each input element: an element that could not be deleted (for example because its layer "
-        "is locked) or a guid that is not in the project gets a failed execution result instead of being skipped "
-        "silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no "
-        "undo step is created: the response has dryRun set to true, and each element that passes the checks made "
-        "before deleting gets wouldDelete, so a script can preview a deletion before making it."
+        "...), whichever window is the current one; the current window stays. An element the renovation filter of the "
+        "current window hides (a New element on an existing-state plan), which Archicad would silently keep, is "
+        "deleted under another of the project's renovation filters that shows it, and the window gets its own filter "
+        "back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it "
+        "gets a failed execution result that says so. The zones of the call are deleted before all the other elements, "
+        "so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the "
+        "boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' "
+        "dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each "
+        "input element: an element that could not be deleted (for example because its layer is locked) or a guid that "
+        "is not in the project gets a failed execution result instead of being skipped silently, and does not stop the "
+        "other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the "
+        "response has dryRun set to true, and each element that passes the checks made before deleting gets "
+        "wouldDelete, so a script can preview a deletion before making it."
     ),
     params_model=DeleteElementsParameters,
 )
@@ -711,7 +718,8 @@ def get_all_elements(conn_header: ConnHeader, params: GetAllElementsParameters) 
     belong to another element (zone stamps, the parts of stairs and railings) are left out unless the
     IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation
     window the model elements that the window shows (and its own 2D elements); pass the floor plan's database
-    (GetDatabases) to list every model element.
+    (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements
+    leaves out.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -730,7 +738,8 @@ register_tool_for_dispatch(
         "that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the "
         "IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or "
         "elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's "
-        "database (GetDatabases) to list every model element."
+        "database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in "
+        "API.GetAllElements leaves out."
     ),
     params_model=GetAllElementsParameters,
     pagination_field="elements",
@@ -849,7 +858,13 @@ register_tool_for_dispatch(
 
 def get_collisions(conn_header: ConnHeader, params: GetCollisionsParameters) -> dict:
     """
-    Detect collisions between the given two groups of elements.
+    Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed
+    in the floor plan under the first renovation filter of the project that shows every given element (with wall joins
+    and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements),
+    and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a
+    Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the
+    plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter,
+    and the command fails when that filter hides one of the elements.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -863,7 +878,15 @@ register_tool_for_dispatch(
     get_collisions,
     name="elements_get_collisions",
     title="GetCollisions",
-    description="Detect collisions between the given two groups of elements.",
+    description=(
+        "Detect collisions between the given two groups of elements. The answer is the same from any window: it is "
+        "computed in the floor plan under the first renovation filter of the project that shows every given element "
+        "(with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides "
+        "one of the elements), and every window keeps its renovation filter; it fails when no filter of the project "
+        "shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that "
+        "is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer "
+        "is the plan's under its own filter, and the command fails when that filter hides one of the elements."
+    ),
     params_model=GetCollisionsParameters,
     pagination_field="collisions",
 )
@@ -1069,10 +1092,12 @@ def get_drawing_primitives_of_elements(
     draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on
     every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches
     and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone
-    stamp with their values filled in), which each element's texts list also collects in drawing order; polylines are
-    returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends
-    with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan
-    must be the current database. The output is aligned with the input array of elements.
+    stamp with their values filled in), which each element's texts list also collects in drawing order. When Archicad
+    draws a zone without its stamp (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp,
+    drawn from the stamp's library part, but its primitives are not in the list; polylines are returned without their
+    vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window
+    and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current
+    database. The output is aligned with the input array of elements.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1093,10 +1118,12 @@ register_tool_for_dispatch(
         "decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of "
         "sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it "
         "(for example the lines of a zone stamp with their values filled in), which each element's texts list also "
-        "collects in drawing order; polylines are returned without their vertices. A Ctrl_ElementRef item names the "
-        "element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and "
-        "Doors give no primitives of their own. The floor plan must be the current database. The output is aligned "
-        "with the input array of elements."
+        "collects in drawing order. When Archicad draws a zone without its stamp (Archicad 29 and 30 do), the zone's "
+        "texts list still has the texts of its stamp, drawn from the stamp's library part, but its primitives are not "
+        "in the list; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it "
+        "refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give "
+        "no primitives of their own. The floor plan must be the current database. The output is aligned with the input "
+        "array of elements."
     ),
     params_model=GetDrawingPrimitivesOfElementsParameters,
     pagination_field="drawingPrimitivesOfElements",
@@ -1296,7 +1323,10 @@ def get_element_table(conn_header: ConnHeader, params: GetElementTableParameters
     each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the
     elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like
     GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant
-    gets many elements' data without the per-element objects of GetPropertyValuesOfElements.
+    gets many elements' data without the per-element objects of GetPropertyValuesOfElements. Without elements every page
+    lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a
+    large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with
+    elements, a chunk of about 2000 at a time.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1316,7 +1346,10 @@ register_tool_for_dispatch(
         "given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer "
         "and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, "
         "an export or an AI assistant gets many elements' data without the per-element objects of "
-        "GetPropertyValuesOfElements."
+        "GetPropertyValuesOfElements. Without elements every page lists the whole database again, which takes about as "
+        "long as GetAllElements whatever the offset and limit; for a large project it is much faster to call "
+        "GetAllElements (with the same filters) once and then GetElementTable with elements, a chunk of about 2000 at "
+        "a time."
     ),
     params_model=GetElementTableParameters,
     pagination_field="rows",
@@ -1744,8 +1777,8 @@ def get_model_extent(conn_header: ConnHeader) -> dict:
     """
     Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in
     Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command
-    reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still
-    refuses.
+    reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it
+    and then makes the previous window current again; it fails, saying so, when Archicad still refuses.
     """
     return conn_header.core.post_tapir_command(command="GetModelExtent", parameters={})
 
@@ -1757,8 +1790,9 @@ register_tool_for_dispatch(
     description=(
         "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit "
         "in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the "
-        "command reads it from the 3D model database without changing the visible window, and fails, saying so, when "
-        "Archicad still refuses."
+        "command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the "
+        "moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still "
+        "refuses."
     ),
     params_model=None,
 )
@@ -2227,7 +2261,8 @@ register_tool_for_dispatch(
 
 def get_selected_elements(conn_header: ConnHeader) -> dict:
     """
-    Gets the list of the currently selected elements.
+    Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in
+    API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -2239,7 +2274,10 @@ register_tool_for_dispatch(
     get_selected_elements,
     name="elements_get_selected_elements",
     title="GetSelectedElements",
-    description="Gets the list of the currently selected elements.",
+    description=(
+        "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in "
+        "API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected)."
+    ),
     params_model=None,
     pagination_field="elements",
 )
@@ -3439,19 +3477,20 @@ def set_details_of_elements(conn_header: ConnHeader, params: SetDetailsOfElement
     fill or building material, area display, room special, fill orientation, fill category and contour line type;
     Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text
     label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale
-    in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode,
-    isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's
-    update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the
-    source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's
-    drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab,
-    column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of
-    Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail
-    the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a
-    worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when
-    Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not
-    let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed
-    execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result
-    too.
+    in Autotext, border, title library part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize,
+    titlePenIndex, ...), pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI,
+    the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written,
+    because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use
+    ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes
+    from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and
+    object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet
+    markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and
+    nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail,
+    a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to
+    that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is
+    hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the
+    reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or
+    skylight below level 7 or below its host, is named in a failed execution result too.
     """
     return conn_header.core.post_tapir_command(
         command="SetDetailsOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3473,8 +3512,9 @@ register_tool_for_dispatch(
         "fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, "
         "position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, "
         "model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library "
-        "part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the "
-        "anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, "
+        "part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize, titlePenIndex, ...), pen "
+        "table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor "
+        "(anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, "
         "because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use "
         "ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which "
         "comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, "
@@ -3484,7 +3524,8 @@ register_tool_for_dispatch(
         "worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when "
         "Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad "
         "does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) "
-        "gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a "
+        "gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) "
+        "Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a "
         "failed execution result too."
     ),
     params_model=SetDetailsOfElementsParameters,

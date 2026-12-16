@@ -275,8 +275,9 @@ def create_cameras(conn_header: ConnHeader, params: CreateCamerasParameters) -> 
     """
     Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target
     positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by
-    date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras
-    lists. Delete them with DeleteElements.
+    date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults,
+    and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element
+    ids, which GetCameras lists. Delete them with DeleteElements.
     """
     return conn_header.core.post_tapir_command(
         command="CreateCameras", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -290,8 +291,9 @@ register_tool_for_dispatch(
     description=(
         "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and "
         "target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun "
-        "(by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element "
-        "ids, which GetCameras lists. Delete them with DeleteElements."
+        "(by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from "
+        "the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which "
+        "GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
     ),
     params_model=CreateCamerasParameters,
 )
@@ -382,7 +384,9 @@ def create_interior_elevations(conn_header: ConnHeader, params: CreateInteriorEl
     """
     Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one
     segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that
-    room.
+    room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its edge; the
+    depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new interior
+    elevation.
     """
     return conn_header.core.post_tapir_command(
         command="CreateInteriorElevations", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -396,7 +400,9 @@ register_tool_for_dispatch(
     description=(
         "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one "
         "segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of "
-        "that room."
+        "that room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its "
+        "edge; the depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new "
+        "interior elevation."
     ),
     params_model=CreateInteriorElevationsParameters,
 )
@@ -824,11 +830,15 @@ register_tool_for_dispatch(
 
 def get_cameras(conn_header: ConnHeader) -> dict:
     """
-    Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its current
-    camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen,
-    and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and
-    sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D
-    window. Archicad cameras are always perspective; they have no name of their own.
+    Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and
+    last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id,
+    whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at
+    it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective
+    and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the
+    3D window. Archicad cameras are always perspective; they have no name of their own.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(command="GetCameras", parameters={})
 
@@ -838,14 +848,16 @@ register_tool_for_dispatch(
     name="navigator_get_cameras",
     title="GetCameras",
     description=(
-        "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its "
-        "current camera, and its cameras in path order. Each camera has its element id, whether it is active in the "
-        "path, its pen, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, "
-        "two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's "
-        "perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name "
-        "of their own."
+        "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the "
+        "first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has "
+        "its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier "
+        "direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, "
+        "roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a "
+        "camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they "
+        "have no name of their own."
     ),
     params_model=None,
+    pagination_field="cameraSets",
 )
 
 
@@ -1208,7 +1220,12 @@ register_tool_for_dispatch(
 def get_sections_and_elevations_details(
     conn_header: ConnHeader, params: GetSectionsAndElevationsDetailsParameters
 ) -> dict:
-    """Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID."""
+    """
+    Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
+    """
     return conn_header.core.post_tapir_command(
         command="GetSectionsAndElevationsDetails",
         parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
@@ -1223,6 +1240,7 @@ register_tool_for_dispatch(
         "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID."
     ),
     params_model=GetSectionsAndElevationsDetailsParameters,
+    pagination_field="detailsOfElements",
 )
 
 
@@ -1339,8 +1357,9 @@ register_tool_for_dispatch(
 def modify_cameras(conn_header: ConnHeader, params: ModifyCamerasParameters) -> dict:
     """
     Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point
-    perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element
-    id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.
+    perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not
+    given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle
+    are in the units GetCameras returns them.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyCameras", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1353,9 +1372,9 @@ register_tool_for_dispatch(
     title="ModifyCameras",
     description=(
         "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, "
-        "two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera "
-        "keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units "
-        "GetCameras returns them."
+        "two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the "
+        "camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the "
+        "path. View cone and roll angle are in the units GetCameras returns them."
     ),
     params_model=ModifyCamerasParameters,
 )
@@ -1368,7 +1387,8 @@ def modify_detail_markers(conn_header: ConnHeader, params: ModifyDetailMarkersPa
     written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is
     created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the
     library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed
-    execution result.
+    execution result, and everything the item changed is put back as it was and read back; the boundary pen is refused,
+    as Archicad reads the marker symbol's pen as the marker's pen.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyDetailMarkers", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1385,7 +1405,8 @@ register_tool_for_dispatch(
         "markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box "
         "when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, "
         "which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value "
-        "Archicad did not apply gets a failed execution result."
+        "Archicad did not apply gets a failed execution result, and everything the item changed is put back as it was "
+        "and read back; the boundary pen is refused, as Archicad reads the marker symbol's pen as the marker's pen."
     ),
     params_model=ModifyDetailMarkersParameters,
 )
@@ -1626,8 +1647,11 @@ register_tool_for_dispatch(
 def set3_d_window_settings(conn_header: ConnHeader, params: Set3DWindowSettingsParameters) -> dict:
     """
     Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not
-    given are kept. Returns the settings read back after the change. Archicad may need a rebuild of the 3D window
-    (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.
+    given are kept. Returns the settings read back after the change, and an error naming each given value Archicad did
+    not keep. Archicad resets the zoom of a resized window after the command has answered (Archicad 25 to 30), so a call
+    that changes the size and gives a zoom is refused without changing anything: set the zoom in a call of its own after
+    the resize. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before
+    SaveCurrentWindowAsImage.
     """
     return conn_header.core.post_tapir_command(
         command="Set3DWindowSettings", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1640,8 +1664,11 @@ register_tool_for_dispatch(
     title="Set3DWindowSettings",
     description=(
         "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the "
-        "values not given are kept. Returns the settings read back after the change. Archicad may need a rebuild of "
-        "the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage."
+        "values not given are kept. Returns the settings read back after the change, and an error naming each given "
+        "value Archicad did not keep. Archicad resets the zoom of a resized window after the command has answered "
+        "(Archicad 25 to 30), so a call that changes the size and gives a zoom is refused without changing anything: "
+        "set the zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window "
+        "(RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage."
     ),
     params_model=Set3DWindowSettingsParameters,
 )
@@ -1776,7 +1803,9 @@ def set_interior_elevations_details(conn_header: ConnHeader, params: SetInterior
     name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its
     segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails
     the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails
-    the item with the fields it did not apply.
+    the item with the fields it did not apply. Archicad writes a segment's settings onto the other segments of an
+    interior elevation too, and does not keep the common marker's pen, font, sizes or visibility: such a change fails
+    the item, names the fields and segments, and the interior elevation is put back as it was.
     """
     return conn_header.core.post_tapir_command(
         command="SetInteriorElevationsDetails",
@@ -1794,7 +1823,10 @@ register_tool_for_dispatch(
         "its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its "
         "GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change "
         "Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep "
-        "(read back after the change) fails the item with the fields it did not apply."
+        "(read back after the change) fails the item with the fields it did not apply. Archicad writes a segment's "
+        "settings onto the other segments of an interior elevation too, and does not keep the common marker's pen, "
+        "font, sizes or visibility: such a change fails the item, names the fields and segments, and the interior "
+        "elevation is put back as it was."
     ),
     params_model=SetInteriorElevationsDetailsParameters,
 )
@@ -1853,7 +1885,10 @@ def set_sections_and_elevations_details(
 ) -> dict:
     """
     Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model
-    effects, story handles and markers. The name and the reference ID are changed with ModifySections.
+    effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether
+    it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written
+    through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with
+    ModifySections.
     """
     return conn_header.core.post_tapir_command(
         command="SetSectionsAndElevationsDetails",
@@ -1867,7 +1902,10 @@ register_tool_for_dispatch(
     title="SetSectionsAndElevationsDetails",
     description=(
         "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, "
-        "model effects, story handles and markers. The name and the reference ID are changed with ModifySections."
+        "model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, "
+        "and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not "
+        "keep one written through its API, and a change Archicad does not keep fails the item). The name and the "
+        "reference ID are changed with ModifySections."
     ),
     params_model=SetSectionsAndElevationsDetailsParameters,
 )

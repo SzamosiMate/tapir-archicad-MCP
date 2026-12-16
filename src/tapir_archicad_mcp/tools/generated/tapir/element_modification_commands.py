@@ -291,9 +291,12 @@ def modify_curtain_walls(conn_header: ConnHeader, params: ModifyCurtainWallsPara
     Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom
     elevation and story, the reference line (with the same number of segments), and the column (primary) and row
     (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line
-    (flipped), the panel offset from the reference line and the nominal width; and the floor plan display settings
-    GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes,
-    and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.
+    (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical
+    inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line,
+    building material, surface, panel connection hole, contour, angle, object type and connection priority); and the
+    floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and
+    overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and
+    overhead lines.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyCurtainWalls", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -308,10 +311,12 @@ register_tool_for_dispatch(
         "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the "
         "bottom elevation and story, the reference line (with the same number of segments), and the column (primary) "
         "and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the "
-        "reference line (flipped), the panel offset from the reference line and the nominal width; and the floor plan "
-        "display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and "
-        "overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and "
-        "overhead lines."
+        "reference line (flipped), the panel offset from the reference line and the nominal width; the relation to "
+        "zones and the theoretical inside and outside borders; the settings of the corner and boundary frames "
+        "(cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, "
+        "object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story "
+        "visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types "
+        "of the frame and panel cut lines and of the uncut and overhead lines."
     ),
     params_model=ModifyCurtainWallsParameters,
 )
@@ -965,12 +970,13 @@ register_tool_for_dispatch(
 def modify_zones(conn_header: ConnHeader, params: ModifyZonesParameters) -> dict:
     """
     Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor
-    thickness, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface (one surface on all sides,
-    or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as
-    CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces the polygon (outline,
-    arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon
-    that would overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an
-    automatic zone cannot be changed here (SetDetailsOfElements moves it).
+    thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), contour
+    line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display
+    (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers. Only the given
+    fields are changed. geometry replaces the polygon (outline, arcs and holes) of a manual zone in place, so the zone
+    keeps its GUID, properties and other settings; a new polygon that would overlap another zone on the same story is
+    refused unless allowOverlap is true. The reference point of an automatic zone cannot be changed here
+    (SetDetailsOfElements moves it).
     """
     return conn_header.core.post_tapir_command(
         command="ModifyZones", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -983,13 +989,13 @@ register_tool_for_dispatch(
     title="ModifyZones",
     description=(
         "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor "
-        "thickness, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface (one surface on all "
-        "sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same "
-        "settings as CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces "
-        "the polygon (outline, arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and "
-        "other settings; a new polygon that would overlap another zone on the same story is refused unless "
-        "allowOverlap is true. The reference point of an automatic zone cannot be changed here (SetDetailsOfElements "
-        "moves it)."
+        "thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), "
+        "contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), "
+        "polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same "
+        "helpers. Only the given fields are changed. geometry replaces the polygon (outline, arcs and holes) of a "
+        "manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon that would "
+        "overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an "
+        "automatic zone cannot be changed here (SetDetailsOfElements moves it)."
     ),
     params_model=ModifyZonesParameters,
 )

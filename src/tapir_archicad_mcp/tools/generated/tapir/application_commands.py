@@ -59,9 +59,10 @@ register_tool_for_dispatch(
 
 def close_windows(conn_header: ConnHeader, params: CloseWindowsParameters) -> dict:
     """
-    Closes the windows of the given databases (for example layouts, sections or details opened earlier with
-    ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires
-    Archicad 27 or later.
+    Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the
+    text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet,
+    layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close
+    those in Archicad. Requires Archicad 27 or later.
     """
     return conn_header.core.post_tapir_command(
         command="CloseWindows", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -73,9 +74,10 @@ register_tool_for_dispatch(
     name="app_close_windows",
     title="CloseWindows",
     description=(
-        "Closes the windows of the given databases (for example layouts, sections or details opened earlier with "
-        "ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. "
-        "Requires Archicad 27 or later."
+        "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes "
+        "the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, "
+        "worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that "
+        "says so; close those in Archicad. Requires Archicad 27 or later."
     ),
     params_model=CloseWindowsParameters,
 )
@@ -135,13 +137,17 @@ def execute_commands(conn_header: ConnHeader, params: ExecuteCommandsParameters)
     fails (an error, an item that was not created, or an execution result with success false), the batch stops and
     Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command
     changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema
-    before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same
-    way, so a script or an AI assistant can show what it would change before it changes anything. Only the element
-    create, modify, move and delete commands, the layer commands and the property and classification commands listed in
-    its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements,
-    layers, property groups and values, classifications and navigator items; the classification, property and category
-    defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may
-    also report elements a rolled-back batch created.
+    before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values
+    it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a
+    real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change
+    before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same
+    batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and
+    delete commands, the layer commands and the property and classification commands listed in its schema can run in a
+    batch for now, without a databaseId; CreateDoors and CreateWindows only while the floor plan is the current
+    database. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values,
+    classifications and navigator items; the classification, property and category defaults a favorite sets are not put
+    back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch
+    created.
     """
     return conn_header.core.post_tapir_command(
         command="ExecuteCommands", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -157,14 +163,17 @@ register_tool_for_dispatch(
         "of them fails (an error, an item that was not created, or an execution result with success false), the batch "
         "stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool "
         "defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked "
-        "against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does "
-        "and is then rolled back the same way, so a script or an AI assistant can show what it would change before it "
-        "changes anything. Only the element create, modify, move and delete commands, the layer commands and the "
-        "property and classification commands listed in its schema can run in a batch for now, without a databaseId. "
-        "Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications "
-        "and navigator items; the classification, property and category defaults a favorite sets are not put back, as "
-        "when the command runs on its own. Element change notifications may also report elements a rolled-back batch "
-        "created."
+        "against its own input schema before anything runs, except a command that uses resultOf: its parameters are "
+        "checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. "
+        "With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script "
+        "or an AI assistant can show what it would change before it changes anything. A command's parameters can use a "
+        "value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the "
+        "first command created. Only the element create, modify, move and delete commands, the layer commands and the "
+        "property and classification commands listed in its schema can run in a batch for now, without a databaseId; "
+        "CreateDoors and CreateWindows only while the floor plan is the current database. Rollback was tested in "
+        "Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the "
+        "classification, property and category defaults a favorite sets are not put back, as when the command runs on "
+        "its own. Element change notifications may also report elements a rolled-back batch created."
     ),
     params_model=ExecuteCommandsParameters,
 )

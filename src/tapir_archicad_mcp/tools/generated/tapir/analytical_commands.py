@@ -137,7 +137,10 @@ def create_analytical_load_combinations(
 ) -> dict:
     """
     Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns
-    their identifiers. The combination type is available from Archicad 27.
+    their identifiers. The combination type is available from Archicad 27. A combination is read back after it is
+    created; when Archicad did not keep its nationalStandard or type (Archicad 29 keeps a nationalStandard only for the
+    ANS category and a type only for categories other than ANS and ALS), it is deleted again and its item is an error
+    that names them.
     """
     return conn_header.core.post_tapir_command(
         command="CreateAnalyticalLoadCombinations",
@@ -151,7 +154,10 @@ register_tool_for_dispatch(
     title="CreateAnalyticalLoadCombinations",
     description=(
         "Creates structural analysis load combinations, optionally with their load factors, in one undo step and "
-        "returns their identifiers. The combination type is available from Archicad 27."
+        "returns their identifiers. The combination type is available from Archicad 27. A combination is read back "
+        "after it is created; when Archicad did not keep its nationalStandard or type (Archicad 29 keeps a "
+        "nationalStandard only for the ANS category and a type only for categories other than ANS and ALS), it is "
+        "deleted again and its item is an error that names them."
     ),
     params_model=CreateAnalyticalLoadCombinationsParameters,
 )
@@ -402,6 +408,9 @@ def get_analytical_loads(conn_header: ConnHeader, params: GetAnalyticalLoadsPara
     """
     Retrieves the settings, the loaded member part, the custom data (the curve of an edge load, the contour of a surface
     load) and the geometry of the given analytical point, edge and surface loads. Available from Archicad 26.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetAnalyticalLoads", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -418,6 +427,7 @@ register_tool_for_dispatch(
         "26."
     ),
     params_model=GetAnalyticalLoadsParameters,
+    pagination_field="loads",
 )
 
 
