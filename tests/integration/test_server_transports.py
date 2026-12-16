@@ -29,6 +29,38 @@ def mock_heavy_dependencies(monkeypatch):
     fake_multi_conn.active = {}
     fake_multi_conn.open_port_headers = {}
     monkeypatch.setattr("tapir_archicad_mcp.app.MultiConn", lambda: fake_multi_conn)
+    return fake_multi_conn
+
+
+@pytest.mark.asyncio
+async def test_menu_discovery_returns_usable_ids_and_requires_explicit_port(mock_heavy_dependencies):
+    header = MagicMock(port=19723)
+    mock_heavy_dependencies.open_port_headers[19723] = header
+    key = {"commandId": 1311, "developerId": 0, "productId": 0}
+    action = {
+        "appCommandId": key,
+        "text": "Label Selected Elements",
+        "category": "06 Document",
+        "isEnabled": False,
+        "isChecked": False,
+        "opensDialog": False,
+    }
+    component = {**action, "text": "Label Components of Selected Elements", "appCommandId": {**key, "commandId": 1312}}
+    header.core.post_tapir_command.return_value = {"appCommands": [component, action]}
+    async with Client(mcp) as client:
+        args = {"groups": ["menu", "elements"], "keywords": ["label every selected element"]}
+        error = await client.call_tool("archicad_list_commands", args)
+        assert error.is_error and "port" in error.content[0].text
+        page = await client.call_tool("archicad_list_commands", {**args, "port": 19723})
+        hits = [hit for hit in page.structured_content["result"]["matches"] if hit["name"].startswith("menu_")]
+        assert [hit["name"] for hit in hits] == ["menu_1311", "menu_1312"]
+        name = hits[0]["name"]
+        schema = await client.call_tool("archicad_get_command_schema", {"command_name": name})
+        assert schema.structured_content["input_schema"]["required"] == ["port"]
+        header.core.post_tapir_command.return_value = {"success": True}
+        result = await client.call_tool("archicad_call_tool", {"name": name, "arguments": {"port": 19723}})
+        assert result.structured_content == {"success": True}
+        header.core.post_tapir_command.assert_called_with(command="ExecuteAppCommand", parameters={"appCommandId": key})
 
 
 @pytest.mark.asyncio
@@ -53,7 +85,7 @@ async def test_command_discovery_exposes_and_continues_lexical_search():
     async with Client(mcp) as client:
         tools = (await client.list_tools()).tools
         discovery = next(tool for tool in tools if tool.name == "archicad_list_commands")
-        assert set(discovery.input_schema["properties"]) == {"groups", "keywords", "query_id"}
+        assert set(discovery.input_schema["properties"]) == {"groups", "keywords", "query_id", "port"}
         assert "design_options" in discovery.description
 
         name = "keynotes_get_keynote_tree"
@@ -61,7 +93,9 @@ async def test_command_discovery_exposes_and_continues_lexical_search():
         assert not first.is_error
         assert first.content[0].text == json.dumps(first.structured_content, ensure_ascii=False, separators=(",", ":"))
         page = first.structured_content["result"]
-        assert page["exact_matches"] == [{"keyword_index": 0, "commands": [name], "remaining": 0, "exact_status": "found"}]
+        assert page["exact_matches"] == [
+            {"keyword_index": 0, "commands": [name], "remaining": 0, "exact_status": "found"}
+        ]
         assert page["matches"] == []
         assert len(page["query_id"]) == 12
 
@@ -189,4 +223,3 @@ async def test_live_sse_server():
         # Cleanly signal the Uvicorn server to shutdown and wait for the task to exit
         server.should_exit = True
         await server_task
-

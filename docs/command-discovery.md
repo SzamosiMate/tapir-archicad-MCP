@@ -13,7 +13,41 @@
 - The 12-character ID refers to an in-memory search snapshot. It can expire after 30 minutes of inactivity, be evicted under load, or become unavailable after a restart. Omit it to start a fresh search.
 - Use `archicad_get_command_schema` to verify arguments and behavior before running a selected command.
 
-Ranked search also uses aliases generated from Open English WordNet. Literal name matches have more weight than synonym matches. The tool generator refreshes the bundled lookup from the current command names and a pinned WordNet snapshot, cached locally after its first download. The server reads the bundled file during search. [Open English WordNet](https://en-word.net/downloads)
+Keyword searches rank API and menu titles the same way. An exact title wins. For example, `CreateLabels` matches “create labels”. The ranker weights title and group terms more heavily than description terms. Menu categories supply the description terms. Ties favor fewer unmatched terms, then title and description. Numeric menu identifiers participate only in exact command lookup.
+
+The tool generator refreshes the alias lookup from the current command names and a pinned [Open English WordNet](https://en-word.net/downloads) snapshot, cached locally after its first download. The server reads the bundled file during search.
+
+## Native menu actions
+
+Start a search without a port for the offline catalog. Supply an active Archicad port to include that instance's menu actions. Search in the language of the installed Archicad. For example, on an English installation a combined search can use
+
+```json
+{"port":19723,"keywords":["label every selected element"]}
+```
+
+To restrict results to menus, set `groups` to `["menu"]`. An explicit `menu` group always requires an explicit `port`, including mixed groups and follow-ups. Other follow-ups remember the last port in the chain. Start a fresh chain without a port to return to offline discovery. Groups that exclude menus skip menu loading.
+
+The first menu search reads the command table for that connection. Reconnecting builds a fresh index on the next search. Tapir flags likely dialogs by their trailing ellipsis. Discovery omits flagged items and retains disabled actions because a change in selection can enable them. Cached labels can become stale. Built-in Undo and Redo use stable search labels.
+
+Each menu result has its own executable name. Browse lines start with the identifier, followed by category and label. Use the exact name from discovery for both `archicad_get_command_schema` and `archicad_call_tool`. Choose between identical titles by category. Built-in IDs use `menu_<command>`. Add-ons use `menu_<command>_<developer>_<product>`.
+
+For example, after checking the schema of `menu_1311` (Label Selected Elements), call `archicad_call_tool` with
+
+```json
+{"name":"menu_1311","arguments":{"port":19723}}
+```
+
+For Guide Lines the corresponding call is
+
+```json
+{"name":"menu_7937","arguments":{"port":19723,"params":{"desiredChecked":true}}}
+```
+
+The schema describes the argument shape offline. Execution checks membership in the target connection's filtered menu catalog. Use the same port for search and execution.
+
+Only marked switches accept and require `desiredChecked`. The executor reads the current checkmark and returns `changed: false` when the requested state already holds. Otherwise it posts the action. Reading and posting are separate operations. Tapir can reject a disabled action, and a successful post does not confirm the final state. The optional `text` guard must match the live label exactly.
+
+Tapir supplies a checkmark for both binary switches and mutually exclusive choices. It cannot distinguish an unchecked switch from a plain action. The executor recognizes a curated set of built-in IDs. For other items confirm what the action does before using it as a toggle.
 
 ## Final result-policy benchmark
 

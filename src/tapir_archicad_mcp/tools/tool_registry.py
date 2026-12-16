@@ -1,7 +1,8 @@
 import logging
 from collections.abc import Callable
+from functools import cache
 from types import UnionType
-from typing import Any, Optional, Union
+from typing import Any, Union
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.constants import DEFAULT_PORT_RANGE
@@ -10,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 log = logging.getLogger(__name__)
 
 
-ModelOrUnion = Optional[type | UnionType | type(Union)]
+ModelOrUnion = type | UnionType | type(Union) | None
 
 
 class ToolRegistryEntry(BaseModel):
@@ -28,23 +29,20 @@ class ToolRegistryEntry(BaseModel):
 
 TOOL_CALLABLE_REGISTRY: dict[str, ToolRegistryEntry] = {}
 TOOL_DISCOVERY_CATALOG: dict[str, dict[str, Any]] = {}
-_TOOL_INPUT_SCHEMA_CACHE: dict[str, dict[str, Any]] = {}
+
+
+class CommandArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    port: int = Field(
+        ge=DEFAULT_PORT_RANGE.start,
+        lt=DEFAULT_PORT_RANGE.stop,
+        description="The target Archicad instance port. Find it with 'discovery_list_active_archicads'.",
+    )
 
 
 def _build_tool_arguments_model(name: str, params_model: ModelOrUnion, pagination_field: str | None) -> type[BaseModel]:
     """Build the runtime and discovery model for one command's arguments envelope."""
-    fields: dict[str, tuple[Any, Any]] = {
-        "port": (
-            int,
-            Field(
-                ...,
-                ge=DEFAULT_PORT_RANGE.start,
-                lt=DEFAULT_PORT_RANGE.stop,
-                description="The target Archicad instance port. Find it with 'discovery_list_active_archicads'.",
-            ),
-        )
-    }
-
+    fields: dict[str, tuple[Any, Any]] = {}
     if params_model:
         fields["params"] = (params_model, Field(...))
 
@@ -56,7 +54,7 @@ def _build_tool_arguments_model(name: str, params_model: ModelOrUnion, paginatio
 
     return create_model(
         f"{name.title().replace('_', '')}Arguments",
-        __config__=ConfigDict(extra="forbid"),
+        __base__=CommandArguments,
         **fields,
     )
 
@@ -105,15 +103,22 @@ def get_tool_input_schema(name: str) -> dict[str, Any]:
     workflow asks for exactly one command's schema at a time; build lazily and
     cache so repeat lookups stay cheap.
     """
-    schema = _TOOL_INPUT_SCHEMA_CACHE.get(name)
-    if schema is None:
-        schema = get_tool_entry(name).arguments_model.model_json_schema()
-        _TOOL_INPUT_SCHEMA_CACHE[name] = schema
-    return schema
+    return _input_schema(get_tool_entry(name).arguments_model)
+
+
+@cache
+def _input_schema(model: type[BaseModel]) -> dict[str, Any]:
+    # Menu identifiers share just two argument models.
+    return model.model_json_schema()
 
 
 def get_tool_entry(name: str) -> ToolRegistryEntry:
-    """Retrieves the registered function and its models."""
-    if name not in TOOL_CALLABLE_REGISTRY:
-        raise ToolError(f"Tool '{name}' not found in registry.")
-    return TOOL_CALLABLE_REGISTRY[name]
+    """Resolve static registrations and instance-specific menu identifiers."""
+    if name in TOOL_CALLABLE_REGISTRY:
+        return TOOL_CALLABLE_REGISTRY[name]
+    if name.startswith("menu_"):
+        # Generated modules import the registry before custom tools are initialized.
+        from tapir_archicad_mcp.tools.custom.menu import menu_tool_entry
+
+        return menu_tool_entry(name)
+    raise ToolError(f"Tool '{name}' not found in registry.")
