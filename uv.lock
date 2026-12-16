@@ -741,7 +741,7 @@ wheels = [
 
 [[package]]
 name = "tapir-archicad-mcp"
-version = "0.7.3"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },
