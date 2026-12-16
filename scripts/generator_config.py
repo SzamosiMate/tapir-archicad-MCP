@@ -113,8 +113,8 @@ TAPIR_CONFIG = ApiSourceConfig(
         "GetClassificationOfAttributesInSystem",  # Covered by GetClassificationsOfAttributes
         "GetComponentsOfElements",  # Same contract; prefer Official
         "GetCommands",  # Use curated MCP discovery; avoid the full upstream catalog
-        "GetAppCommands",  # Reserved for instance-specific menu discovery
-        "ExecuteAppCommand",  # Reserved for state-aware menu dispatch
+        "GetAppCommands",  # Indexed by port-aware menu discovery
+        "ExecuteAppCommand",  # Custom executor handles desired toggle state
         "OpenSettingsDialog",  # Application UI workflow
         "PickAttribute",  # Application UI workflow
         "PickAttributeFolder",  # Application UI workflow

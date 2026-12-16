@@ -1,7 +1,8 @@
 from typing import Any, Generic, TypeVar
 
 from mcp.server.mcpserver import MCPServer
-from multiconn_archicad import MultiConn
+from mcp.server.mcpserver.exceptions import ToolError
+from multiconn_archicad import ConnHeader, MultiConn, Port
 
 from tapir_archicad_mcp.jobs import JobStore
 
@@ -32,3 +33,10 @@ class ServerState(Generic[T]):
 mcp_instance: ServerState[MCPServer] = ServerState("mcp_instance")
 multi_conn_instance: ServerState[MultiConn] = ServerState("multi_conn_instance")
 job_store_instance: ServerState[JobStore] = ServerState("job_store_instance")
+
+
+def get_header(port: int) -> ConnHeader:
+    try:
+        return multi_conn_instance.get().open_port_headers[Port(port)]
+    except LookupError:
+        raise ToolError(f"Port {port} is not an active Archicad connection.") from None

@@ -19,7 +19,7 @@ from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
 from pydantic import ValidationError
 
 from tapir_archicad_mcp.app import mcp
-from tapir_archicad_mcp.context import job_store_instance, multi_conn_instance
+from tapir_archicad_mcp.context import get_header, job_store_instance, multi_conn_instance
 from tapir_archicad_mcp.jobs import JobStore
 from tapir_archicad_mcp.pagination import PaginationRequest, prepare_result
 from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle
@@ -33,7 +33,6 @@ from tapir_archicad_mcp.tools.custom.models import (
     UnavailableInstance,
 )
 from tapir_archicad_mcp.tools.tool_registry import (
-    TOOL_DISCOVERY_CATALOG,
     ToolRegistryEntry,
     get_tool_entry,
     get_tool_input_schema,
@@ -190,16 +189,16 @@ mcp.add_tool(
 def archicad_get_command_schema(command_name: str) -> CommandSchema:
     log.info(f"Executing archicad_get_command_schema for: {command_name}")
     try:
-        tool = TOOL_DISCOVERY_CATALOG[command_name]
-    except KeyError:
+        schema = get_tool_input_schema(command_name)
+    except ToolError:
         raise ToolError(
             f"Command '{command_name}' not found. Please use 'archicad_list_commands' "
             f"to verify the exact spelling of the command name."
         ) from None
 
     return CommandSchema(
-        name=tool["name"],
-        input_schema=get_tool_input_schema(command_name),
+        name=command_name,
+        input_schema=schema,
     )
 
 
@@ -258,7 +257,7 @@ def _read_cached_page(name: str, tool_entry: ToolRegistryEntry, arguments: Any, 
 
 def _execute_tool(name: str, tool_entry: ToolRegistryEntry, validated_arguments: Any, job_handle: str) -> Any:
     port = validated_arguments.port
-    conn_header = _get_header(port)
+    conn_header = get_header(port)
 
     call_args: dict[str, Any] = {"conn_header": conn_header}
 
@@ -303,13 +302,6 @@ def _pagination_request(
 def _serialized_parameters(params: Any) -> str:
     parameters = params.model_dump(mode="json", by_alias=True, exclude_none=True) if params is not None else {}
     return json.dumps(parameters, sort_keys=True, separators=(",", ":"))
-
-
-def _get_header(port: int) -> ConnHeader:
-    try:
-        return multi_conn_instance.get().open_port_headers[Port(port)]
-    except KeyError:
-        raise ToolError(f"Port {port} is not an active Archicad connection.") from None
 
 
 @mcp.tool(
