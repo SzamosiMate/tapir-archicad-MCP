@@ -13,7 +13,7 @@ This guide covers installation, troubleshooting, server options, and advanced us
 
 uv can download a compatible Python version if needed. If managing Python yourself, the server supports Python 3.12, 3.13, and 3.14.
 
-The server connects to running Archicad instances on its host and targets Tapir 2.2.0. Available commands and parameters depend on the installed Archicad and Tapir versions; discovery reports version warnings.
+The server connects to running Archicad instances on its host and targets Tapir 3.0.0. Available commands and parameters depend on the installed Archicad and Tapir versions. Discovery reports version warnings.
 
 ## Installation
 
@@ -91,6 +91,12 @@ Connect an HTTP-capable MCP client to `http://127.0.0.1:8000/mcp`. Use `--stream
 The HTTP server's port is separate from the port identifying an Archicad instance.
 
 ## Working with results
+
+### Native menu actions
+
+With Tapir 3.0.0 or later, ask your assistant to search a specific project's menus for an action such as “Label Selected Elements”. Use the same Archicad instance port for search and execution. A fresh search without a port covers only the 853 offline commands.
+
+Search omits actions that Tapir flags as opening a dialog. Disabled items can still appear because changing the selection may enable them. See [Native menu actions](command-discovery.md#native-menu-actions) for examples and how to set a switch to a specific state.
 
 ### Element queries
 
