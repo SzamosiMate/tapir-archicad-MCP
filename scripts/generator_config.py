@@ -93,6 +93,7 @@ TAPIR_CONFIG = ApiSourceConfig(
         "GenerateDocumentation",  # Internal use only
         "ShowScriptUI",  # Application UI workflow
         "GetScriptUIResult",  # Companion to ShowScriptUI
+        "ShowScriptProgress",  # Tapir Palette script UI workflow
         "RenameAttributeFolders",  # Same rename; prefer Official
         "MoveNavigatorItem",  # Official already moves and reorders navigator items
         "CloneProjectMapItemToViewMap",  # Only adds batching; prefer Official
@@ -112,6 +113,8 @@ TAPIR_CONFIG = ApiSourceConfig(
         "GetClassificationOfAttributesInSystem",  # Covered by GetClassificationsOfAttributes
         "GetComponentsOfElements",  # Same contract; prefer Official
         "GetCommands",  # Use curated MCP discovery; avoid the full upstream catalog
+        "GetAppCommands",  # Reserved for instance-specific menu discovery
+        "ExecuteAppCommand",  # Reserved for state-aware menu dispatch
         "OpenSettingsDialog",  # Application UI workflow
         "PickAttribute",  # Application UI workflow
         "PickAttributeFolder",  # Application UI workflow
@@ -125,6 +128,11 @@ TAPIR_CONFIG = ApiSourceConfig(
         "SetCurrent3DStyle",  # Always refuses; upstream API crashes Archicad
     },
     paginated_commands={
+        "GetAnalyticalLoads": "loads",
+        "GetCameras": "cameraSets",
+        "GetClassificationsOfElements": "elementClassifications",
+        "GetGDLParametersOfLibraryParts": "gdlParametersOfLibraryParts",
+        "GetSectionsAndElevationsDetails": "detailsOfElements",
         "GetAllElements": "elements",
         "GetSelectedElements": "elements",
         "GetAllProperties": "properties",

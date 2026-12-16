@@ -127,9 +127,11 @@ def create_associative_dimensions_on_section(
     """
     Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets:
     linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points
-    of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. For Opening
-    tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at
-    their edges instead.
+    of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The
+    SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs,
+    and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level
+    mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges
+    preset places fixed points at their edges instead.
     """
     return conn_header.core.post_tapir_command(
         command="CreateAssociativeDimensionsOnSection",
@@ -145,8 +147,10 @@ register_tool_for_dispatch(
         "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window "
         "presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. "
         "The preset points of multiple section elements can be merged into one continuous dimension chain via "
-        "sectionElementIds. For Opening tool elements, which Archicad does not associate with dimensions, the "
-        "OpeningEdges preset places fixed points at their edges instead."
+        "sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom "
+        "or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension "
+        "(mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not "
+        "associate with dimensions, the OpeningEdges preset places fixed points at their edges instead."
     ),
     params_model=CreateAssociativeDimensionsOnSectionParameters,
 )
@@ -336,9 +340,10 @@ def create_labels(conn_header: ConnHeader, params: CreateLabelsParameters) -> di
     """
     Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label
     library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the
-    favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label
-    tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label
-    Selected Items: an associative label at its default position.
+    favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and attributes at the part's
+    own size. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current
+    settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an
+    associative label at its default position.
     """
     return conn_header.core.post_tapir_command(
         command="CreateLabels", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -352,9 +357,10 @@ register_tool_for_dispatch(
     description=(
         "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name "
         "its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default "
-        "or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the "
-        "favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates "
-        "this is Document > Label Selected Items: an associative label at its default position."
+        "or of the favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and "
+        "attributes at the part's own size. A text label given neither text nor runs keeps the content of the favorite "
+        "or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is "
+        "Document > Label Selected Items: an associative label at its default position."
     ),
     params_model=CreateLabelsParameters,
 )
@@ -907,10 +913,11 @@ register_tool_for_dispatch(
 def create_zones(conn_header: ConnHeader, params: CreateZonesParameters) -> dict:
     """
     Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number,
-    category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), contour line, cover fill, 3D
-    surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the
-    layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails
-    with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.
+    category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link (linkToSettings),
+    contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon
+    or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone
+    on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless
+    its allowOverlap is true.
     """
     return conn_header.core.post_tapir_command(
         command="CreateZones", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -923,11 +930,11 @@ register_tool_for_dispatch(
     title="CreateZones",
     description=(
         "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, "
-        "number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), contour line, cover "
-        "fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference "
-        "point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on "
-        "the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, "
-        "unless its allowOverlap is true."
+        "number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link "
+        "(linkToSettings), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the "
+        "same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose "
+        "area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening "
+        "Archicad's modal overlap warning, unless its allowOverlap is true."
     ),
     params_model=CreateZonesParameters,
 )

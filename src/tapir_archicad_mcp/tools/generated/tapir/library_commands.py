@@ -376,6 +376,9 @@ def get_gdl_parameters_of_library_parts(
     parts by name, read from the library part without placing it or changing any defaults. The output is in the format
     of GetGDLParametersOfElements, without isLocked and possibleValues, which need a placed element. To read a part by
     its file name, as SetLibraryPartParameters writes it, use GetLibraryPartParameterValues.
+
+    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
+    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetGDLParametersOfLibraryParts",
@@ -395,6 +398,7 @@ register_tool_for_dispatch(
         "GetLibraryPartParameterValues."
     ),
     params_model=GetGDLParametersOfLibraryPartsParameters,
+    pagination_field="gdlParametersOfLibraryParts",
 )
 
 
@@ -1258,7 +1262,12 @@ register_tool_for_dispatch(
 def update_library_part_sections(conn_header: ConnHeader, params: UpdateLibraryPartSectionsParameters) -> dict:
     """
     Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by
-    its name. Each section is read back after the update, and the output has one execution result per section.
+    its name. Each section is read back after the update, and the output has one execution result per section. A part of
+    the embedded library that Archicad does not report editable, as in a saved project or one made by
+    CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the
+    libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the
+    author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is
+    refused.
     """
     return conn_header.core.post_tapir_command(
         command="UpdateLibraryPartSections", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1272,7 +1281,11 @@ register_tool_for_dispatch(
     description=(
         "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, "
         "found by its name. Each section is read back after the update, and the output has one execution result per "
-        "section."
+        "section. A part of the embedded library that Archicad does not report editable, as in a saved project or one "
+        "made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main "
+        "GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 "
+        "can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; "
+        "before that such a part is refused."
     ),
     params_model=UpdateLibraryPartSectionsParameters,
 )
