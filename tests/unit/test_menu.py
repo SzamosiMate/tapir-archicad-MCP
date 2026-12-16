@@ -102,13 +102,17 @@ def test_connection_and_continuation_scope(fake_archicad):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("desired", [True, False])
 @pytest.mark.parametrize(
-    ("number", "label"),
-    [(7937, "Guide Lines"), (18976, "Show/Hide Distance Guides (Experimental)"), (18976, "Távolságjelzők")],
+    ("number", "label", "query"),
+    [
+        (7937, "Guide Lines", "Guide Lines"),
+        (18976, "Show/Hide Distance Guides (Experimental)", "Distance Guides"),
+        (18976, "Távolságjelzők", "Distance Guides"),
+    ],
 )
-async def test_toggle_uses_current_state_and_full_id(fake_archicad, desired, number, label):
+async def test_toggle_uses_current_state_and_full_id(fake_archicad, desired, number, label, query):
     fake = fake_archicad
     serve(fake, item(number, label, checked=not desired))
-    hit = archicad_list_commands(port=fake.port, keywords=[label]).result.matches[0]
+    hit = archicad_list_commands(port=fake.port, keywords=[query]).result.matches[0]
     assert "desiredChecked" in hit.description
     assert hit.name == f"menu_{number}"
     key = item(number, label)["appCommandId"]
@@ -202,3 +206,38 @@ def test_duplicate_menu_titles_use_category_and_keep_identifiers_out_of_search(f
     assert [hit.name for hit in hits] == ["menu_769", "menu_1025"]
     assert not archicad_list_commands(**args, keywords=["769"]).result.matches
     assert archicad_list_commands(**args, keywords=["menu_769"]).result.exact_matches[0].commands == ["menu_769"]
+
+
+@pytest.mark.asyncio
+async def test_localized_menu_uses_english_discovery_and_native_execution(fake_archicad):
+    fake = fake_archicad
+    local = {**item(7937, "Szerkesztővonalak"), "category": "04 Nézet"}
+    serve(
+        fake, local, item(7937, "Egyedi", developer=11), item(999999, "Új parancs"), item(1311, "Címke...", dialog=True)
+    )
+    args = {"port": fake.port, "groups": ["menu"]}
+    page = archicad_list_commands(**args, keywords=["Guide Lines"]).result
+    assert page.matches[0].name == "menu_7937"
+    assert page.matches[0].description.startswith("Guide Lines (04 View)")
+    assert not archicad_list_commands(**args, keywords=[local["text"]]).result.matches
+    assert archicad_list_commands(**args, keywords=["Egyedi"]).result.matches[0].name == "menu_7937_11_0"
+    browse = archicad_list_commands(**args).result.names
+    assert "menu_7937 | 04 View | Guide Lines" in browse
+    assert "menu_7937_11_0 | 06 Document | Egyedi" in browse
+    assert "menu_999999 | 06 Document | Új parancs" in browse
+    assert "menu_1311" not in browse
+    await archicad_call_tool("menu_7937", {"port": fake.port, "params": {"desiredChecked": True}})
+    assert fake.calls[-1] == ("ExecuteAppCommand", {"appCommandId": local["appCommandId"], "text": local["text"]})
+
+
+@pytest.mark.parametrize(
+    ("version", "settings", "reset"),
+    [(25, "System Settings", "Reset"), (26, "System Settings", "Reset All"), (30, "Railing Settings", "Reset")],
+)
+def test_version_specific_menu_titles(fake_archicad, version, settings, reset):
+    fake_archicad.product_info = fake_archicad.product_info.model_copy(update={"version": version})
+    serve(fake_archicad, item(26630, "Beállítások"), item(9731, "Visszaállítás"), item(26630, "Plugin", developer=99))
+    names = archicad_list_commands(port=fake_archicad.port, groups=["menu"]).result.names
+    assert f"menu_26630 | 19 Curtain Wall | {settings}" in names
+    assert f"menu_9731 | 05 Design | {reset}" in names
+    assert "Plugin" in names

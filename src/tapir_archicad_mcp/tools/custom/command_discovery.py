@@ -94,10 +94,10 @@ def archicad_list_commands(
 ) -> CatalogueResult:
     """Search by keyword phrases or exact command names. Batch separate workflow steps and narrow by groups as needed.
 
-    Supply port when known to include native menu actions alongside API commands. Use the Archicad language.
+    Supply port when known to include native menu actions alongside API commands. Search built-ins in English.
     Explicit group menu always requires port, even on follow-ups. Otherwise a search chain remembers its port.
     Use each returned name directly for schema lookup and execution on the same port. Menu names such as
-    menu_1311 appear before the first | when browsing. Search by localized title or exact identifier.
+    menu_1311 appear before the first | when browsing. Add-ons and unknown actions use their live labels.
 
     For every follow-up on the same user request, pass the latest query_id from the previous response, even when
     replacing all keywords or changing groups. Omit query_id to start a new task or restart an unavailable chain.

@@ -19,7 +19,7 @@ The tool generator refreshes the alias lookup from the current command names and
 
 ## Native menu actions
 
-Start a search without a port for the offline catalog. Supply an active Archicad port to include that instance's menu actions. Search in the language of the installed Archicad. For example, on an English installation a combined search can use
+Start a search without a port for the offline catalog. Supply an active Archicad port to include that instance's menu actions. Search known built-ins by English title or category on every installation. Add-ons and unknown IDs keep their live labels. For example, a combined search can use
 
 ```json
 {"port":19723,"keywords":["label every selected element"]}
@@ -45,9 +45,20 @@ For Guide Lines the corresponding call is
 
 The schema describes the argument shape offline. Execution checks membership in the target connection's filtered menu catalog. Use the same port for search and execution.
 
-Only marked switches accept and require `desiredChecked`. The executor reads the current checkmark and returns `changed: false` when the requested state already holds. Otherwise it posts the action. Reading and posting are separate operations. Tapir can reject a disabled action, and a successful post does not confirm the final state. The optional `text` guard must match the live label exactly.
+Only marked switches accept and require `desiredChecked`. The executor reads the current checkmark and returns `changed: false` when the requested state already holds. Otherwise it posts the action. Reading and posting are separate operations. Tapir can reject a disabled action, and a successful post does not confirm the final state. The optional `text` guard must match the live label exactly. Omit it unless you know the exact label in the target installation's language.
 
 Tapir supplies a checkmark for both binary switches and mutually exclusive choices. It cannot distinguish an unchecked switch from a plain action. The executor recognizes a curated set of built-in IDs. For other items confirm what the action does before using it as a toggle.
+
+### Updating the English menu catalog
+
+Open a project in one or more Archicad INT versions with Tapir 3.0.0 or later. Run these commands from the repository root to preview and then apply the update.
+
+```sh
+uv run --locked python scripts/generate_menu_catalog.py --dry-run
+uv run --locked python scripts/generate_menu_catalog.py
+```
+
+You can scan versions separately in any order. The script keeps missing IDs and uses the newest observed Archicad version and build for each built-in. When names differ, the optional `overrides` map records the English title for each older major version. A scan of the same build can refresh its labels. Review changes in `src/tapir_archicad_mcp/tools/custom/menu_catalog.json` for context-dependent or private text before committing. Restart the MCP server to load the updated file. Only commands reported by the connected instance can appear in its menu results.
 
 ## Final result-policy benchmark
 
