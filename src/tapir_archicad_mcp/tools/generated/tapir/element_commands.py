@@ -2,138 +2,279 @@
 from multiconn_archicad import ConnHeader
 from multiconn_archicad.models.tapir.commands import (
     AlignElementsParameters,
+    AlignElementsResult,
     CaptureElementStateParameters,
+    CaptureElementStateResult,
     ChangeLibraryPartOfElementsParameters,
+    ChangeLibraryPartOfElementsResult,
     ChangeSelectionOfElementsParameters,
+    ChangeSelectionOfElementsResult,
     ChangeTextContentParameters,
+    ChangeTextContentResult,
     ConvertRevealOffsetsParameters,
+    ConvertRevealOffsetsResult,
     CopyElementsParameters,
+    CopyElementsResult,
     CopyElementsToDatabaseParameters,
+    CopyElementsToDatabaseResult,
     DeleteElementsParameters,
+    DeleteElementsResult,
     DeleteSelectedElementsParameters,
+    DeleteSelectedElementsResult,
     DeleteUserDataOfElementsParameters,
+    DeleteUserDataOfElementsResult,
+    DeselectAllResult,
     DistributeElementsParameters,
+    DistributeElementsResult,
     EditHierarchicalElementParameters,
+    EditHierarchicalElementResult,
     ElevateElementsParameters,
+    ElevateElementsResult,
     FilterElementsParameters,
+    FilterElementsResult,
     FinishHierarchicalEditingParameters,
+    FinishHierarchicalEditingResult,
     Get2DBoundingBoxesParameters,
+    Get2DBoundingBoxesResult,
     Get3DBoundingBoxesParameters,
+    Get3DBoundingBoxesResult,
     Get3DGeometryOfElementsParameters,
+    Get3DGeometryOfElementsResult,
+    Get3DModelCountsResult,
     GetAllElementsParameters,
+    GetAllElementsResult,
     GetBodyMaterialsOfElementsParameters,
+    GetBodyMaterialsOfElementsResult,
     GetCalculatedParametersOfCurtainWallSubElementsParameters,
+    GetCalculatedParametersOfCurtainWallSubElementsResult,
     GetCategoryValuesOfDefaultsParameters,
+    GetCategoryValuesOfDefaultsResult,
     GetCategoryValuesOfElementsParameters,
+    GetCategoryValuesOfElementsResult,
     GetCollisionsParameters,
+    GetCollisionsResult,
     GetConnectedElementsParameters,
+    GetConnectedElementsResult,
     GetCurtainWallAbsoluteBottomsParameters,
+    GetCurtainWallAbsoluteBottomsResult,
     GetCutPolygonsOfElementsParameters,
+    GetCutPolygonsOfElementsResult,
     GetDescriptorsOfElementsParameters,
+    GetDescriptorsOfElementsResult,
     GetDetailsOfElementsParameters,
+    GetDetailsOfElementsResult,
     GetDimensionDataParameters,
+    GetDimensionDataResult,
     GetDrawingPrimitivesOfElementsParameters,
+    GetDrawingPrimitivesOfElementsResult,
     GetElementAtCoordinateParameters,
+    GetElementAtCoordinateResult,
+    GetElementCategoriesResult,
     GetElementChangesSinceParameters,
+    GetElementChangesSinceResult,
     GetElementConnectionsParameters,
+    GetElementConnectionsResult,
     GetElementFieldDefinitionsParameters,
+    GetElementFieldDefinitionsResult,
     GetElementFieldsParameters,
+    GetElementFieldsResult,
     GetElementPreviewImageParameters,
+    GetElementPreviewImageResult,
     GetElementsByCriteriaParameters,
+    GetElementsByCriteriaResult,
     GetElementsInCreationOrderParameters,
+    GetElementsInCreationOrderResult,
     GetElementsInDrawOrderParameters,
+    GetElementsInDrawOrderResult,
     GetElementTableParameters,
+    GetElementTableResult,
     GetElementTypeNamesParameters,
+    GetElementTypeNamesResult,
     GetFieldsOfElementDefaultsParameters,
+    GetFieldsOfElementDefaultsResult,
     GetGDLParametersOfElementsParameters,
+    GetGDLParametersOfElementsResult,
     GetGridElementDefaultsParameters,
+    GetGridElementDefaultsResult,
     GetGridElementsParameters,
+    GetGridElementsResult,
     GetHierarchicalElementOwnersParameters,
+    GetHierarchicalElementOwnersResult,
     GetHotspotsOfElementsParameters,
+    GetHotspotsOfElementsResult,
     GetLibPartTransformationsParameters,
+    GetLibPartTransformationsResult,
     GetLinkedPropertyObjectsOfElementsParameters,
+    GetLinkedPropertyObjectsOfElementsResult,
     GetLinksOfElementsParameters,
+    GetLinksOfElementsResult,
     GetMarkerParametersOfElementsParameters,
+    GetMarkerParametersOfElementsResult,
+    GetMarqueeResult,
+    GetModelExtentResult,
     GetModelSummaryParameters,
+    GetModelSummaryResult,
     GetOpeningDefaultParameters,
+    GetOpeningDefaultResult,
     GetOpeningDetailsParameters,
+    GetOpeningDetailsResult,
     GetOpeningFloorPlanParametersParameters,
+    GetOpeningFloorPlanParametersResult,
     GetOpeningSymbolParametersParameters,
+    GetOpeningSymbolParametersResult,
     GetOpeningTransformationsParameters,
+    GetOpeningTransformationsResult,
     GetPolygonVertexIdsOfElementsParameters,
+    GetPolygonVertexIdsOfElementsResult,
     GetProfileValuesOfElementsParameters,
+    GetProfileValuesOfElementsResult,
     GetPropertyObjectsOfElementsParameters,
+    GetPropertyObjectsOfElementsResult,
     GetPropertyValueSummaryParameters,
+    GetPropertyValueSummaryResult,
     GetQuantitiesOfElementsParameters,
+    GetQuantitiesOfElementsResult,
     GetRailingSegmentPatternsParameters,
+    GetRailingSegmentPatternsResult,
     GetRelationsOfElementsParameters,
+    GetRelationsOfElementsResult,
     GetRenovationStatusOfElementsParameters,
+    GetRenovationStatusOfElementsResult,
     GetRoofPlanesParameters,
+    GetRoofPlanesResult,
     GetRoomImageParameters,
+    GetRoomImageResult,
     GetSectionElementsParameters,
+    GetSectionElementsResult,
+    GetSelectedElementsResult,
     GetShapePrimitivesOfElementsParameters,
+    GetShapePrimitivesOfElementsResult,
     GetSkylightHolePolygonsParameters,
+    GetSkylightHolePolygonsResult,
     GetSnapPointsOfElementsParameters,
+    GetSnapPointsOfElementsResult,
     GetSplineMaxDistancesParameters,
+    GetSplineMaxDistancesResult,
     GetStoryControlPrimitivesParameters,
+    GetStoryControlPrimitivesResult,
     GetSubelementsOfHierarchicalElementsParameters,
+    GetSubelementsOfHierarchicalElementsResult,
     GetSurfaceQuantitiesOfElementsParameters,
+    GetSurfaceQuantitiesOfElementsResult,
     GetSurfaceTypesOfElementsParameters,
+    GetSurfaceTypesOfElementsResult,
     GetTextureCoordinatesParameters,
+    GetTextureCoordinatesResult,
     GetURLReferencesOfElementsParameters,
+    GetURLReferencesOfElementsResult,
     GetVisibleSkinStatusParameters,
+    GetVisibleSkinStatusResult,
     GetZoneBoundariesParameters,
+    GetZoneBoundariesResult,
+    GetZoneLabelingSettingsResult,
     GetZoneReductionsParameters,
+    GetZoneReductionsResult,
+    GetZoneStampOfDefaultsResult,
     HighlightElementsParameters,
+    HighlightElementsResult,
     LinkElementsParameters,
+    LinkElementsResult,
     LockElementsParameters,
+    LockElementsResult,
     MeasureTextsParameters,
+    MeasureTextsResult,
     MirrorElementsParameters,
+    MirrorElementsResult,
     MoveElementsParameters,
+    MoveElementsResult,
     PlaceOpeningsParameters,
+    PlaceOpeningsResult,
     RecreateAngleDimensionsParameters,
+    RecreateAngleDimensionsResult,
     RecreateCurtainWallsParameters,
+    RecreateCurtainWallsResult,
     RecreateDoorsParameters,
+    RecreateDoorsResult,
     RecreateRailingsParameters,
+    RecreateRailingsResult,
     RecreateSkylightsParameters,
+    RecreateSkylightsResult,
     RecreateStairsParameters,
+    RecreateStairsResult,
     RecreateWindowsParameters,
+    RecreateWindowsResult,
     RecreateZonesParameters,
+    RecreateZonesResult,
     RefreshElementsParameters,
+    RefreshElementsResult,
     RegularizePolygonsParameters,
+    RegularizePolygonsResult,
     RegularizePolylinesParameters,
+    RegularizePolylinesResult,
     ReleaseElementStateParameters,
+    ReleaseElementStateResult,
     RemoveElementNotificationClientParameters,
+    RemoveElementNotificationClientResult,
     RotateCopyElementsParameters,
+    RotateCopyElementsResult,
     RotateElementsParameters,
+    RotateElementsResult,
     RunParameterScriptOfElementsParameters,
+    RunParameterScriptOfElementsResult,
     ScaleElementsParameters,
+    ScaleElementsResult,
     SetCategoryValuesOfDefaultsParameters,
+    SetCategoryValuesOfDefaultsResult,
     SetCategoryValuesOfElementsParameters,
+    SetCategoryValuesOfElementsResult,
     SetDetailsOfElementsParameters,
+    SetDetailsOfElementsResult,
     SetElementFieldsParameters,
+    SetElementFieldsResult,
     SetElementInfoStringsParameters,
+    SetElementInfoStringsResult,
     SetElementNotificationClientParameters,
+    SetElementNotificationClientResult,
     SetFieldsOfElementDefaultsParameters,
+    SetFieldsOfElementDefaultsResult,
     SetGDLParametersOfElementsParameters,
+    SetGDLParametersOfElementsResult,
     SetLinkedPropertyObjectsOfElementsParameters,
+    SetLinkedPropertyObjectsOfElementsResult,
     SetMarkerLibraryPartOfElementsParameters,
+    SetMarkerLibraryPartOfElementsResult,
     SetMarkerParametersOfElementsParameters,
+    SetMarkerParametersOfElementsResult,
     SetMarqueeParameters,
+    SetMarqueeResult,
     SetOpeningDefaultParameters,
+    SetOpeningDefaultResult,
     SetOpeningDetailsParameters,
+    SetOpeningDetailsResult,
     SetOpeningFloorPlanParametersParameters,
+    SetOpeningFloorPlanParametersResult,
     SetOpeningSymbolParametersParameters,
+    SetOpeningSymbolParametersResult,
     SetRenovationStatusOfElementsParameters,
+    SetRenovationStatusOfElementsResult,
     SetURLReferencesOfElementsParameters,
+    SetURLReferencesOfElementsResult,
     SetZoneLabelingSettingsParameters,
+    SetZoneLabelingSettingsResult,
     SetZoneStampOfDefaultsParameters,
+    SetZoneStampOfDefaultsResult,
     SolveStairBaselineParameters,
+    SolveStairBaselineResult,
     SplitElementsParameters,
+    SplitElementsResult,
     TriangulatePolygonsOfElementsParameters,
+    TriangulatePolygonsOfElementsResult,
     UnlinkElementsParameters,
+    UnlinkElementsResult,
     UnlockElementsParameters,
+    UnlockElementsResult,
     UpdateZonesParameters,
+    UpdateZonesResult,
 )
 
 from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
@@ -168,6 +309,8 @@ register_tool_for_dispatch(
         "edited gets a failed execution result naming the reason, and the other elements are still aligned."
     ),
     params_model=AlignElementsParameters,
+    output_model=AlignElementsResult,
+    identity=("tapir", "AlignElements"),
 )
 
 
@@ -196,6 +339,8 @@ register_tool_for_dispatch(
         "only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier."
     ),
     params_model=CaptureElementStateParameters,
+    output_model=CaptureElementStateResult,
+    identity=("tapir", "CaptureElementState"),
 )
 
 
@@ -226,6 +371,8 @@ register_tool_for_dispatch(
         "and B)."
     ),
     params_model=ChangeLibraryPartOfElementsParameters,
+    output_model=ChangeLibraryPartOfElementsResult,
+    identity=("tapir", "ChangeLibraryPartOfElements"),
 )
 
 
@@ -242,6 +389,8 @@ register_tool_for_dispatch(
     title="ChangeSelectionOfElements",
     description="Adds/removes a number of elements to/from the current selection.",
     params_model=ChangeSelectionOfElementsParameters,
+    output_model=ChangeSelectionOfElementsResult,
+    identity=("tapir", "ChangeSelectionOfElements"),
 )
 
 
@@ -264,6 +413,8 @@ register_tool_for_dispatch(
         "autotexts in the rest of the content."
     ),
     params_model=ChangeTextContentParameters,
+    output_model=ChangeTextContentResult,
+    identity=("tapir", "ChangeTextContent"),
 )
 
 
@@ -290,6 +441,8 @@ register_tool_for_dispatch(
         "equal. The output is aligned with the input array of openings. Available from Archicad 27."
     ),
     params_model=ConvertRevealOffsetsParameters,
+    output_model=ConvertRevealOffsetsResult,
+    identity=("tapir", "ConvertRevealOffsets"),
 )
 
 
@@ -318,6 +471,8 @@ register_tool_for_dispatch(
         "elements are still copied. All copies are one undo step."
     ),
     params_model=CopyElementsParameters,
+    output_model=CopyElementsResult,
+    identity=("tapir", "CopyElements"),
 )
 
 
@@ -342,6 +497,8 @@ register_tool_for_dispatch(
         "optionally moved by an offset. Returns the new elements in the order of the given ones."
     ),
     params_model=CopyElementsToDatabaseParameters,
+    output_model=CopyElementsToDatabaseResult,
+    identity=("tapir", "CopyElementsToDatabase"),
 )
 
 
@@ -387,6 +544,8 @@ register_tool_for_dispatch(
         "wouldDelete, so a script can preview a deletion before making it."
     ),
     params_model=DeleteElementsParameters,
+    output_model=DeleteElementsResult,
+    identity=("tapir", "DeleteElements"),
 )
 
 
@@ -413,6 +572,8 @@ register_tool_for_dispatch(
         "(Archicad then deletes none of them)."
     ),
     params_model=DeleteSelectedElementsParameters,
+    output_model=DeleteSelectedElementsResult,
+    identity=("tapir", "DeleteSelectedElements"),
 )
 
 
@@ -440,6 +601,8 @@ register_tool_for_dispatch(
         "wouldDelete."
     ),
     params_model=DeleteUserDataOfElementsParameters,
+    output_model=DeleteUserDataOfElementsResult,
+    identity=("tapir", "DeleteUserDataOfElements"),
 )
 
 
@@ -454,6 +617,8 @@ register_tool_for_dispatch(
     title="DeselectAll",
     description="Clears the selection in the current window.",
     params_model=None,
+    output_model=DeselectAllResult,
+    identity=("tapir", "DeselectAll"),
 )
 
 
@@ -489,6 +654,8 @@ register_tool_for_dispatch(
         "the other elements are still distributed."
     ),
     params_model=DistributeElementsParameters,
+    output_model=DistributeElementsResult,
+    identity=("tapir", "DistributeElements"),
 )
 
 
@@ -517,6 +684,8 @@ register_tool_for_dispatch(
         "Archicad, with the button of its edit mode palette (reported for Archicad 29). Requires Archicad 27 or later."
     ),
     params_model=EditHierarchicalElementParameters,
+    output_model=EditHierarchicalElementResult,
+    identity=("tapir", "EditHierarchicalElement"),
 )
 
 
@@ -543,6 +712,8 @@ register_tool_for_dispatch(
         "failed execution result: move, rotate or mirror it with ChangeHotlinkInstances."
     ),
     params_model=ElevateElementsParameters,
+    output_model=ElevateElementsResult,
+    identity=("tapir", "ElevateElements"),
 )
 
 
@@ -567,6 +738,8 @@ register_tool_for_dispatch(
         "Within one criterion any of the listed values matches; an omitted criterion does not filter."
     ),
     params_model=FilterElementsParameters,
+    output_model=FilterElementsResult,
+    identity=("tapir", "FilterElements"),
 )
 
 
@@ -597,6 +770,8 @@ register_tool_for_dispatch(
         "leave it in Archicad instead. Requires Archicad 27 or later."
     ),
     params_model=FinishHierarchicalEditingParameters,
+    output_model=FinishHierarchicalEditingResult,
+    identity=("tapir", "FinishHierarchicalEditing"),
 )
 
 
@@ -625,6 +800,8 @@ register_tool_for_dispatch(
         "element. The output is the array of the bounding boxes respective to the input array of elements."
     ),
     params_model=Get2DBoundingBoxesParameters,
+    output_model=Get2DBoundingBoxesResult,
+    identity=("tapir", "Get2DBoundingBoxes"),
 )
 
 
@@ -655,6 +832,8 @@ register_tool_for_dispatch(
         "element: it works with a layout or a section open as well."
     ),
     params_model=Get3DBoundingBoxesParameters,
+    output_model=Get3DBoundingBoxesResult,
+    identity=("tapir", "Get3DBoundingBoxes"),
 )
 
 
@@ -665,9 +844,6 @@ def get3_d_geometry_of_elements(conn_header: ConnHeader, params: Get3DGeometryOf
     attribute. The bodies of the subelements of a Stair, Railing or Curtain Wall, and of the segments of a Column or
     Beam, are included. The output is aligned with the input array of elements. The 3D model of the elements is
     generated as needed, so many elements can take a while.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="Get3DGeometryOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -686,7 +862,8 @@ register_tool_for_dispatch(
         "elements is generated as needed, so many elements can take a while."
     ),
     params_model=Get3DGeometryOfElementsParameters,
-    pagination_field="geometries3D",
+    output_model=Get3DGeometryOfElementsResult,
+    identity=("tapir", "Get3DGeometryOfElements"),
 )
 
 
@@ -713,6 +890,8 @@ register_tool_for_dispatch(
         "Available from Archicad 27."
     ),
     params_model=None,
+    output_model=Get3DModelCountsResult,
+    identity=("tapir", "Get3DModelCounts"),
 )
 
 
@@ -724,9 +903,6 @@ def get_all_elements(conn_header: ConnHeader, params: GetAllElementsParameters) 
     window the model elements that the window shows (and its own 2D elements); pass the floor plan's database
     (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements
     leaves out.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetAllElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -746,7 +922,8 @@ register_tool_for_dispatch(
         "API.GetAllElements leaves out."
     ),
     params_model=GetAllElementsParameters,
-    pagination_field="elements",
+    output_model=GetAllElementsResult,
+    identity=("tapir", "GetAllElements"),
 )
 
 
@@ -772,6 +949,8 @@ register_tool_for_dispatch(
         "not changed. The output is aligned with the input array of elements. Available from Archicad 28."
     ),
     params_model=GetBodyMaterialsOfElementsParameters,
+    output_model=GetBodyMaterialsOfElementsResult,
+    identity=("tapir", "GetBodyMaterialsOfElements"),
 )
 
 
@@ -799,6 +978,8 @@ register_tool_for_dispatch(
         "the parameters the sub-element was set up with instead."
     ),
     params_model=GetCalculatedParametersOfCurtainWallSubElementsParameters,
+    output_model=GetCalculatedParametersOfCurtainWallSubElementsResult,
+    identity=("tapir", "GetCalculatedParametersOfCurtainWallSubElements"),
 )
 
 
@@ -827,6 +1008,8 @@ register_tool_for_dispatch(
         "scripts."
     ),
     params_model=GetCategoryValuesOfDefaultsParameters,
+    output_model=GetCategoryValuesOfDefaultsResult,
+    identity=("tapir", "GetCategoryValuesOfDefaults"),
 )
 
 
@@ -835,9 +1018,6 @@ def get_category_values_of_elements(conn_header: ConnHeader, params: GetCategory
     Gets the category values (Structural Function, Position, Renovation Status ...) of the given elements, optionally
     only for the given category types. An element that has none of the requested categories (an annotation, for example)
     gets an error item. The names are localized: use the type and the categoryValueId in scripts.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetCategoryValuesOfElements",
@@ -856,7 +1036,8 @@ register_tool_for_dispatch(
         "scripts."
     ),
     params_model=GetCategoryValuesOfElementsParameters,
-    pagination_field="categoryValuesOfElements",
+    output_model=GetCategoryValuesOfElementsResult,
+    identity=("tapir", "GetCategoryValuesOfElements"),
 )
 
 
@@ -869,9 +1050,6 @@ def get_collisions(conn_header: ConnHeader, params: GetCollisionsParameters) -> 
     Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the
     plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter,
     and the command fails when that filter hides one of the elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetCollisions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -892,7 +1070,8 @@ register_tool_for_dispatch(
         "is the plan's under its own filter, and the command fails when that filter hides one of the elements."
     ),
     params_model=GetCollisionsParameters,
-    pagination_field="collisions",
+    output_model=GetCollisionsResult,
+    identity=("tapir", "GetCollisions"),
 )
 
 
@@ -921,6 +1100,8 @@ register_tool_for_dispatch(
         "GetSubelementsOfHierarchicalElements lists, of the given type."
     ),
     params_model=GetConnectedElementsParameters,
+    output_model=GetConnectedElementsResult,
+    identity=("tapir", "GetConnectedElements"),
 )
 
 
@@ -944,6 +1125,8 @@ register_tool_for_dispatch(
         "accessories). The output is aligned with the input array of elements."
     ),
     params_model=GetCurtainWallAbsoluteBottomsParameters,
+    output_model=GetCurtainWallAbsoluteBottomsResult,
+    identity=("tapir", "GetCurtainWallAbsoluteBottoms"),
 )
 
 
@@ -974,6 +1157,8 @@ register_tool_for_dispatch(
         "output is aligned with the input array of elements."
     ),
     params_model=GetCutPolygonsOfElementsParameters,
+    output_model=GetCutPolygonsOfElementsResult,
+    identity=("tapir", "GetCutPolygonsOfElements"),
 )
 
 
@@ -998,6 +1183,8 @@ register_tool_for_dispatch(
         "their status (Normal, Deleted or Local). The output is aligned with the input array of elements."
     ),
     params_model=GetDescriptorsOfElementsParameters,
+    output_model=GetDescriptorsOfElementsResult,
+    identity=("tapir", "GetDescriptorsOfElements"),
 )
 
 
@@ -1020,9 +1207,6 @@ def get_details_of_elements(conn_header: ConnHeader, params: GetDetailsOfElement
     GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as
     GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the
     elements GetMEPElementDetails reads).
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetDetailsOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1054,7 +1238,8 @@ register_tool_for_dispatch(
         "the elements GetMEPElementDetails reads)."
     ),
     params_model=GetDetailsOfElementsParameters,
-    pagination_field="detailsOfElements",
+    output_model=GetDetailsOfElementsResult,
+    identity=("tapir", "GetDetailsOfElements"),
 )
 
 
@@ -1064,9 +1249,6 @@ def get_dimension_data(conn_header: ConnHeader, params: GetDimensionDataParamete
     and the default witness line, and per witness point the coordinates, measured value, witness line, the text height,
     pen, frame, font and style, and the text content (measured value or custom text), superscript and whether the text
     was moved by hand.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetDimensionData", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1084,7 +1266,8 @@ register_tool_for_dispatch(
         "and whether the text was moved by hand."
     ),
     params_model=GetDimensionDataParameters,
-    pagination_field="dimensionsData",
+    output_model=GetDimensionDataResult,
+    identity=("tapir", "GetDimensionData"),
 )
 
 
@@ -1102,9 +1285,6 @@ def get_drawing_primitives_of_elements(
     vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window
     and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current
     database. The output is aligned with the input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetDrawingPrimitivesOfElements",
@@ -1130,7 +1310,8 @@ register_tool_for_dispatch(
         "array of elements."
     ),
     params_model=GetDrawingPrimitivesOfElementsParameters,
-    pagination_field="drawingPrimitivesOfElements",
+    output_model=GetDrawingPrimitivesOfElementsResult,
+    identity=("tapir", "GetDrawingPrimitivesOfElements"),
 )
 
 
@@ -1159,6 +1340,8 @@ register_tool_for_dispatch(
         "together with GetPointFromUser."
     ),
     params_model=GetElementAtCoordinateParameters,
+    output_model=GetElementAtCoordinateResult,
+    identity=("tapir", "GetElementAtCoordinate"),
 )
 
 
@@ -1181,6 +1364,8 @@ register_tool_for_dispatch(
         "are localized: identify a category by its type and a value by its categoryValueId, never by name."
     ),
     params_model=None,
+    output_model=GetElementCategoriesResult,
+    identity=("tapir", "GetElementCategories"),
 )
 
 
@@ -1211,6 +1396,8 @@ register_tool_for_dispatch(
         "never captured, released, or lost because the project was closed or Archicad restarted."
     ),
     params_model=GetElementChangesSinceParameters,
+    output_model=GetElementChangesSinceResult,
+    identity=("tapir", "GetElementChangesSince"),
 )
 
 
@@ -1220,9 +1407,6 @@ def get_element_connections(conn_header: ConnHeader, params: GetElementConnectio
     where they touch, in world coordinates. The 3D model of the elements is generated with separate components in a
     temporary sight, so the 3D window is not changed. Also returns, aligned with the input array of elements, whether
     each element was found. Available from Archicad 28.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementConnections", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1240,7 +1424,8 @@ register_tool_for_dispatch(
         "of elements, whether each element was found. Available from Archicad 28."
     ),
     params_model=GetElementConnectionsParameters,
-    pagination_field="connections",
+    output_model=GetElementConnectionsResult,
+    identity=("tapir", "GetElementConnections"),
 )
 
 
@@ -1250,9 +1435,6 @@ def get_element_field_definitions(conn_header: ConnHeader, params: GetElementFie
     GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in
     the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is
     generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementFieldDefinitions",
@@ -1272,7 +1454,8 @@ register_tool_for_dispatch(
         "versions answer that it is not available."
     ),
     params_model=GetElementFieldDefinitionsParameters,
-    pagination_field="fields",
+    output_model=GetElementFieldDefinitionsResult,
+    identity=("tapir", "GetElementFieldDefinitions"),
 )
 
 
@@ -1281,9 +1464,6 @@ def get_element_fields(conn_header: ConnHeader, params: GetElementFieldsParamete
     Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle
     dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other
     commands do not return.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementFields", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1300,7 +1480,8 @@ register_tool_for_dispatch(
         "other commands do not return."
     ),
     params_model=GetElementFieldsParameters,
-    pagination_field="elementFields",
+    output_model=GetElementFieldsResult,
+    identity=("tapir", "GetElementFields"),
 )
 
 
@@ -1317,6 +1498,8 @@ register_tool_for_dispatch(
     title="GetElementPreviewImage",
     description="Returns the preview image of the given element.",
     params_model=GetElementPreviewImageParameters,
+    output_model=GetElementPreviewImageResult,
+    identity=("tapir", "GetElementPreviewImage"),
     image_field="previewImage",
 )
 
@@ -1331,9 +1514,6 @@ def get_element_table(conn_header: ConnHeader, params: GetElementTableParameters
     lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a
     large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with
     elements, a chunk of about 2000 at a time.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementTable", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1356,7 +1536,8 @@ register_tool_for_dispatch(
         "a time."
     ),
     params_model=GetElementTableParameters,
-    pagination_field="rows",
+    output_model=GetElementTableResult,
+    identity=("tapir", "GetElementTable"),
 )
 
 
@@ -1380,6 +1561,8 @@ register_tool_for_dispatch(
         "Archicad 27."
     ),
     params_model=GetElementTypeNamesParameters,
+    output_model=GetElementTypeNamesResult,
+    identity=("tapir", "GetElementTypeNames"),
 )
 
 
@@ -1392,9 +1575,6 @@ def get_elements_by_criteria(conn_header: ConnHeader, params: GetElementsByCrite
     stairs and railings) are left out unless the IncludeSubElemObjects filter is given. It searches the current
     database, as GetElementsByType does (in a section or elevation window the model elements the window shows), or the
     given databases.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementsByCriteria", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1415,7 +1595,8 @@ register_tool_for_dispatch(
         "the window shows), or the given databases."
     ),
     params_model=GetElementsByCriteriaParameters,
-    pagination_field="elements",
+    output_model=GetElementsByCriteriaResult,
+    identity=("tapir", "GetElementsByCriteria"),
 )
 
 
@@ -1423,9 +1604,6 @@ def get_elements_in_creation_order(conn_header: ConnHeader, params: GetElementsI
     """
     Returns the identifier of every element of the current database, or of the given databases, in the order the
     elements were created.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementsInCreationOrder",
@@ -1442,7 +1620,8 @@ register_tool_for_dispatch(
         "elements were created."
     ),
     params_model=GetElementsInCreationOrderParameters,
-    pagination_field="elements",
+    output_model=GetElementsInCreationOrderResult,
+    identity=("tapir", "GetElementsInCreationOrder"),
 )
 
 
@@ -1454,9 +1633,6 @@ def get_elements_in_draw_order(conn_header: ConnHeader, params: GetElementsInDra
     parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Items of the drawing
     order whose element Archicad cannot read are left out too, so every returned identifier can be used with the other
     commands.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetElementsInDrawOrder", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1476,7 +1652,8 @@ register_tool_for_dispatch(
         "identifier can be used with the other commands."
     ),
     params_model=GetElementsInDrawOrderParameters,
-    pagination_field="elements",
+    output_model=GetElementsInDrawOrderResult,
+    identity=("tapir", "GetElementsInDrawOrder"),
 )
 
 
@@ -1486,9 +1663,6 @@ def get_fields_of_element_defaults(conn_header: ConnHeader, params: GetFieldsOfE
     element's struct in the Archicad API (see GetElementFieldDefinitions), e.g. thickness of the wall defaults: every
     field, or only the given ones. Reaches the default settings the other commands do not return. The list is generated
     from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetFieldsOfElementDefaults",
@@ -1508,7 +1682,8 @@ register_tool_for_dispatch(
         "not available."
     ),
     params_model=GetFieldsOfElementDefaultsParameters,
-    pagination_field="fieldsOfElementDefaults",
+    output_model=GetFieldsOfElementDefaultsResult,
+    identity=("tapir", "GetFieldsOfElementDefaults"),
 )
 
 
@@ -1519,9 +1694,6 @@ def get_gdl_parameters_of_elements(conn_header: ConnHeader, params: GetGDLParame
     installed font), for a much smaller answer. For the railing components GetSubelementsOfHierarchicalElements lists
     (posts, rails, balusters, panels ...), which have no parameter session in the Archicad API, the parameters are read
     from the component itself: isLocked is then always false and possibleValues is not given.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetGDLParametersOfElements",
@@ -1541,7 +1713,8 @@ register_tool_for_dispatch(
         "parameters are read from the component itself: isLocked is then always false and possibleValues is not given."
     ),
     params_model=GetGDLParametersOfElementsParameters,
-    pagination_field="gdlParametersOfElements",
+    output_model=GetGDLParametersOfElementsResult,
+    identity=("tapir", "GetGDLParametersOfElements"),
 )
 
 
@@ -1564,6 +1737,8 @@ register_tool_for_dispatch(
         "26 or later."
     ),
     params_model=GetGridElementDefaultsParameters,
+    output_model=GetGridElementDefaultsResult,
+    identity=("tapir", "GetGridElementDefaults"),
 )
 
 
@@ -1573,9 +1748,6 @@ def get_grid_elements(conn_header: ConnHeader, params: GetGridElementsParameters
     size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL
     parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements
     give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetGridElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1594,7 +1766,8 @@ register_tool_for_dispatch(
         "later."
     ),
     params_model=GetGridElementsParameters,
-    pagination_field="gridElements",
+    output_model=GetGridElementsResult,
+    identity=("tapir", "GetGridElements"),
 )
 
 
@@ -1620,6 +1793,8 @@ register_tool_for_dispatch(
         "element, a subelement or not part of a hierarchical element."
     ),
     params_model=GetHierarchicalElementOwnersParameters,
+    output_model=GetHierarchicalElementOwnersResult,
+    identity=("tapir", "GetHierarchicalElementOwners"),
 )
 
 
@@ -1644,6 +1819,8 @@ register_tool_for_dispatch(
         "use GetSnapPointsOfElements."
     ),
     params_model=GetHotspotsOfElementsParameters,
+    output_model=GetHotspotsOfElementsResult,
+    identity=("tapir", "GetHotspotsOfElements"),
 )
 
 
@@ -1667,6 +1844,8 @@ register_tool_for_dispatch(
         "of elements."
     ),
     params_model=GetLibPartTransformationsParameters,
+    output_model=GetLibPartTransformationsResult,
+    identity=("tapir", "GetLibPartTransformations"),
 )
 
 
@@ -1697,6 +1876,8 @@ register_tool_for_dispatch(
         "array of elements."
     ),
     params_model=GetLinkedPropertyObjectsOfElementsParameters,
+    output_model=GetLinkedPropertyObjectsOfElementsResult,
+    identity=("tapir", "GetLinkedPropertyObjectsOfElements"),
 )
 
 
@@ -1705,9 +1886,6 @@ def get_links_of_elements(conn_header: ConnHeader, params: GetLinksOfElementsPar
     Gets the links created by LinkElements that start from the given elements: the linked element and the flags of each
     link. Links pointing to an element are not returned; query the elements they start from. Returns an error item for
     an element that does not exist.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetLinksOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1724,7 +1902,8 @@ register_tool_for_dispatch(
         "error item for an element that does not exist."
     ),
     params_model=GetLinksOfElementsParameters,
-    pagination_field="linksOfElements",
+    output_model=GetLinksOfElementsResult,
+    identity=("tapir", "GetLinksOfElements"),
 )
 
 
@@ -1735,9 +1914,6 @@ def get_marker_parameters_of_elements(conn_header: ConnHeader, params: GetMarker
     are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change
     Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and
     gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetMarkerParametersOfElements",
@@ -1758,7 +1934,8 @@ register_tool_for_dispatch(
         "linked to."
     ),
     params_model=GetMarkerParametersOfElementsParameters,
-    pagination_field="markerParametersOfElements",
+    output_model=GetMarkerParametersOfElementsResult,
+    identity=("tapir", "GetMarkerParametersOfElements"),
 )
 
 
@@ -1779,6 +1956,8 @@ register_tool_for_dispatch(
         "multi-story, and its outline as a polygon. Returns the type 'none' when there is no marquee."
     ),
     params_model=None,
+    output_model=GetMarqueeResult,
+    identity=("tapir", "GetMarquee"),
 )
 
 
@@ -1804,6 +1983,8 @@ register_tool_for_dispatch(
         "refuses."
     ),
     params_model=None,
+    output_model=GetModelExtentResult,
+    identity=("tapir", "GetModelExtent"),
 )
 
 
@@ -1814,9 +1995,6 @@ def get_model_summary(conn_header: ConnHeader, params: GetModelSummaryParameters
     with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same
     filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an
     AI assistant learns the make-up of the model without listing every element.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetModelSummary", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1835,7 +2013,8 @@ register_tool_for_dispatch(
         "a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
     ),
     params_model=GetModelSummaryParameters,
-    pagination_field="byClassification",
+    output_model=GetModelSummaryResult,
+    identity=("tapir", "GetModelSummary"),
 )
 
 
@@ -1859,6 +2038,8 @@ register_tool_for_dispatch(
         "29."
     ),
     params_model=GetOpeningDefaultParameters,
+    output_model=GetOpeningDefaultResult,
+    identity=("tapir", "GetOpeningDefault"),
 )
 
 
@@ -1867,9 +2048,6 @@ def get_opening_details(conn_header: ConnHeader, params: GetOpeningDetailsParame
     Returns the details of Opening elements: whether they exist, the parent element, the cut and connected elements, the
     geometry (anchor point, extrusion direction, axes, polygon) and the extrusion parameters (constraint, limit type,
     linked status, shape type, size, anchor, offsets, surface overrides). Available from Archicad 29.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetOpeningDetails", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1887,7 +2065,8 @@ register_tool_for_dispatch(
         "Archicad 29."
     ),
     params_model=GetOpeningDetailsParameters,
-    pagination_field="openings",
+    output_model=GetOpeningDetailsResult,
+    identity=("tapir", "GetOpeningDetails"),
 )
 
 
@@ -1896,9 +2075,6 @@ def get_opening_floor_plan_parameters(conn_header: ConnHeader, params: GetOpenin
     Returns the floor plan parameters of Opening elements: the floor plan display mode, the divided opening mode, the
     open edge style, the reference axis, the cut surface and outline lines, the cover fills and the cut and uncut
     symbols. Available from Archicad 29.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetOpeningFloorPlanParameters",
@@ -1916,7 +2092,8 @@ register_tool_for_dispatch(
         "uncut symbols. Available from Archicad 29."
     ),
     params_model=GetOpeningFloorPlanParametersParameters,
-    pagination_field="openings",
+    output_model=GetOpeningFloorPlanParametersResult,
+    identity=("tapir", "GetOpeningFloorPlanParameters"),
 )
 
 
@@ -1940,6 +2117,8 @@ register_tool_for_dispatch(
         "GetGDLParametersOfElements. A symbol the opening does not have is left out. Available from Archicad 29."
     ),
     params_model=GetOpeningSymbolParametersParameters,
+    output_model=GetOpeningSymbolParametersResult,
+    identity=("tapir", "GetOpeningSymbolParameters"),
 )
 
 
@@ -1970,6 +2149,8 @@ register_tool_for_dispatch(
         "against the extrusion direction. Needs Archicad 27 or later."
     ),
     params_model=GetOpeningTransformationsParameters,
+    output_model=GetOpeningTransformationsResult,
+    identity=("tapir", "GetOpeningTransformations"),
 )
 
 
@@ -1984,9 +2165,6 @@ def get_polygon_vertex_ids_of_elements(
     to attach to a vertex of the polygon, or with line true to the edge that starts at it (both by the vertexId); the
     IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The
     output is aligned with the input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetPolygonVertexIdsOfElements",
@@ -2008,7 +2186,8 @@ register_tool_for_dispatch(
         "be worked out from the order of the points. The output is aligned with the input array of elements."
     ),
     params_model=GetPolygonVertexIdsOfElementsParameters,
-    pagination_field="polygonVertexIdsOfElements",
+    output_model=GetPolygonVertexIdsOfElementsResult,
+    identity=("tapir", "GetPolygonVertexIdsOfElements"),
 )
 
 
@@ -2020,9 +2199,6 @@ def get_profile_values_of_elements(conn_header: ConnHeader, params: GetProfileVa
     attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and
     modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no
     function that writes an element's modifier values or stretch.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetProfileValuesOfElements",
@@ -2043,7 +2219,8 @@ register_tool_for_dispatch(
         "only: the Archicad API has no function that writes an element's modifier values or stretch."
     ),
     params_model=GetProfileValuesOfElementsParameters,
-    pagination_field="profileValuesOfElements",
+    output_model=GetProfileValuesOfElementsResult,
+    identity=("tapir", "GetProfileValuesOfElements"),
 )
 
 
@@ -2071,6 +2248,8 @@ register_tool_for_dispatch(
         "is aligned with the input array of elements."
     ),
     params_model=GetPropertyObjectsOfElementsParameters,
+    output_model=GetPropertyObjectsOfElementsResult,
+    identity=("tapir", "GetPropertyObjectsOfElements"),
 )
 
 
@@ -2100,6 +2279,8 @@ register_tool_for_dispatch(
         "element's value."
     ),
     params_model=GetPropertyValueSummaryParameters,
+    output_model=GetPropertyValueSummaryResult,
+    identity=("tapir", "GetPropertyValueSummary"),
 )
 
 
@@ -2110,9 +2291,6 @@ def get_quantities_of_elements(conn_header: ConnHeader, params: GetQuantitiesOfE
     one item for basic elements). Supported types: Wall, Column, Beam, Slab, Roof, Shell, Morph, Zone, ColumnSegment,
     BeamSegment, Stair. Use the optional minOpeningSize parameter to control the conditional values, and
     calculateInOneCall to calculate the elements of each type in one Archicad call.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetQuantitiesOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2131,7 +2309,8 @@ register_tool_for_dispatch(
         "values, and calculateInOneCall to calculate the elements of each type in one Archicad call."
     ),
     params_model=GetQuantitiesOfElementsParameters,
-    pagination_field="quantitiesOfElements",
+    output_model=GetQuantitiesOfElementsResult,
+    identity=("tapir", "GetQuantitiesOfElements"),
 )
 
 
@@ -2141,9 +2320,6 @@ def get_railing_segment_patterns(conn_header: ConnHeader, params: GetRailingSegm
     segment's pattern settings (distribution, panel, baluster set with its spacing, baluster and inner post) that
     Archicad generates the pattern from, the instances are the RailingPattern, RailingPanel, RailingBalusterSet and
     RailingInnerPost subelements it generated for the segment, whose own settings GetDetailsOfElements reads. Read only.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetRailingSegmentPatterns", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2162,7 +2338,8 @@ register_tool_for_dispatch(
         "GetDetailsOfElements reads. Read only."
     ),
     params_model=GetRailingSegmentPatternsParameters,
-    pagination_field="railings",
+    output_model=GetRailingSegmentPatternsResult,
+    identity=("tapir", "GetRailingSegmentPatterns"),
 )
 
 
@@ -2171,9 +2348,6 @@ def get_relations_of_elements(conn_header: ConnHeader, params: GetRelationsOfEle
     Gets the type-specific relations of the given elements: endpoint and reference line connections of walls, beams and
     beam segments, boundary elements and boundary sections of zones, the zones on the two sides of windows, doors,
     skylights and curtain wall panels, and the zones connected to roofs and shells. Available from Archicad 26.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetRelationsOfElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2191,7 +2365,8 @@ register_tool_for_dispatch(
         "from Archicad 26."
     ),
     params_model=GetRelationsOfElementsParameters,
-    pagination_field="relations",
+    output_model=GetRelationsOfElementsResult,
+    identity=("tapir", "GetRelationsOfElements"),
 )
 
 
@@ -2219,6 +2394,8 @@ register_tool_for_dispatch(
         "GetCategoryValuesOfElements gives it. An element that is not found gets an error item."
     ),
     params_model=GetRenovationStatusOfElementsParameters,
+    output_model=GetRenovationStatusOfElementsResult,
+    identity=("tapir", "GetRenovationStatusOfElements"),
 )
 
 
@@ -2228,9 +2405,6 @@ def get_roof_planes(conn_header: ConnHeader, params: GetRoofPlanesParameters) ->
     planes, each returned with its part identifier and its details as a single-plane roof (slope, pivot line, level,
     outline with arcs and holes); a single-plane roof is returned as its only plane. The output is aligned with the
     input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetRoofPlanes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2248,7 +2422,8 @@ register_tool_for_dispatch(
         "aligned with the input array of elements."
     ),
     params_model=GetRoofPlanesParameters,
-    pagination_field="roofPlanesOfElements",
+    output_model=GetRoofPlanesResult,
+    identity=("tapir", "GetRoofPlanes"),
 )
 
 
@@ -2265,6 +2440,8 @@ register_tool_for_dispatch(
     title="GetRoomImage",
     description="Returns the room image of the given zone.",
     params_model=GetRoomImageParameters,
+    output_model=GetRoomImageResult,
+    identity=("tapir", "GetRoomImage"),
     image_field="roomImage",
 )
 
@@ -2292,6 +2469,8 @@ register_tool_for_dispatch(
         "CreateAssociativeDimensionsOnSection requires."
     ),
     params_model=GetSectionElementsParameters,
+    output_model=GetSectionElementsResult,
+    identity=("tapir", "GetSectionElements"),
 )
 
 
@@ -2299,9 +2478,6 @@ def get_selected_elements(conn_header: ConnHeader) -> dict:
     """
     Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in
     API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(command="GetSelectedElements", parameters={})
 
@@ -2315,7 +2491,8 @@ register_tool_for_dispatch(
         "API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected)."
     ),
     params_model=None,
-    pagination_field="elements",
+    output_model=GetSelectedElementsResult,
+    identity=("tapir", "GetSelectedElements"),
 )
 
 
@@ -2327,9 +2504,6 @@ def get_shape_primitives_of_elements(conn_header: ConnHeader, params: GetShapePr
     attached to the elements (window and door markers, drawing titles, ...) are drawn with them or left out; Archicad's
     setting is changed back afterwards. An element on another story gets an error item. The floor plan must be the
     current database. The output is aligned with the input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetShapePrimitivesOfElements",
@@ -2350,7 +2524,8 @@ register_tool_for_dispatch(
         "plan must be the current database. The output is aligned with the input array of elements."
     ),
     params_model=GetShapePrimitivesOfElementsParameters,
-    pagination_field="shapePrimitivesOfElements",
+    output_model=GetShapePrimitivesOfElementsResult,
+    identity=("tapir", "GetShapePrimitivesOfElements"),
 )
 
 
@@ -2375,6 +2550,8 @@ register_tool_for_dispatch(
         "Skylight gets an error item."
     ),
     params_model=GetSkylightHolePolygonsParameters,
+    output_model=GetSkylightHolePolygonsResult,
+    identity=("tapir", "GetSkylightHolePolygons"),
 )
 
 
@@ -2403,6 +2580,8 @@ register_tool_for_dispatch(
         "aligned with the input array of elements."
     ),
     params_model=GetSnapPointsOfElementsParameters,
+    output_model=GetSnapPointsOfElementsResult,
+    identity=("tapir", "GetSnapPointsOfElements"),
 )
 
 
@@ -2427,6 +2606,8 @@ register_tool_for_dispatch(
         "follows the spline. The output is aligned with the input array. Changes nothing in the project."
     ),
     params_model=GetSplineMaxDistancesParameters,
+    output_model=GetSplineMaxDistancesResult,
+    identity=("tapir", "GetSplineMaxDistances"),
 )
 
 
@@ -2435,9 +2616,6 @@ def get_story_control_primitives(conn_header: ConnHeader, params: GetStoryContro
     Returns the 2D drawing primitives of the story levels (story lines and their markers) drawn in the given section,
     elevation or interior elevation database, as ACAPI_DrawingPrimitive_DrawStoryControl draws them, in the same format
     as GetDrawingPrimitivesOfElements. The databaseId can be obtained with GetDatabaseIdFromNavigatorItemId.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetStoryControlPrimitives", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2455,7 +2633,8 @@ register_tool_for_dispatch(
         "GetDatabaseIdFromNavigatorItemId."
     ),
     params_model=GetStoryControlPrimitivesParameters,
-    pagination_field="primitives",
+    output_model=GetStoryControlPrimitivesResult,
+    identity=("tapir", "GetStoryControlPrimitives"),
 )
 
 
@@ -2465,9 +2644,6 @@ def get_subelements_of_hierarchical_elements(
     """
     Gets the subelements of the given hierarchical elements. From Archicad 28 the subelements of external hierarchical
     elements (for example MEP elements or elements of other add-ons) are returned as externalSubelements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetSubelementsOfHierarchicalElements",
@@ -2485,7 +2661,8 @@ register_tool_for_dispatch(
         "externalSubelements."
     ),
     params_model=GetSubelementsOfHierarchicalElementsParameters,
-    pagination_field="subelements",
+    output_model=GetSubelementsOfHierarchicalElementsResult,
+    identity=("tapir", "GetSubelementsOfHierarchicalElements"),
 )
 
 
@@ -2497,9 +2674,6 @@ def get_surface_quantities_of_elements(
     attribute and building material pair with the area that is not covered by the covering elements (for example the
     wall area behind a slab is taken off the wall's surface). The covering elements are the optional coverElements; by
     default every construction element of the project. The output is aligned with the input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetSurfaceQuantitiesOfElements",
@@ -2519,7 +2693,8 @@ register_tool_for_dispatch(
         "array of elements."
     ),
     params_model=GetSurfaceQuantitiesOfElementsParameters,
-    pagination_field="surfaceQuantitiesOfElements",
+    output_model=GetSurfaceQuantitiesOfElementsResult,
+    identity=("tapir", "GetSurfaceQuantitiesOfElements"),
 )
 
 
@@ -2551,6 +2726,8 @@ register_tool_for_dispatch(
         "28."
     ),
     params_model=GetSurfaceTypesOfElementsParameters,
+    output_model=GetSurfaceTypesOfElementsResult,
+    identity=("tapir", "GetSurfaceTypesOfElements"),
 )
 
 
@@ -2573,6 +2750,8 @@ register_tool_for_dispatch(
         "face, at the first vertex of the face. The output is aligned with the input array of elements."
     ),
     params_model=GetTextureCoordinatesParameters,
+    output_model=GetTextureCoordinatesResult,
+    identity=("tapir", "GetTextureCoordinates"),
 )
 
 
@@ -2597,6 +2776,8 @@ register_tool_for_dispatch(
         "APIERR_NOUSERDATA."
     ),
     params_model=GetURLReferencesOfElementsParameters,
+    output_model=GetURLReferencesOfElementsResult,
+    identity=("tapir", "GetURLReferencesOfElements"),
 )
 
 
@@ -2621,6 +2802,8 @@ register_tool_for_dispatch(
         "is not changed. The output is aligned with the input array of elements."
     ),
     params_model=GetVisibleSkinStatusParameters,
+    output_model=GetVisibleSkinStatusResult,
+    identity=("tapir", "GetVisibleSkinStatus"),
 )
 
 
@@ -2645,6 +2828,8 @@ register_tool_for_dispatch(
         "so querying many Zones in one call is much faster than calling the command once per Zone."
     ),
     params_model=GetZoneBoundariesParameters,
+    output_model=GetZoneBoundariesResult,
+    identity=("tapir", "GetZoneBoundaries"),
 )
 
 
@@ -2665,6 +2850,8 @@ register_tool_for_dispatch(
         "from Archicad 28."
     ),
     params_model=None,
+    output_model=GetZoneLabelingSettingsResult,
+    identity=("tapir", "GetZoneLabelingSettings"),
 )
 
 
@@ -2674,9 +2861,6 @@ def get_zone_reductions(conn_header: ConnHeader, params: GetZoneReductionsParame
     Zone covered by Walls, Columns, reducing Fills, sloping Roofs and low ceilings, each with its type, the percentage
     it is reduced by, its area and its outline with holes. Area calculations by local standards need these parts, which
     GetQuantitiesOfElements only gives as totals. The output is aligned with the input array of elements.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetZoneReductions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -2695,7 +2879,8 @@ register_tool_for_dispatch(
         "of elements."
     ),
     params_model=GetZoneReductionsParameters,
-    pagination_field="reductionsOfZones",
+    output_model=GetZoneReductionsResult,
+    identity=("tapir", "GetZoneReductions"),
 )
 
 
@@ -2721,6 +2906,8 @@ register_tool_for_dispatch(
         "SetZoneStampOfDefaults fixes."
     ),
     params_model=None,
+    output_model=GetZoneStampOfDefaultsResult,
+    identity=("tapir", "GetZoneStampOfDefaults"),
 )
 
 
@@ -2743,6 +2930,8 @@ register_tool_for_dispatch(
         "set highlights. On Archicad 25 nonHighlightedColor is ignored."
     ),
     params_model=HighlightElementsParameters,
+    output_model=HighlightElementsResult,
+    identity=("tapir", "HighlightElements"),
 )
 
 
@@ -2772,6 +2961,8 @@ register_tool_for_dispatch(
         "and removed by UnlinkElements. Undoable."
     ),
     params_model=LinkElementsParameters,
+    output_model=LinkElementsResult,
+    identity=("tapir", "LinkElements"),
 )
 
 
@@ -2788,6 +2979,8 @@ register_tool_for_dispatch(
     title="LockElements",
     description="Locks the given elements. Manual lock, not teamwork!",
     params_model=LockElementsParameters,
+    output_model=LockElementsResult,
+    identity=("tapir", "LockElements"),
 )
 
 
@@ -2811,6 +3004,8 @@ register_tool_for_dispatch(
         "nothing."
     ),
     params_model=MeasureTextsParameters,
+    output_model=MeasureTextsResult,
+    identity=("tapir", "MeasureTexts"),
 )
 
 
@@ -2837,6 +3032,8 @@ register_tool_for_dispatch(
         "with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances."
     ),
     params_model=MirrorElementsParameters,
+    output_model=MirrorElementsResult,
+    identity=("tapir", "MirrorElements"),
 )
 
 
@@ -2863,6 +3060,8 @@ register_tool_for_dispatch(
         "with ChangeHotlinkInstances."
     ),
     params_model=MoveElementsParameters,
+    output_model=MoveElementsResult,
+    identity=("tapir", "MoveElements"),
 )
 
 
@@ -2888,6 +3087,8 @@ register_tool_for_dispatch(
         "29."
     ),
     params_model=PlaceOpeningsParameters,
+    output_model=PlaceOpeningsResult,
+    identity=("tapir", "PlaceOpenings"),
 )
 
 
@@ -2929,6 +3130,8 @@ register_tool_for_dispatch(
         "over (the group it was in)."
     ),
     params_model=RecreateAngleDimensionsParameters,
+    output_model=RecreateAngleDimensionsResult,
+    identity=("tapir", "RecreateAngleDimensions"),
 )
 
 
@@ -2969,6 +3172,8 @@ register_tool_for_dispatch(
         "from its classes and pattern, as when it is drawn again in Archicad."
     ),
     params_model=RecreateCurtainWallsParameters,
+    output_model=RecreateCurtainWallsResult,
+    identity=("tapir", "RecreateCurtainWalls"),
 )
 
 
@@ -3006,6 +3211,8 @@ register_tool_for_dispatch(
         "dimensions of the current database that measured the old door, group)."
     ),
     params_model=RecreateDoorsParameters,
+    output_model=RecreateDoorsResult,
+    identity=("tapir", "RecreateDoors"),
 )
 
 
@@ -3046,6 +3253,8 @@ register_tool_for_dispatch(
         "carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad."
     ),
     params_model=RecreateRailingsParameters,
+    output_model=RecreateRailingsResult,
+    identity=("tapir", "RecreateRailings"),
 )
 
 
@@ -3084,6 +3293,8 @@ register_tool_for_dispatch(
         "not be carried over (labels, dimensions of the current database that measured the old skylight, group)."
     ),
     params_model=RecreateSkylightsParameters,
+    output_model=RecreateSkylightsResult,
+    identity=("tapir", "RecreateSkylights"),
 )
 
 
@@ -3125,6 +3336,8 @@ register_tool_for_dispatch(
         "refused and the stair is left as it was."
     ),
     params_model=RecreateStairsParameters,
+    output_model=RecreateStairsResult,
+    identity=("tapir", "RecreateStairs"),
 )
 
 
@@ -3163,6 +3376,8 @@ register_tool_for_dispatch(
         "(labels, dimensions of the current database that measured the old window, group)."
     ),
     params_model=RecreateWindowsParameters,
+    output_model=RecreateWindowsResult,
+    identity=("tapir", "RecreateWindows"),
 )
 
 
@@ -3202,6 +3417,8 @@ register_tool_for_dispatch(
         "carried over (labels, dimensions of the current database that measured the old zone, group)."
     ),
     params_model=RecreateZonesParameters,
+    output_model=RecreateZonesResult,
+    identity=("tapir", "RecreateZones"),
 )
 
 
@@ -3228,6 +3445,8 @@ register_tool_for_dispatch(
         "section or detail window). Returns an execution result for each input element. The refresh cannot be undone."
     ),
     params_model=RefreshElementsParameters,
+    output_model=RefreshElementsResult,
+    identity=("tapir", "RefreshElements"),
 )
 
 
@@ -3254,6 +3473,8 @@ register_tool_for_dispatch(
         "vertex and edge each result vertex and edge came from. Changes nothing in the project."
     ),
     params_model=RegularizePolygonsParameters,
+    output_model=RegularizePolygonsResult,
+    identity=("tapir", "RegularizePolygons"),
 )
 
 
@@ -3278,6 +3499,8 @@ register_tool_for_dispatch(
         "result point and segment came from. Changes nothing in the project."
     ),
     params_model=RegularizePolylinesParameters,
+    output_model=RegularizePolylinesResult,
+    identity=("tapir", "RegularizePolylines"),
 )
 
 
@@ -3300,6 +3523,8 @@ register_tool_for_dispatch(
         "Archicad quits."
     ),
     params_model=ReleaseElementStateParameters,
+    output_model=ReleaseElementStateResult,
+    identity=("tapir", "ReleaseElementState"),
 )
 
 
@@ -3319,6 +3544,8 @@ register_tool_for_dispatch(
     title="RemoveElementNotificationClient",
     description="Removes an element notification client.",
     params_model=RemoveElementNotificationClientParameters,
+    output_model=RemoveElementNotificationClientResult,
+    identity=("tapir", "RemoveElementNotificationClient"),
 )
 
 
@@ -3346,6 +3573,8 @@ register_tool_for_dispatch(
         "one undo step."
     ),
     params_model=RotateCopyElementsParameters,
+    output_model=RotateCopyElementsResult,
+    identity=("tapir", "RotateCopyElements"),
 )
 
 
@@ -3372,6 +3601,8 @@ register_tool_for_dispatch(
         "it with ChangeHotlinkInstances."
     ),
     params_model=RotateElementsParameters,
+    output_model=RotateElementsResult,
+    identity=("tapir", "RotateElements"),
 )
 
 
@@ -3398,6 +3629,8 @@ register_tool_for_dispatch(
         "item."
     ),
     params_model=RunParameterScriptOfElementsParameters,
+    output_model=RunParameterScriptOfElementsResult,
+    identity=("tapir", "RunParameterScriptOfElements"),
 )
 
 
@@ -3431,6 +3664,8 @@ register_tool_for_dispatch(
         "are still scaled."
     ),
     params_model=ScaleElementsParameters,
+    output_model=ScaleElementsResult,
+    identity=("tapir", "ScaleElements"),
 )
 
 
@@ -3470,6 +3705,8 @@ register_tool_for_dispatch(
         "default's value in the category now (oldValue) and the value a real run would set (newValue)."
     ),
     params_model=SetCategoryValuesOfDefaultsParameters,
+    output_model=SetCategoryValuesOfDefaultsResult,
+    identity=("tapir", "SetCategoryValuesOfDefaults"),
 )
 
 
@@ -3502,6 +3739,8 @@ register_tool_for_dispatch(
         "would set (newValue)."
     ),
     params_model=SetCategoryValuesOfElementsParameters,
+    output_model=SetCategoryValuesOfElementsResult,
+    identity=("tapir", "SetCategoryValuesOfElements"),
 )
 
 
@@ -3568,6 +3807,8 @@ register_tool_for_dispatch(
         "failed execution result too."
     ),
     params_model=SetDetailsOfElementsParameters,
+    output_model=SetDetailsOfElementsResult,
+    identity=("tapir", "SetDetailsOfElements"),
 )
 
 
@@ -3600,6 +3841,8 @@ register_tool_for_dispatch(
         "arrowheads, or a railing component Archicad generates from its node or segment."
     ),
     params_model=SetElementFieldsParameters,
+    output_model=SetElementFieldsResult,
+    identity=("tapir", "SetElementFields"),
 )
 
 
@@ -3622,6 +3865,8 @@ register_tool_for_dispatch(
         "returns as id. Returns one execution result per element."
     ),
     params_model=SetElementInfoStringsParameters,
+    output_model=SetElementInfoStringsResult,
+    identity=("tapir", "SetElementInfoStrings"),
 )
 
 
@@ -3639,6 +3884,8 @@ register_tool_for_dispatch(
     title="SetElementNotificationClient",
     description="Sets up a new notification client to receive element events.",
     params_model=SetElementNotificationClientParameters,
+    output_model=SetElementNotificationClientResult,
+    identity=("tapir", "SetElementNotificationClient"),
 )
 
 
@@ -3670,6 +3917,8 @@ register_tool_for_dispatch(
         "libInd, the library part, which Archicad refuses in the tool defaults): the failure names them."
     ),
     params_model=SetFieldsOfElementDefaultsParameters,
+    output_model=SetFieldsOfElementDefaultsResult,
+    identity=("tapir", "SetFieldsOfElementDefaults"),
 )
 
 
@@ -3722,6 +3971,8 @@ register_tool_for_dispatch(
         "Archicad does not keep (one the railing's settings set) gives a failed execution result naming it."
     ),
     params_model=SetGDLParametersOfElementsParameters,
+    output_model=SetGDLParametersOfElementsResult,
+    identity=("tapir", "SetGDLParametersOfElements"),
 )
 
 
@@ -3751,6 +4002,8 @@ register_tool_for_dispatch(
         "given stays unchanged. All changes are made in one undoable step."
     ),
     params_model=SetLinkedPropertyObjectsOfElementsParameters,
+    output_model=SetLinkedPropertyObjectsOfElementsResult,
+    identity=("tapir", "SetLinkedPropertyObjectsOfElements"),
 )
 
 
@@ -3786,6 +4039,8 @@ register_tool_for_dispatch(
         "element from a hotlinked module is refused: its marker can only be changed in the module's source file."
     ),
     params_model=SetMarkerLibraryPartOfElementsParameters,
+    output_model=SetMarkerLibraryPartOfElementsResult,
+    identity=("tapir", "SetMarkerLibraryPartOfElements"),
 )
 
 
@@ -3814,6 +4069,8 @@ register_tool_for_dispatch(
         "module's source file."
     ),
     params_model=SetMarkerParametersOfElementsParameters,
+    output_model=SetMarkerParametersOfElementsResult,
+    identity=("tapir", "SetMarkerParametersOfElements"),
 )
 
 
@@ -3836,6 +4093,8 @@ register_tool_for_dispatch(
         "Called without polygon and box it removes the marquee."
     ),
     params_model=SetMarqueeParameters,
+    output_model=SetMarqueeResult,
+    identity=("tapir", "SetMarquee"),
 )
 
 
@@ -3858,6 +4117,8 @@ register_tool_for_dispatch(
         "settings change. Available from Archicad 29."
     ),
     params_model=SetOpeningDefaultParameters,
+    output_model=SetOpeningDefaultResult,
+    identity=("tapir", "SetOpeningDefault"),
 )
 
 
@@ -3882,6 +4143,8 @@ register_tool_for_dispatch(
         "anchor, offsets, surface overrides) returned by GetOpeningDetails. Available from Archicad 29."
     ),
     params_model=SetOpeningDetailsParameters,
+    output_model=SetOpeningDetailsResult,
+    identity=("tapir", "SetOpeningDetails"),
 )
 
 
@@ -3905,6 +4168,8 @@ register_tool_for_dispatch(
         "removes their cut and uncut symbols. Available from Archicad 29."
     ),
     params_model=SetOpeningFloorPlanParametersParameters,
+    output_model=SetOpeningFloorPlanParametersResult,
+    identity=("tapir", "SetOpeningFloorPlanParameters"),
 )
 
 
@@ -3928,6 +4193,8 @@ register_tool_for_dispatch(
         "SetGDLParametersOfElements. Only the given parameters are changed. Available from Archicad 29."
     ),
     params_model=SetOpeningSymbolParametersParameters,
+    output_model=SetOpeningSymbolParametersResult,
+    identity=("tapir", "SetOpeningSymbolParameters"),
 )
 
 
@@ -3967,6 +4234,8 @@ register_tool_for_dispatch(
         "wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue)."
     ),
     params_model=SetRenovationStatusOfElementsParameters,
+    output_model=SetRenovationStatusOfElementsResult,
+    identity=("tapir", "SetRenovationStatusOfElements"),
 )
 
 
@@ -3992,6 +4261,8 @@ register_tool_for_dispatch(
         "description. Fails with APIERR_MOREUSER for an element that already holds a link."
     ),
     params_model=SetURLReferencesOfElementsParameters,
+    output_model=SetURLReferencesOfElementsResult,
+    identity=("tapir", "SetURLReferencesOfElements"),
 )
 
 
@@ -4014,6 +4285,8 @@ register_tool_for_dispatch(
         "settings are changed. Available from Archicad 28."
     ),
     params_model=SetZoneLabelingSettingsParameters,
+    output_model=SetZoneLabelingSettingsResult,
+    identity=("tapir", "SetZoneLabelingSettings"),
 )
 
 
@@ -4041,6 +4314,8 @@ register_tool_for_dispatch(
         "with the project."
     ),
     params_model=SetZoneStampOfDefaultsParameters,
+    output_model=SetZoneStampOfDefaultsResult,
+    identity=("tapir", "SetZoneStampOfDefaults"),
 )
 
 
@@ -4073,6 +4348,8 @@ register_tool_for_dispatch(
         "CreateStairs picks the riser count and height for totalHeight within the rules. Available from Archicad 27."
     ),
     params_model=SolveStairBaselineParameters,
+    output_model=SolveStairBaselineResult,
+    identity=("tapir", "SolveStairBaseline"),
 )
 
 
@@ -4114,6 +4391,8 @@ register_tool_for_dispatch(
         "one as an error naming its type. One undo step."
     ),
     params_model=SplitElementsParameters,
+    output_model=SplitElementsResult,
+    identity=("tapir", "SplitElements"),
 )
 
 
@@ -4125,9 +4404,6 @@ def triangulate_polygons_of_elements(conn_header: ConnHeader, params: Triangulat
     instead, given by the 3D coordinates of their vertices, curved faces included; a face that cannot be decomposed is
     listed in leftOutFaces with the reason. The output is aligned with the input array of elements; an element of
     another type gets an error item.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="TriangulatePolygonsOfElements",
@@ -4148,7 +4424,8 @@ register_tool_for_dispatch(
         "array of elements; an element of another type gets an error item."
     ),
     params_model=TriangulatePolygonsOfElementsParameters,
-    pagination_field="triangulations",
+    output_model=TriangulatePolygonsOfElementsResult,
+    identity=("tapir", "TriangulatePolygonsOfElements"),
 )
 
 
@@ -4171,6 +4448,8 @@ register_tool_for_dispatch(
         "link starting from fromElementId and pointing to toElementId is removed. Undoable."
     ),
     params_model=UnlinkElementsParameters,
+    output_model=UnlinkElementsResult,
+    identity=("tapir", "UnlinkElements"),
 )
 
 
@@ -4187,6 +4466,8 @@ register_tool_for_dispatch(
     title="UnlockElements",
     description="Unlocks the given elements. Manual lock, not teamwork!",
     params_model=UnlockElementsParameters,
+    output_model=UnlockElementsResult,
+    identity=("tapir", "UnlockElements"),
 )
 
 
@@ -4213,4 +4494,6 @@ register_tool_for_dispatch(
         "read with a later command."
     ),
     params_model=UpdateZonesParameters,
+    output_model=UpdateZonesResult,
+    identity=("tapir", "UpdateZones"),
 )

@@ -171,7 +171,7 @@ References. A grid reference can select rows and columns and relabel an axis:
 
 The write's outcomes are projected back onto the selected and relabeled grid, so the write handle reports per target cell: success, failed, or upstream_failed where the source cell had no value. No eligible cell means no write request. The write's dryRun previews old and new values per cell before a real run.
 
-Open questions to settle with tests: whether an undefined source value is skipped or written as `valueStatus: "UserUndefined"`; how copies between properties of different types behave in Tapir; whether relabeling needs a check that target identities exist before dispatch or relies on the write's own item errors.
+Undefined source cells are never forwarded as values: Tapir would store the `<Undefined>` sentinel as text in a string property. Cross-type copies are left to Archicad, which converts or fails per item. The detailed design, test results and remaining questions are in [Step 7 in detail](Step%207%20-%20two-dimensional%20result%20handles.md).
 
 Acceptance: a mixed grid with a failed row and failed cells; repeated and duplicate indices; copy between properties of the same elements; copy to other elements with one-to-many rows; undefined/unavailable sources projected as upstream_failed; dryRun preview; no write request when no cell is eligible; literal SetPropertyValuesOfElements calls unchanged.
 

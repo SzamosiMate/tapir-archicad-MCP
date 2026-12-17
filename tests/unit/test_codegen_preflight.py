@@ -1,8 +1,9 @@
 """Preflight image checks follow the extractor's supported response contracts."""
 
 import importlib.util
+from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +13,14 @@ SPEC = importlib.util.spec_from_file_location(
 )
 preflight = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(preflight)
+
+from generate_tools import _generate_tool_function_code
+from generator_config import TAPIR_CONFIG
+from metadata_check import review_fingerprint, validate_source
+
+from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
+from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
+from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
 
 
 @pytest.mark.parametrize(
@@ -36,43 +45,51 @@ def test_image_list_wrappers_can_be_extracted(image, supported):
     assert bool(preflight.is_image_list(schema, {})) is supported
 
 
-@pytest.mark.parametrize("extra_source", ["custom.element_queries", "generated.tapir.stale"])
-def test_generated_check_distinguishes_custom_tools_from_stale_generated_tools(tmp_path, monkeypatch, extra_source):
-    output = tmp_path / "tapir"
-    output.mkdir()
-    module = "tapir_archicad_mcp.tools.generated.tapir.element_commands"
-    (output / "__init__.py").write_text(f"from {module} import *\n")
-    (output / "element_commands.py").write_text('register_tool_for_dispatch(read, name="elements_read")\n')
-    config = SimpleNamespace(name="tapir", output_dir=output, paginated_commands={}, image_fields={}, image_lists={})
-    expected = {"elements_read": {"source": "tapir", "title": "Read", "module": "element_commands"}}
-    entry = SimpleNamespace(
-        callable=SimpleNamespace(__module__=module),
-        params_model=None,
-        pagination_field=None,
-        image_field=None,
-        image_list_field=None,
+def test_metadata_review_detects_added_removed_changed_and_stale_paths():
+    commands = {"Example": {"group": "Element Commands", "description": "One ordered result per input."}}
+    document = {
+        "$defs": {
+            "ExampleParameters": {"properties": {"keys": {"type": "array", "items": {"type": "string"}}}},
+            "ExampleResult": {"properties": {"items": {"type": "array", "items": {"$ref": "#/$defs/Item"}}}},
+            "Item": {"type": "string"},
+        }
+    }
+    contract = CommandMetadata(
+        Presentation.HANDLE_PREFERRED,
+        positional=Positional("keys", "items", ()),
+        reviewed=review_fingerprint("Example", commands["Example"], document),
     )
-    schemas = []
-    registry = SimpleNamespace(
-        TOOL_CALLABLE_REGISTRY={
-            "elements_read": entry,
-            "elements_query": SimpleNamespace(
-                callable=SimpleNamespace(__module__=f"tapir_archicad_mcp.tools.{extra_source}")
-            ),
-        },
-        TOOL_DISCOVERY_CATALOG={"elements_read": {"title": "Read"}},
-        get_tool_input_schema=schemas.append,
-    )
-    monkeypatch.setattr(
-        preflight.importlib,
-        "import_module",
-        lambda name: registry if name.endswith("tool_registry") else SimpleNamespace(),
-    )
+    table = {("tapir", "Example"): contract}
+    validate_source("tapir", commands, document, table)
+    with pytest.raises(ValueError, match="Missing.*Added"):
+        validate_source("tapir", {**commands, "Added": commands["Example"]}, document, table)
+    with pytest.raises(ValueError, match="Stale.*Example"):
+        validate_source("tapir", {}, document, table)
+    with pytest.raises(ValueError, match="Missing.*Example"):
+        validate_source("tapir", commands, document, {})
+    changed = deepcopy(document)
+    changed["$defs"]["Item"]["type"] = "number"
+    with pytest.raises(ValueError, match="referenced models need review"):
+        validate_source("tapir", commands, changed, table)
+    described = {"Example": {**commands["Example"], "description": "Returns matching items."}}
+    with pytest.raises(ValueError, match="description.*need review"):
+        validate_source("tapir", described, document, table)
+    stale = replace(contract, positional=replace(contract.positional, input_field="missing"))
+    with pytest.raises(ValueError, match="list at 'missing'"):
+        validate_source("tapir", commands, document, {("tapir", "Example"): stale})
 
-    if extra_source.startswith("generated."):
-        with pytest.raises(preflight.PreflightError, match="Runtime registry differs"):
-            preflight.validate_generated({"models": {"tapir": []}}, [config], expected)
-        assert schemas == []
-    else:
-        assert preflight.validate_generated({"models": {"tapir": []}}, [config], expected) == 1
-        assert schemas == ["elements_read"]
+
+def test_generated_wrapper_registers_result_model_and_shared_reviewed_metadata():
+    name = "RefreshElements"
+    models = {name + "Parameters", name + "Result"}
+    wrapper = _generate_tool_function_code(
+        {"name_camel": name, "name_for_api": name, "group": "Element Commands", "description": "Refresh elements."},
+        models,
+        TAPIR_CONFIG,
+    )
+    assert 'identity=("tapir", "RefreshElements")' in wrapper
+    assert "output_model=RefreshElementsResult" in wrapper
+    entry = get_tool_entry("elements_refresh_elements")
+    assert entry.metadata is COMMAND_METADATA["tapir", name]
+    assert entry.metadata.positional.output_field == "executionResults"
+    assert entry.metadata.presentation is Presentation.HANDLE_PREFERRED
