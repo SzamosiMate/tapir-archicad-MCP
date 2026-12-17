@@ -1,0 +1,17 @@
+---
+name: tapir-command-metadata
+description: Review and maintain Tapir MCP command contracts when the pinned multiconn release, exposed commands, or handwritten adapters change.
+---
+
+# Review Tapir command metadata
+
+Maintain `src/tapir_archicad_mcp/command_metadata.py` as the single source for alignment, extraction, and automatic presentation. Each entry is keyed by the upstream source and command title. Review those decisions together.
+
+Every exposed command needs an entry, and its `reviewed` fingerprint (a hash of the description and the transitive parameter and result models) must match the pinned release, or the generator, preflight and tests fail. Handwritten `custom` entries (element queries and the one shared `MenuAction` entry for every instance-specific `menu_<id>` tool) carry no fingerprint.
+
+1. Run the [codegen preflight](../tapir-mcp-codegen/SKILL.md#establish-the-inputs) using exact-tag metadata and the previous version. Use its report of added, removed, structurally changed, and description-changed commands, plus its metadata diagnostics. Changed referenced models can affect several command consumers. Review those consumers and keep untouched entries intact.
+2. Print compact review packets with the [packet helper](scripts/review_packets.py): `uv run --locked python .agents/skills/tapir-command-metadata/scripts/review_packets.py --cache-dir .tmp/codegen-preflight --previous <old> --target <new> [--only added|changed] [NAME ...]`. A packet lists the description (and its word diff), top-level parameter and result fields with error models marked `!`, error lists the entry does not declare, and the current entry. `scope: deep` means only nested models moved; those rarely change a decision, but scan them for new error models and stale identity fields. Description changes matter when they add or drop an ordering promise of a list.
+3. Read the relevant parameter and result models and descriptions. For correspondence, use an explicit ordering guarantee or inspect the narrow command implementation or typed multiconn consumer. Equal list lengths, "one per item" without an order, and a union containing an error type are insufficient evidence. A result model with an optional `error` (e.g. `PropertyValueCheck`) is not an item error. Cancellable reads (`cancelled`) need no special handling: multiconn raises `TapirCommandCancelled` instead of returning short lists. Mark queries with unestablished correspondence and subset or reordered outputs without positional projection. Retain a concise reason for decisions that need context.
+4. Declare the controlling list, returned outcome list, known item errors, and identity fields when relevant. Shared filters, independent axes, and alternative input lists stay independent; nothing is zipped by index. A rare input list that pairs with the controlling list by index (e.g. HighlightElements colors) gets a `reason` note, not alignment.
+5. Classify bare identifiers and acknowledgement lists as handle-preferred when their informative siblings can be summarized. Use size-based delivery for descriptive results and uncertain cases. Check true dry-run variants for informative values before adding an inline override.
+6. Update the affected entries, then restamp exactly the commands you reviewed with `review_packets.py ... --target <new> --stamp NAME ...`; never stamp unread packets. Remove retired entries. Rerun preflight and regenerate through the production generator. Finish with `--check-generated` and the affected dispatch, schema, and result tests.
