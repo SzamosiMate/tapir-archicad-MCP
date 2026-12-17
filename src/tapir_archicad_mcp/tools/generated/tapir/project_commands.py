@@ -2,58 +2,125 @@
 from multiconn_archicad import ConnHeader
 from multiconn_archicad.models.tapir.commands import (
     BreakHotlinkNodesParameters,
+    BreakHotlinkNodesResult,
     CalculateSunPositionParameters,
+    CalculateSunPositionResult,
     ChangeHotlinkInstancesParameters,
+    ChangeHotlinkInstancesResult,
     ChangeHotlinkNodesParameters,
+    ChangeHotlinkNodesResult,
     ConvertUnitValuesParameters,
+    ConvertUnitValuesResult,
     CreateHotlinkInstancesParameters,
+    CreateHotlinkInstancesResult,
     CreateHotlinkNodesParameters,
+    CreateHotlinkNodesResult,
     CreateProjectInfoFieldsParameters,
+    CreateProjectInfoFieldsResult,
     CreateProjectInfoGroupsParameters,
+    CreateProjectInfoGroupsResult,
     DeleteHotlinkNodesParameters,
+    DeleteHotlinkNodesResult,
     DeleteProjectInfoFieldsParameters,
+    DeleteProjectInfoFieldsResult,
     DeleteProjectInfoGroupsParameters,
+    DeleteProjectInfoGroupsResult,
     DeleteStoryParameters,
+    DeleteStoryResult,
     FindDimensionStandardParameters,
+    FindDimensionStandardResult,
+    GetAllAutoTextKeysResult,
+    GetAutoIntersectResult,
     GetAutoTextKeysParameters,
+    GetAutoTextKeysResult,
     GetAutoTextNameParameters,
+    GetAutoTextNameResult,
+    GetCalculationUnitsResult,
+    GetCoordinateOriginsResult,
     GetCurrentViewImageParameters,
+    GetCurrentViewImageResult,
     GetDimensionStandardsParameters,
+    GetDimensionStandardsResult,
+    GetExportToleranceResult,
+    GetGeoLocationResult,
     GetHotlinkOwnersOfElementsParameters,
+    GetHotlinkOwnersOfElementsResult,
     GetHotlinkProxyElementTableParameters,
+    GetHotlinkProxyElementTableResult,
     GetHotlinkSourceStatusParameters,
+    GetHotlinkSourceStatusResult,
     GetHotlinksParameters,
+    GetHotlinksResult,
     GetLast3DDefaultLevelsParameters,
+    GetLast3DDefaultLevelsResult,
     GetNoteAutoTextKeywordsParameters,
+    GetNoteAutoTextKeywordsResult,
     GetNoteAutotextsParameters,
+    GetNoteAutotextsResult,
+    GetProjectInfoFieldsResult,
+    GetProjectInfoGroupsResult,
+    GetProjectInfoResult,
+    GetProjectNotesResult,
     GetProjectPreferencesParameters,
+    GetProjectPreferencesResult,
+    GetRenderingScenesResult,
+    GetRenovationStatusNamesResult,
+    GetStoriesResult,
+    GetSunSettingsResult,
+    GetSurveyPointTransformationResult,
     InsertStoryParameters,
+    InsertStoryResult,
     InterpretAutoTextsParameters,
+    InterpretAutoTextsResult,
     MergeFileParameters,
+    MergeFileResult,
     ModifyStoryParameters,
+    ModifyStoryResult,
     MoveProjectInfoFieldsParameters,
+    MoveProjectInfoFieldsResult,
     MoveProjectInfoGroupsParameters,
+    MoveProjectInfoGroupsResult,
     OpenProjectParameters,
+    OpenProjectResult,
     PhotoRenderParameters,
+    PhotoRenderResult,
     PrintViewParameters,
+    PrintViewResult,
     RebuildViewParameters,
+    RebuildViewResult,
     RenameProjectInfoFieldsParameters,
+    RenameProjectInfoFieldsResult,
     RenameProjectInfoGroupsParameters,
+    RenameProjectInfoGroupsResult,
     ResolveNamesParameters,
+    ResolveNamesResult,
     SaveAsModuleFileParameters,
+    SaveAsModuleFileResult,
     SaveCurrentWindowAsImageParameters,
+    SaveCurrentWindowAsImageResult,
     SaveProjectAsArchiveParameters,
+    SaveProjectAsArchiveResult,
     SaveProjectParameters,
+    SaveProjectResult,
     SetAutoIntersectParameters,
+    SetAutoIntersectResult,
     SetCurrentRenderingSceneParameters,
+    SetCurrentRenderingSceneResult,
     SetGeoLocationParameters,
+    SetGeoLocationResult,
     SetLast3DDefaultLevelsParameters,
+    SetLast3DDefaultLevelsResult,
     SetPlaceSettingsParameters,
+    SetPlaceSettingsResult,
     SetProjectInfoFieldParameters,
     SetProjectNotesParameters,
+    SetProjectNotesResult,
     SetProjectPreferencesParameters,
+    SetProjectPreferencesResult,
     SetStoriesParameters,
+    SetStoriesResult,
     UpdateHotlinksParameters,
+    UpdateHotlinksResult,
 )
 
 from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
@@ -81,6 +148,8 @@ register_tool_for_dispatch(
         "is reported as an error."
     ),
     params_model=BreakHotlinkNodesParameters,
+    output_model=BreakHotlinkNodesResult,
+    identity=("tapir", "BreakHotlinkNodes"),
 )
 
 
@@ -105,6 +174,8 @@ register_tool_for_dispatch(
         "location unless another one is given, without changing the project."
     ),
     params_model=CalculateSunPositionParameters,
+    output_model=CalculateSunPositionResult,
+    identity=("tapir", "CalculateSunPosition"),
 )
 
 
@@ -127,6 +198,8 @@ register_tool_for_dispatch(
         "RotateElements do not work on hotlink instances."
     ),
     params_model=ChangeHotlinkInstancesParameters,
+    output_model=ChangeHotlinkInstancesResult,
+    identity=("tapir", "ChangeHotlinkInstances"),
 )
 
 
@@ -149,6 +222,8 @@ register_tool_for_dispatch(
         "with UpdateHotlinks to re-read the content."
     ),
     params_model=ChangeHotlinkNodesParameters,
+    output_model=ChangeHotlinkNodesResult,
+    identity=("tapir", "ChangeHotlinkNodes"),
 )
 
 
@@ -174,6 +249,8 @@ register_tool_for_dispatch(
         "27."
     ),
     params_model=ConvertUnitValuesParameters,
+    output_model=ConvertUnitValuesResult,
+    identity=("tapir", "ConvertUnitValues"),
 )
 
 
@@ -190,6 +267,8 @@ register_tool_for_dispatch(
     title="CreateHotlinkInstances",
     description="Places instances of hotlink module nodes at an origin, rotation and mirroring.",
     params_model=CreateHotlinkInstancesParameters,
+    output_model=CreateHotlinkInstancesResult,
+    identity=("tapir", "CreateHotlinkInstances"),
 )
 
 
@@ -212,6 +291,8 @@ register_tool_for_dispatch(
         "instead of duplicated (Archicad 26 and later; 25 cannot see an unplaced node)."
     ),
     params_model=CreateHotlinkNodesParameters,
+    output_model=CreateHotlinkNodesResult,
+    identity=("tapir", "CreateHotlinkNodes"),
 )
 
 
@@ -234,6 +315,8 @@ register_tool_for_dispatch(
         "given; without it the field goes to the first group."
     ),
     params_model=CreateProjectInfoFieldsParameters,
+    output_model=CreateProjectInfoFieldsResult,
+    identity=("tapir", "CreateProjectInfoFields"),
 )
 
 
@@ -252,6 +335,8 @@ register_tool_for_dispatch(
         "Creates Project Info groups with the given names, at the end of the group list. Available from Archicad 30."
     ),
     params_model=CreateProjectInfoGroupsParameters,
+    output_model=CreateProjectInfoGroupsResult,
+    identity=("tapir", "CreateProjectInfoGroups"),
 )
 
 
@@ -276,6 +361,8 @@ register_tool_for_dispatch(
         "error that says so; a node that had no placed instance to delete is reported as an error too."
     ),
     params_model=DeleteHotlinkNodesParameters,
+    output_model=DeleteHotlinkNodesResult,
+    identity=("tapir", "DeleteHotlinkNodes"),
 )
 
 
@@ -298,6 +385,8 @@ register_tool_for_dispatch(
         "the fields of the Project Info groups. Hardcoded fields cannot be deleted."
     ),
     params_model=DeleteProjectInfoFieldsParameters,
+    output_model=DeleteProjectInfoFieldsResult,
+    identity=("tapir", "DeleteProjectInfoFields"),
 )
 
 
@@ -320,6 +409,8 @@ register_tool_for_dispatch(
         "Archicad 30."
     ),
     params_model=DeleteProjectInfoGroupsParameters,
+    output_model=DeleteProjectInfoGroupsResult,
+    identity=("tapir", "DeleteProjectInfoGroups"),
 )
 
 
@@ -346,6 +437,8 @@ register_tool_for_dispatch(
         "how many elements with it."
     ),
     params_model=DeleteStoryParameters,
+    output_model=DeleteStoryResult,
+    identity=("tapir", "DeleteStory"),
 )
 
 
@@ -368,6 +461,8 @@ register_tool_for_dispatch(
         "name and guid. Available from Archicad 27."
     ),
     params_model=FindDimensionStandardParameters,
+    output_model=FindDimensionStandardResult,
+    identity=("tapir", "FindDimensionStandard"),
 )
 
 
@@ -393,6 +488,8 @@ register_tool_for_dispatch(
         "element."
     ),
     params_model=None,
+    output_model=GetAllAutoTextKeysResult,
+    identity=("tapir", "GetAllAutoTextKeys"),
 )
 
 
@@ -413,6 +510,8 @@ register_tool_for_dispatch(
         "creation commands produce: with it on, the new elements are joined at their intersections."
     ),
     params_model=None,
+    output_model=GetAutoIntersectResult,
+    identity=("tapir", "GetAutoIntersect"),
 )
 
 
@@ -437,6 +536,8 @@ register_tool_for_dispatch(
         "in a Text or Label content by surrounding it with '<' and '>'."
     ),
     params_model=GetAutoTextKeysParameters,
+    output_model=GetAutoTextKeysResult,
+    identity=("tapir", "GetAutoTextKeys"),
 )
 
 
@@ -459,6 +560,8 @@ register_tool_for_dispatch(
         "direct guid lookup for property-based keys instead of enumerating every property definition."
     ),
     params_model=GetAutoTextNameParameters,
+    output_model=GetAutoTextNameResult,
+    identity=("tapir", "GetAutoTextName"),
 )
 
 
@@ -473,6 +576,8 @@ register_tool_for_dispatch(
     title="GetCalculationUnits",
     description="Gets the project calculation units.",
     params_model=None,
+    output_model=GetCalculationUnitsResult,
+    identity=("tapir", "GetCalculationUnits"),
 )
 
 
@@ -495,6 +600,8 @@ register_tool_for_dispatch(
         "point) are relative to."
     ),
     params_model=None,
+    output_model=GetCoordinateOriginsResult,
+    identity=("tapir", "GetCoordinateOrigins"),
 )
 
 
@@ -517,6 +624,8 @@ register_tool_for_dispatch(
         "size in pixels, without writing a file. Available from Archicad 30."
     ),
     params_model=GetCurrentViewImageParameters,
+    output_model=GetCurrentViewImageResult,
+    identity=("tapir", "GetCurrentViewImage"),
     image_field="image",
 )
 
@@ -542,6 +651,8 @@ register_tool_for_dispatch(
         "Read-only. Available from Archicad 27."
     ),
     params_model=GetDimensionStandardsParameters,
+    output_model=GetDimensionStandardsResult,
+    identity=("tapir", "GetDimensionStandards"),
 )
 
 
@@ -564,6 +675,8 @@ register_tool_for_dispatch(
         "outside an export the command returns an error saying so."
     ),
     params_model=None,
+    output_model=GetExportToleranceResult,
+    identity=("tapir", "GetExportTolerance"),
 )
 
 
@@ -584,6 +697,8 @@ register_tool_for_dispatch(
         "parameters, visibility and lock state (the lock from Archicad 26)."
     ),
     params_model=None,
+    output_model=GetGeoLocationResult,
+    identity=("tapir", "GetGeoLocation"),
 )
 
 
@@ -607,6 +722,8 @@ register_tool_for_dispatch(
         "contains it and the hotlink instance it belongs to. Available from Archicad 27."
     ),
     params_model=GetHotlinkOwnersOfElementsParameters,
+    output_model=GetHotlinkOwnersOfElementsResult,
+    identity=("tapir", "GetHotlinkOwnersOfElements"),
 )
 
 
@@ -614,9 +731,6 @@ def get_hotlink_proxy_element_table(conn_header: ConnHeader, params: GetHotlinkP
     """
     Maps the proxy elements of placed hotlink instances to the elements of the source file they were made from, so an
     element seen in a hotlinked module can be traced back to its source element.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetHotlinkProxyElementTable",
@@ -633,7 +747,8 @@ register_tool_for_dispatch(
         "so an element seen in a hotlinked module can be traced back to its source element."
     ),
     params_model=GetHotlinkProxyElementTableParameters,
-    pagination_field="proxyElementTables",
+    output_model=GetHotlinkProxyElementTableResult,
+    identity=("tapir", "GetHotlinkProxyElementTable"),
 )
 
 
@@ -657,6 +772,8 @@ register_tool_for_dispatch(
         "from Archicad 27."
     ),
     params_model=GetHotlinkSourceStatusParameters,
+    output_model=GetHotlinkSourceStatusResult,
+    identity=("tapir", "GetHotlinkSourceStatus"),
 )
 
 
@@ -666,9 +783,6 @@ def get_hotlinks(conn_header: ConnHeader, params: GetHotlinksParameters) -> dict
     hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances
     (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged,
     which Archicad keeps.
-
-    This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
-    and page_token set to that token to get the next page of results.
     """
     return conn_header.core.post_tapir_command(
         command="GetHotlinks", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -686,7 +800,8 @@ register_tool_for_dispatch(
         "broken or merged, which Archicad keeps."
     ),
     params_model=GetHotlinksParameters,
-    pagination_field="hotlinks",
+    output_model=GetHotlinksResult,
+    identity=("tapir", "GetHotlinks"),
 )
 
 
@@ -703,6 +818,8 @@ register_tool_for_dispatch(
     title="GetLast3DDefaultLevels",
     description="Gets the last 3D default levels of the given element types' defaults.",
     params_model=GetLast3DDefaultLevelsParameters,
+    output_model=GetLast3DDefaultLevelsResult,
+    identity=("tapir", "GetLast3DDefaultLevels"),
 )
 
 
@@ -725,6 +842,8 @@ register_tool_for_dispatch(
         "numeric API_NoteAutotextID values. Available from Archicad 26."
     ),
     params_model=GetNoteAutoTextKeywordsParameters,
+    output_model=GetNoteAutoTextKeywordsResult,
+    identity=("tapir", "GetNoteAutoTextKeywords"),
 )
 
 
@@ -750,6 +869,8 @@ register_tool_for_dispatch(
         "26 or later."
     ),
     params_model=GetNoteAutotextsParameters,
+    output_model=GetNoteAutotextsResult,
+    identity=("tapir", "GetNoteAutotexts"),
 )
 
 
@@ -764,6 +885,8 @@ register_tool_for_dispatch(
     title="GetProjectInfo",
     description="Retrieves information about the currently loaded project.",
     params_model=None,
+    output_model=GetProjectInfoResult,
+    identity=("tapir", "GetProjectInfo"),
 )
 
 
@@ -778,6 +901,8 @@ register_tool_for_dispatch(
     title="GetProjectInfoFields",
     description="Retrieves the names and values of all project info fields.",
     params_model=None,
+    output_model=GetProjectInfoFieldsResult,
+    identity=("tapir", "GetProjectInfoFields"),
 )
 
 
@@ -800,6 +925,8 @@ register_tool_for_dispatch(
         "from Archicad 30."
     ),
     params_model=None,
+    output_model=GetProjectInfoGroupsResult,
+    identity=("tapir", "GetProjectInfoGroups"),
 )
 
 
@@ -824,6 +951,8 @@ register_tool_for_dispatch(
         "Archicad API cannot read."
     ),
     params_model=None,
+    output_model=GetProjectNotesResult,
+    identity=("tapir", "GetProjectNotes"),
 )
 
 
@@ -850,6 +979,8 @@ register_tool_for_dispatch(
         "folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment."
     ),
     params_model=GetProjectPreferencesParameters,
+    output_model=GetProjectPreferencesResult,
+    identity=("tapir", "GetProjectPreferences"),
 )
 
 
@@ -870,6 +1001,8 @@ register_tool_for_dispatch(
         "palette), the most recently used first, and the name of the current scene."
     ),
     params_model=None,
+    output_model=GetRenderingScenesResult,
+    identity=("tapir", "GetRenderingScenes"),
 )
 
 
@@ -890,6 +1023,8 @@ register_tool_for_dispatch(
         "(localized). Available from Archicad 27."
     ),
     params_model=None,
+    output_model=GetRenovationStatusNamesResult,
+    identity=("tapir", "GetRenovationStatusNames"),
 )
 
 
@@ -910,6 +1045,8 @@ register_tool_for_dispatch(
         "level, height and, from Archicad 28, the IFC GlobalId of each story."
     ),
     params_model=None,
+    output_model=GetStoriesResult,
+    identity=("tapir", "GetStories"),
 )
 
 
@@ -930,6 +1067,8 @@ register_tool_for_dispatch(
         "Archicad calculates for them at the project location, and the sun and ambient light settings."
     ),
     params_model=None,
+    output_model=GetSunSettingsResult,
+    identity=("tapir", "GetSunSettings"),
 )
 
 
@@ -950,6 +1089,8 @@ register_tool_for_dispatch(
         "coordinate system, row by row, and its inverse when it is invertible. Read only. Available from Archicad 27."
     ),
     params_model=None,
+    output_model=GetSurveyPointTransformationResult,
+    identity=("tapir", "GetSurveyPointTransformation"),
 )
 
 
@@ -975,6 +1116,8 @@ register_tool_for_dispatch(
         "GetStories."
     ),
     params_model=InsertStoryParameters,
+    output_model=InsertStoryResult,
+    identity=("tapir", "InsertStory"),
 )
 
 
@@ -997,6 +1140,8 @@ register_tool_for_dispatch(
         "so a key can be tested before it is written into a Text or Label."
     ),
     params_model=InterpretAutoTextsParameters,
+    output_model=InterpretAutoTextsResult,
+    identity=("tapir", "InterpretAutoTexts"),
 )
 
 
@@ -1029,6 +1174,8 @@ register_tool_for_dispatch(
         "placed instance (GetHotlinks lists it), and a later merge of the file uses it again."
     ),
     params_model=MergeFileParameters,
+    output_model=MergeFileResult,
+    identity=("tapir", "MergeFile"),
 )
 
 
@@ -1057,6 +1204,8 @@ register_tool_for_dispatch(
         "the front for the change and the window that was in front is put back afterwards."
     ),
     params_model=ModifyStoryParameters,
+    output_model=ModifyStoryResult,
+    identity=("tapir", "ModifyStory"),
 )
 
 
@@ -1079,6 +1228,8 @@ register_tool_for_dispatch(
         "calculated field moves with its parent field. Available from Archicad 30."
     ),
     params_model=MoveProjectInfoFieldsParameters,
+    output_model=MoveProjectInfoFieldsResult,
+    identity=("tapir", "MoveProjectInfoFields"),
 )
 
 
@@ -1101,6 +1252,8 @@ register_tool_for_dispatch(
         "Available from Archicad 30."
     ),
     params_model=MoveProjectInfoGroupsParameters,
+    output_model=MoveProjectInfoGroupsResult,
+    identity=("tapir", "MoveProjectInfoGroups"),
 )
 
 
@@ -1123,6 +1276,8 @@ register_tool_for_dispatch(
         "no query for them, so call SaveProject first when they must be kept."
     ),
     params_model=OpenProjectParameters,
+    output_model=OpenProjectResult,
+    identity=("tapir", "OpenProject"),
 )
 
 
@@ -1151,6 +1306,8 @@ register_tool_for_dispatch(
         "does not exist is refused before rendering."
     ),
     params_model=PhotoRenderParameters,
+    output_model=PhotoRenderResult,
+    identity=("tapir", "PhotoRender"),
 )
 
 
@@ -1167,6 +1324,8 @@ register_tool_for_dispatch(
     title="PrintView",
     description="Prints from the current view.",
     params_model=PrintViewParameters,
+    output_model=PrintViewResult,
+    identity=("tapir", "PrintView"),
 )
 
 
@@ -1183,6 +1342,8 @@ register_tool_for_dispatch(
     title="RebuildView",
     description="Rebuilds the current view.",
     params_model=RebuildViewParameters,
+    output_model=RebuildViewResult,
+    identity=("tapir", "RebuildView"),
 )
 
 
@@ -1205,6 +1366,8 @@ register_tool_for_dispatch(
         "Archicad 30."
     ),
     params_model=RenameProjectInfoFieldsParameters,
+    output_model=RenameProjectInfoFieldsResult,
+    identity=("tapir", "RenameProjectInfoFields"),
 )
 
 
@@ -1221,6 +1384,8 @@ register_tool_for_dispatch(
     title="RenameProjectInfoGroups",
     description="Renames Project Info groups. Available from Archicad 30.",
     params_model=RenameProjectInfoGroupsParameters,
+    output_model=RenameProjectInfoGroupsResult,
+    identity=("tapir", "RenameProjectInfoGroups"),
 )
 
 
@@ -1262,6 +1427,8 @@ register_tool_for_dispatch(
         "deterministic. Read only."
     ),
     params_model=ResolveNamesParameters,
+    output_model=ResolveNamesResult,
+    identity=("tapir", "ResolveNames"),
 )
 
 
@@ -1284,6 +1451,8 @@ register_tool_for_dispatch(
         "refuses to replace an existing file."
     ),
     params_model=SaveAsModuleFileParameters,
+    output_model=SaveAsModuleFileResult,
+    identity=("tapir", "SaveAsModuleFile"),
 )
 
 
@@ -1308,6 +1477,8 @@ register_tool_for_dispatch(
         "instead. With overwrite false it refuses to replace an existing file."
     ),
     params_model=SaveCurrentWindowAsImageParameters,
+    output_model=SaveCurrentWindowAsImageResult,
+    identity=("tapir", "SaveCurrentWindowAsImage"),
 )
 
 
@@ -1330,6 +1501,8 @@ register_tool_for_dispatch(
         "an existing file at the path."
     ),
     params_model=SaveProjectParameters,
+    output_model=SaveProjectResult,
+    identity=("tapir", "SaveProject"),
 )
 
 
@@ -1352,6 +1525,8 @@ register_tool_for_dispatch(
         "it refuses to replace an existing file."
     ),
     params_model=SaveProjectAsArchiveParameters,
+    output_model=SaveProjectAsArchiveResult,
+    identity=("tapir", "SaveProjectAsArchive"),
 )
 
 
@@ -1374,6 +1549,8 @@ register_tool_for_dispatch(
         "restore the previous state afterwards."
     ),
     params_model=SetAutoIntersectParameters,
+    output_model=SetAutoIntersectResult,
+    identity=("tapir", "SetAutoIntersect"),
 )
 
 
@@ -1392,6 +1569,8 @@ register_tool_for_dispatch(
         "Makes the given rendering scene the current one, as selecting it in the PhotoRendering Settings palette does."
     ),
     params_model=SetCurrentRenderingSceneParameters,
+    output_model=SetCurrentRenderingSceneResult,
+    identity=("tapir", "SetCurrentRenderingScene"),
 )
 
 
@@ -1414,6 +1593,8 @@ register_tool_for_dispatch(
         "parameters, visibility and lock state (the lock from Archicad 26). Omitted fields stay unchanged."
     ),
     params_model=SetGeoLocationParameters,
+    output_model=SetGeoLocationResult,
+    identity=("tapir", "SetGeoLocation"),
 )
 
 
@@ -1430,6 +1611,8 @@ register_tool_for_dispatch(
     title="SetLast3DDefaultLevels",
     description="Sets the last 3D default levels of the given element types' defaults.",
     params_model=SetLast3DDefaultLevelsParameters,
+    output_model=SetLast3DDefaultLevelsResult,
+    identity=("tapir", "SetLast3DDefaultLevels"),
 )
 
 
@@ -1454,6 +1637,8 @@ register_tool_for_dispatch(
         "read back, with the sun position Archicad calculated for them. Available from Archicad 27."
     ),
     params_model=SetPlaceSettingsParameters,
+    output_model=SetPlaceSettingsResult,
+    identity=("tapir", "SetPlaceSettings"),
 )
 
 
@@ -1470,6 +1655,8 @@ register_tool_for_dispatch(
     title="SetProjectInfoField",
     description="Sets the value of a project info field.",
     params_model=SetProjectInfoFieldParameters,
+    output_model=None,
+    identity=("tapir", "SetProjectInfoField"),
 )
 
 
@@ -1500,6 +1687,8 @@ register_tool_for_dispatch(
         "the other parts cleared, and the parts of a name that is not given or not changed are kept."
     ),
     params_model=SetProjectNotesParameters,
+    output_model=SetProjectNotesResult,
+    identity=("tapir", "SetProjectNotes"),
 )
 
 
@@ -1530,6 +1719,8 @@ register_tool_for_dispatch(
         "(ReserveLockableObjectSet). Available from Archicad 27."
     ),
     params_model=SetProjectPreferencesParameters,
+    output_model=SetProjectPreferencesResult,
+    identity=("tapir", "SetProjectPreferences"),
 )
 
 
@@ -1556,6 +1747,8 @@ register_tool_for_dispatch(
         "a single story, use InsertStory or DeleteStory instead."
     ),
     params_model=SetStoriesParameters,
+    output_model=SetStoriesResult,
+    identity=("tapir", "SetStories"),
 )
 
 
@@ -1578,4 +1771,6 @@ register_tool_for_dispatch(
         "Hotlink Manager's Update button does."
     ),
     params_model=UpdateHotlinksParameters,
+    output_model=UpdateHotlinksResult,
+    identity=("tapir", "UpdateHotlinks"),
 )

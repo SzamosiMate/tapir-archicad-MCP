@@ -1,12 +1,17 @@
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import cache
+from importlib import import_module
 from types import UnionType
 from typing import Any, Union
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.constants import DEFAULT_PORT_RANGE
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
+
+from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
+from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
 
 log = logging.getLogger(__name__)
 
@@ -14,15 +19,21 @@ log = logging.getLogger(__name__)
 ModelOrUnion = type | UnionType | type(Union) | None
 
 
-class ToolRegistryEntry(BaseModel):
+# For ad hoc registrations without a reviewed identity, such as tests.
+DEFAULT_METADATA = CommandMetadata(Presentation.SIZE_BASED)
+
+
+@dataclass(frozen=True)
+class ToolRegistryEntry:
     """Internal metadata for tool dispatch."""
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
-
     callable: Callable
-    params_model: ModelOrUnion = None
     arguments_model: type[BaseModel]
-    pagination_field: str | None = None
+    metadata: CommandMetadata
+    identity: tuple[str, str] | None = None
+    params_model: ModelOrUnion = None
+    output_model: ModelOrUnion = None
+    error_adapters: dict[str, tuple[TypeAdapter, ...]] = field(default_factory=dict)
     image_field: str | tuple[str, ...] | None = None
     image_list_field: str | tuple[str, ...] | None = None
 
@@ -40,17 +51,11 @@ class CommandArguments(BaseModel):
     )
 
 
-def _build_tool_arguments_model(name: str, params_model: ModelOrUnion, pagination_field: str | None) -> type[BaseModel]:
+def _build_tool_arguments_model(name: str, params_model: ModelOrUnion) -> type[BaseModel]:
     """Build the runtime and discovery model for one command's arguments envelope."""
     fields: dict[str, tuple[Any, Any]] = {}
     if params_model:
         fields["params"] = (params_model, Field(...))
-
-    if pagination_field is not None:
-        fields["page_token"] = (
-            str | None,
-            Field(default=None, description="Token for the next page of results (for paginated responses)."),
-        )
 
     return create_model(
         f"{name.title().replace('_', '')}Arguments",
@@ -65,7 +70,10 @@ def register_tool_for_dispatch(
     title: str,
     description: str,
     params_model: ModelOrUnion = None,
-    pagination_field: str | None = None,
+    output_model: ModelOrUnion = None,
+    metadata: CommandMetadata | None = None,
+    identity: tuple[str, str] | None = None,
+    error_adapters: dict[str, tuple[TypeAdapter, ...]] | None = None,
     image_field: str | tuple[str, ...] | None = None,
     image_list_field: str | tuple[str, ...] | None = None,
 ):
@@ -76,12 +84,25 @@ def register_tool_for_dispatch(
     if name in TOOL_CALLABLE_REGISTRY:
         log.warning(f"Tool {name} already registered. Overwriting.")
 
-    arguments_model = _build_tool_arguments_model(name, params_model, pagination_field)
+    if identity is not None:
+        metadata = COMMAND_METADATA[identity]
+        fields = {item.field: item.error_types for item in metadata.outcome_lists}
+        if positional := metadata.positional:
+            fields[positional.output_field] = positional.error_types
+        if fields:
+            types = import_module(f"multiconn_archicad.models.{identity[0]}.types")
+            error_adapters = {
+                field: tuple(TypeAdapter(getattr(types, error)) for error in errors) for field, errors in fields.items()
+            }
+    arguments_model = _build_tool_arguments_model(name, params_model)
     TOOL_CALLABLE_REGISTRY[name] = ToolRegistryEntry(
         callable=func,
         params_model=params_model,
         arguments_model=arguments_model,
-        pagination_field=pagination_field,
+        output_model=output_model,
+        metadata=metadata or DEFAULT_METADATA,
+        identity=identity,
+        error_adapters=error_adapters or {},
         image_field=image_field,
         image_list_field=image_list_field,
     )
@@ -108,8 +129,32 @@ def get_tool_input_schema(name: str) -> dict[str, Any]:
 
 @cache
 def _input_schema(model: type[BaseModel]) -> dict[str, Any]:
-    # Menu identifiers share just two argument models.
+    # Keyed by model: menu identifiers share just two argument models.
     return model.model_json_schema()
+
+
+def get_tool_output_schema(name: str) -> dict[str, Any]:
+    entry = get_tool_entry(name)
+    return _output_schema(entry.output_model, entry.metadata.positional)
+
+
+@cache
+def _output_schema(output_model: ModelOrUnion, contract: Positional | None) -> dict[str, Any]:
+    # Upstream wire serializers are annotated Any. Their validation schemas
+    # describe the actual raw JSON fields returned by the wrappers.
+    schema = (
+        TypeAdapter(output_model).json_schema()
+        if output_model
+        else {
+            "type": "object",
+            "description": "Command result. The upstream release does not supply a more specific result model.",
+        }
+    )
+    if contract:
+        # A field selection (e.g. GetDetailsOfElements fields) returns these items without their required keys.
+        for partial in contract.partial_output_types:
+            schema["$defs"][partial].pop("required", None)
+    return schema
 
 
 def get_tool_entry(name: str) -> ToolRegistryEntry:

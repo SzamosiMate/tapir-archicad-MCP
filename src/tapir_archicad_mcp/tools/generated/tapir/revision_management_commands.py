@@ -2,10 +2,19 @@
 from multiconn_archicad import ConnHeader
 from multiconn_archicad.models.tapir.commands import (
     CreateChangeMarkersParameters,
+    CreateChangeMarkersResult,
     GetCurrentRevisionChangesOfLayoutsParameters,
+    GetCurrentRevisionChangesOfLayoutsResult,
+    GetDocumentRevisionsResult,
+    GetRevisionChangeCustomSchemeResult,
     GetRevisionChangesOfElementsParameters,
+    GetRevisionChangesOfElementsResult,
+    GetRevisionChangesResult,
+    GetRevisionIssuesResult,
     ModifyChangeMarkersParameters,
+    ModifyChangeMarkersResult,
     ModifyRevisionIssuesParameters,
+    ModifyRevisionIssuesResult,
 )
 
 from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
@@ -38,6 +47,8 @@ register_tool_for_dispatch(
         "settings. GetDetailsOfElements reads the markers back."
     ),
     params_model=CreateChangeMarkersParameters,
+    output_model=CreateChangeMarkersResult,
+    identity=("tapir", "CreateChangeMarkers"),
 )
 
 
@@ -57,6 +68,8 @@ register_tool_for_dispatch(
     title="GetCurrentRevisionChangesOfLayouts",
     description="Retrieves all changes belong to the last revision of the given layouts.",
     params_model=GetCurrentRevisionChangesOfLayoutsParameters,
+    output_model=GetCurrentRevisionChangesOfLayoutsResult,
+    identity=("tapir", "GetCurrentRevisionChangesOfLayouts"),
 )
 
 
@@ -71,6 +84,8 @@ register_tool_for_dispatch(
     title="GetDocumentRevisions",
     description="Retrieves all document revisions.",
     params_model=None,
+    output_model=GetDocumentRevisionsResult,
+    identity=("tapir", "GetDocumentRevisions"),
 )
 
 
@@ -91,6 +106,8 @@ register_tool_for_dispatch(
         "keys are the customSchemeKey values in the customSchemeData of changes."
     ),
     params_model=None,
+    output_model=GetRevisionChangeCustomSchemeResult,
+    identity=("tapir", "GetRevisionChangeCustomScheme"),
 )
 
 
@@ -105,6 +122,8 @@ register_tool_for_dispatch(
     title="GetRevisionChanges",
     description="Retrieves all changes.",
     params_model=None,
+    output_model=GetRevisionChangesResult,
+    identity=("tapir", "GetRevisionChanges"),
 )
 
 
@@ -128,6 +147,8 @@ register_tool_for_dispatch(
         "Change Marker the Change it is linked to."
     ),
     params_model=GetRevisionChangesOfElementsParameters,
+    output_model=GetRevisionChangesOfElementsResult,
+    identity=("tapir", "GetRevisionChangesOfElements"),
 )
 
 
@@ -142,6 +163,8 @@ register_tool_for_dispatch(
     title="GetRevisionIssues",
     description="Retrieves all issues.",
     params_model=None,
+    output_model=GetRevisionIssuesResult,
+    identity=("tapir", "GetRevisionIssues"),
 )
 
 
@@ -173,6 +196,8 @@ register_tool_for_dispatch(
         "value Archicad did not keep is reported as a failure."
     ),
     params_model=ModifyChangeMarkersParameters,
+    output_model=ModifyChangeMarkersResult,
+    identity=("tapir", "ModifyChangeMarkers"),
 )
 
 
@@ -195,4 +220,6 @@ register_tool_for_dispatch(
         "given fields are changed. Issued revision issues may refuse the change."
     ),
     params_model=ModifyRevisionIssuesParameters,
+    output_model=ModifyRevisionIssuesResult,
+    identity=("tapir", "ModifyRevisionIssues"),
 )

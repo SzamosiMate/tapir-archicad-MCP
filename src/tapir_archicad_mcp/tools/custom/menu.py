@@ -15,10 +15,12 @@ from multiconn_archicad.models.tapir.commands import GetAppCommandsResult
 from multiconn_archicad.models.tapir.types import AppCommandId
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 
+from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 from tapir_archicad_mcp.context import get_header
 from tapir_archicad_mcp.tools.custom.search_entry import RankedCommand, SearchEntry
 from tapir_archicad_mcp.tools.tool_registry import CommandArguments, ToolRegistryEntry
 
+MENU_IDENTITY = ("custom", "MenuAction")
 _MENU_ID = re.compile(r"menu_([0-9]{1,10})(?:_([0-9]{1,10})_([0-9]{1,10}))?")
 
 # An unchecked item can also be a normal action, and a checked one can be a
@@ -198,6 +200,9 @@ def menu_tool_entry(name: str) -> ToolRegistryEntry:
                 callable=partial(execute_menu, name),
                 params_model=ToggleParameters if toggle else ActionParameters,
                 arguments_model=ToggleArguments if toggle else ActionArguments,
+                # Every menu identifier shares one reviewed contract.
+                metadata=COMMAND_METADATA[MENU_IDENTITY],
+                identity=MENU_IDENTITY,
             )
     raise ToolError(f"Tool '{name}' not found in registry.")
 
