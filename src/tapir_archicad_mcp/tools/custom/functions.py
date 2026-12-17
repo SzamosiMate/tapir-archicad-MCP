@@ -1,6 +1,5 @@
 import asyncio
 import inspect
-import json
 import logging
 from typing import Annotated, Any
 
@@ -9,21 +8,21 @@ from mcp.types import CallToolResult, ToolAnnotations
 from multiconn_archicad import (
     APIResponseError,
     ConnHeader,
-    Port,
     ProductInfo,
     SoloProjectID,
     TapirInfo,
     TeamworkProjectID,
 )
 from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
-from pydantic import ValidationError
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import get_header, job_store_instance, multi_conn_instance
-from tapir_archicad_mcp.jobs import JobStore
-from tapir_archicad_mcp.pagination import PaginationRequest, prepare_result
+from tapir_archicad_mcp.jobs import JobStatus
 from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle
-from tapir_archicad_mcp.tool_results import build_result, extract_images, to_tool_result
+from tapir_archicad_mcp.results.delivery import ResultMode, complete, deliver
+from tapir_archicad_mcp.results.normalize import normalize, skipped_response
+from tapir_archicad_mcp.results.references import PreparedCall, prepare_call
+from tapir_archicad_mcp.tool_results import build_result
 from tapir_archicad_mcp.tools.custom.command_discovery import archicad_list_commands, command_groups
 from tapir_archicad_mcp.tools.custom.models import (
     CommandSchema,
@@ -36,8 +35,8 @@ from tapir_archicad_mcp.tools.tool_registry import (
     ToolRegistryEntry,
     get_tool_entry,
     get_tool_input_schema,
+    get_tool_output_schema,
 )
-from tapir_archicad_mcp.validation_errors import format_validation_error
 
 log = logging.getLogger()
 
@@ -74,7 +73,11 @@ def list_active_archicads() -> DiscoveryResult:
     for port, header in multi_conn.open_port_headers.items():
         if not isinstance(header.product_info, ProductInfo):
             unavailable_instances.append(_build_unresponsive_instance(header.product_info))
-        elif not isinstance(header.tapir_info, TapirInfo) or not header.tapir_info.is_installed or not header.tapir_info.version:
+        elif (
+            not isinstance(header.tapir_info, TapirInfo)
+            or not header.tapir_info.is_installed
+            or not header.tapir_info.version
+        ):
             unavailable_instances.append(_build_missing_tapir_instance())
         else:
             active_instances.append(_build_ready_instance(int(port), header))
@@ -93,7 +96,7 @@ def _build_unresponsive_instance(error: APIResponseError) -> UnavailableInstance
         message=(
             f"Archicad API error: '{error.message}'. "
             "If the error message is actionable, please prompt the user to resolve it."
-        )
+        ),
     )
 
 
@@ -106,7 +109,7 @@ def _build_missing_tapir_instance() -> UnavailableInstance:
             "The Tapir Add-On is required for AI automation. "
             "Please prompt the user to download and install it from: "
             "https://github.com/ENZYME-APD/tapir-archicad-automation"
-        )
+        ),
     )
 
 
@@ -174,7 +177,7 @@ mcp.add_tool(
     name="archicad_get_command_schema",
     title="Get Archicad Command Schema",
     description=(
-        "Retrieves the exact JSON schema (required arguments) for a specific Archicad command. "
+        "Retrieves the argument schema and optionally the command data schema for an Archicad command. "
         "Provide the exact 'command_name' obtained from 'archicad_list_commands'. "
         "CRITICAL: You MUST call this tool before executing 'archicad_call_tool' to ensure you provide "
         "the correct parameters. Do NOT guess or hallucinate parameters based on the command name."
@@ -186,7 +189,7 @@ mcp.add_tool(
         openWorldHint=False,
     ),
 )
-def archicad_get_command_schema(command_name: str) -> CommandSchema:
+def archicad_get_command_schema(command_name: str, include_output: bool = False) -> CommandSchema:
     log.info(f"Executing archicad_get_command_schema for: {command_name}")
     try:
         schema = get_tool_input_schema(command_name)
@@ -199,6 +202,7 @@ def archicad_get_command_schema(command_name: str) -> CommandSchema:
     return CommandSchema(
         name=command_name,
         input_schema=schema,
+        output_schema=get_tool_output_schema(command_name) if include_output else None,
     )
 
 
@@ -210,8 +214,12 @@ def archicad_get_command_schema(command_name: str) -> CommandSchema:
         "CRITICAL WORKFLOW: You MUST use 'archicad_get_command_schema' first to understand the exact "
         "JSON structure required for the 'arguments' parameter. "
         "The 'arguments' dictionary MUST contain a 'port' number (obtained from 'discovery_list_active_archicads'). "
-        "If a tool's response includes a 'next_page_token', call this same tool again with the same parameters "
-        "and add a 'page_token' key to the 'arguments' dictionary. "
+        "Set resultMode='handle' to keep a result for reuse or for reading with result_read. "
+        'Any value inside params can be replaced by a result reference {"$handle":"result:…","path":[...]}. '
+        "The server substitutes the stored data at that path, so it must have the shape the command expects at "
+        'that spot. Referencing a batch field forwards only its successful items; add "view":"inputs" to forward '
+        "the successful originating inputs instead. A call that uses a reference always returns a resultHandle, "
+        'whose summary counts the outcomes; positions that were not sent read as {"skipped": ...}. '
         "Long executions return status='running' and a jobHandle; retrieve them with archicad_get_job. "
         "If a response is lost or cancelled, list jobs with archicad_get_job() before retrying a write. "
         "Cancelling this request does not cancel an admitted execution."
@@ -223,53 +231,56 @@ def archicad_get_command_schema(command_name: str) -> CommandSchema:
         openWorldHint=True,
     ),
 )
-async def archicad_call_tool(name: str, arguments: dict) -> Annotated[CallToolResult, dict]:
-    log.info(f"Executing archicad_call_tool for tool: {name}")
-
-    tool_entry = get_tool_entry(name)
-    try:
-        validated_arguments = tool_entry.arguments_model.model_validate(arguments)
-    except ValidationError as e:
-        message = format_validation_error(name, e)
-        log.error(message)
-        raise ToolError(message) from e
-
+async def archicad_call_tool(
+    name: str, arguments: dict, resultMode: ResultMode = ResultMode.AUTO
+) -> Annotated[CallToolResult, dict]:
+    entry = get_tool_entry(name)
     store = job_store_instance.get()
-    port = validated_arguments.port
-    if tool_entry.pagination_field is not None and validated_arguments.page_token is not None:
-        # Continuations read retained data and do not create execution jobs.
-        return build_result(await asyncio.to_thread(_read_cached_page, name, tool_entry, validated_arguments, store))
+    mode = ResultMode(resultMode)
+
+    prepared = await asyncio.to_thread(prepare_call, name, entry, arguments, store)
+    budget = store.settings.result_budget
     job = store.submit(
-        name, port, arguments,
-        lambda handle: _execute_tool(name, tool_entry, validated_arguments, handle),
+        name,
+        prepared.arguments.port,
+        arguments,
+        lambda handle: complete(
+            _execute_tool(name, entry, prepared, handle),
+            entry.metadata,
+            mode,
+            budget,
+            referenced=prepared.referenced,
+        ),
     )
     await store.wait(job)
-    return to_tool_result(tool_entry, store.initial_result(job))
+    if job.status is JobStatus.RUNNING:
+        return build_result(
+            {
+                "status": job.status.value,
+                "jobHandle": job.handle,
+                "command": name,
+                "next": "Poll with archicad_get_job using this jobHandle.",
+            }
+        )
+    if job.status is JobStatus.FAILED:
+        raise ToolError(job.error["message"])
+    return await asyncio.to_thread(deliver, job.result, job.result_handle)
 
-def _read_cached_page(name: str, tool_entry: ToolRegistryEntry, arguments: Any, store: JobStore) -> dict:
-    # MultiConn's public header properties can trigger discovery; keep that work
-    # off the event loop, and never redispatch the original command.
-    multi_conn = multi_conn_instance.get()
-    connection = multi_conn.open_port_headers.get(Port(arguments.port))
-    request = _pagination_request(name, tool_entry, arguments, connection)
-    return store.get_page(arguments.page_token, request)
 
+def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCall, job_handle: str):
+    arguments = prepared.arguments
+    port = arguments.port
+    axis = prepared.axis
+    if axis is not None and not any(slot.is_success for slot in axis.outcomes.slots):
+        # Nothing is eligible; never turn an empty selection into an omitted argument.
+        return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis)
 
-def _execute_tool(name: str, tool_entry: ToolRegistryEntry, validated_arguments: Any, job_handle: str) -> Any:
-    port = validated_arguments.port
-    conn_header = get_header(port)
-
-    call_args: dict[str, Any] = {"conn_header": conn_header}
-
+    call_args: dict[str, Any] = {"conn_header": get_header(port)}
     if tool_entry.params_model:
-        call_args["params"] = validated_arguments.params
-
+        call_args["params"] = arguments.params
     with DispatchLifecycle(name, port, job_handle):
         result = _dispatch_command(name, tool_entry, call_args, port)
-    if tool_entry.pagination_field is None:
-        return result
-    request = _pagination_request(name, tool_entry, validated_arguments, conn_header)
-    return prepare_result(result, request, job_handle.removeprefix("job:"))
+    return normalize(tool_entry, result, axis)
 
 
 def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict, port: int) -> Any:
@@ -289,21 +300,6 @@ def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict,
         raise
 
 
-def _pagination_request(
-    name: str, tool_entry: ToolRegistryEntry, arguments: Any, connection: ConnHeader | None,
-) -> PaginationRequest:
-    return PaginationRequest(
-        connection=connection, port=arguments.port, command=name,
-        parameters=_serialized_parameters(arguments.params if tool_entry.params_model else None),
-        field=tool_entry.pagination_field,
-    )
-
-
-def _serialized_parameters(params: Any) -> str:
-    parameters = params.model_dump(mode="json", by_alias=True, exclude_none=True) if params is not None else {}
-    return json.dumps(parameters, sort_keys=True, separators=(",", ":"))
-
-
 @mcp.tool(
     name="archicad_get_job",
     title="Get or List Archicad Jobs",
@@ -315,7 +311,10 @@ def _serialized_parameters(params: Any) -> str:
         "or failed with error. Polling never redispatches commands."
     ),
     annotations=ToolAnnotations(
-        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
     ),
 )
 async def archicad_get_job(job_handle: str | None = None) -> Annotated[CallToolResult, dict]:
@@ -324,8 +323,8 @@ async def archicad_get_job(job_handle: str | None = None) -> Annotated[CallToolR
         return build_result(store.list_jobs())
     job = store.get(job_handle)
     await store.wait(job)
-    response = store.response(job)
-    stripped, images = extract_images(get_tool_entry(job.command), response.get("result", {}))
-    if images:
-        response = {**response, "result": stripped}
-    return build_result(response, images)
+    if job.status is JobStatus.RUNNING:
+        return build_result({"jobHandle": job.handle, "status": job.status.value})
+    if job.status is JobStatus.FAILED:
+        return build_result({"jobHandle": job.handle, "status": job.status.value, "error": dict(job.error)})
+    return await asyncio.to_thread(deliver, job.result, job.result_handle, job_handle=job.handle)

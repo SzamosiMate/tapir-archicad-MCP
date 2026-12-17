@@ -2,35 +2,65 @@
 from multiconn_archicad import ConnHeader
 from multiconn_archicad.models.tapir.commands import (
     ModifyAngleDimensionsParameters,
+    ModifyAngleDimensionsResult,
     ModifyAssociativeDimensionsParameters,
+    ModifyAssociativeDimensionsResult,
     ModifyBeamsParameters,
+    ModifyBeamsResult,
     ModifyColumnsParameters,
+    ModifyColumnsResult,
     ModifyCurtainWallClassesParameters,
+    ModifyCurtainWallClassesResult,
     ModifyCurtainWallFramesParameters,
+    ModifyCurtainWallFramesResult,
     ModifyCurtainWallPanelsParameters,
+    ModifyCurtainWallPanelsResult,
     ModifyCurtainWallsParameters,
+    ModifyCurtainWallsResult,
     ModifyDoorsParameters,
+    ModifyDoorsResult,
     ModifyHatchesParameters,
+    ModifyHatchesResult,
     ModifyLabelsParameters,
+    ModifyLabelsResult,
     ModifyLampsParameters,
+    ModifyLampsResult,
     ModifyLevelDimensionsParameters,
+    ModifyLevelDimensionsResult,
     ModifyMeshesParameters,
+    ModifyMeshesResult,
     ModifyMorphsParameters,
+    ModifyMorphsResult,
     ModifyObjectsParameters,
+    ModifyObjectsResult,
     ModifyOpeningsParameters,
+    ModifyOpeningsResult,
     ModifyPicturesParameters,
+    ModifyPicturesResult,
     ModifyPolylinesParameters,
+    ModifyPolylinesResult,
     ModifyRadialDimensionsParameters,
+    ModifyRadialDimensionsResult,
     ModifyRailingsParameters,
+    ModifyRailingsResult,
     ModifyRoofsParameters,
+    ModifyRoofsResult,
     ModifyShellsParameters,
+    ModifyShellsResult,
     ModifySkylightsParameters,
+    ModifySkylightsResult,
     ModifySlabsParameters,
+    ModifySlabsResult,
     ModifyStairsParameters,
+    ModifyStairsResult,
     ModifyTextsParameters,
+    ModifyTextsResult,
     ModifyWallsParameters,
+    ModifyWallsResult,
     ModifyWindowsParameters,
+    ModifyWindowsResult,
     ModifyZonesParameters,
+    ModifyZonesResult,
 )
 
 from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
@@ -64,6 +94,8 @@ register_tool_for_dispatch(
         "did not take is reported as a failure."
     ),
     params_model=ModifyAngleDimensionsParameters,
+    output_model=ModifyAngleDimensionsResult,
+    identity=("tapir", "ModifyAngleDimensions"),
 )
 
 
@@ -116,6 +148,8 @@ register_tool_for_dispatch(
         "position and direction (use MoveElements)."
     ),
     params_model=ModifyAssociativeDimensionsParameters,
+    output_model=ModifyAssociativeDimensionsResult,
+    identity=("tapir", "ModifyAssociativeDimensions"),
 )
 
 
@@ -161,6 +195,8 @@ register_tool_for_dispatch(
         "value sent and read back and the condition. Not written: the cut fill pens before Archicad 27."
     ),
     params_model=ModifyBeamsParameters,
+    output_model=ModifyBeamsResult,
+    identity=("tapir", "ModifyBeams"),
 )
 
 
@@ -203,6 +239,8 @@ register_tool_for_dispatch(
         "value sent and read back and the reason. Not written: the cut fill pens before Archicad 27."
     ),
     params_model=ModifyColumnsParameters,
+    output_model=ModifyColumnsResult,
+    identity=("tapir", "ModifyColumns"),
 )
 
 
@@ -230,6 +268,8 @@ register_tool_for_dispatch(
         "lists the classes of a curtain wall."
     ),
     params_model=ModifyCurtainWallClassesParameters,
+    output_model=ModifyCurtainWallClassesResult,
+    identity=("tapir", "ModifyCurtainWallClasses"),
 )
 
 
@@ -257,6 +297,8 @@ register_tool_for_dispatch(
         "class."
     ),
     params_model=ModifyCurtainWallFramesParameters,
+    output_model=ModifyCurtainWallFramesResult,
+    identity=("tapir", "ModifyCurtainWallFrames"),
 )
 
 
@@ -283,6 +325,8 @@ register_tool_for_dispatch(
         "Archicad applied it."
     ),
     params_model=ModifyCurtainWallPanelsParameters,
+    output_model=ModifyCurtainWallPanelsResult,
+    identity=("tapir", "ModifyCurtainWallPanels"),
 )
 
 
@@ -319,6 +363,8 @@ register_tool_for_dispatch(
         "of the frame and panel cut lines and of the uncut and overhead lines."
     ),
     params_model=ModifyCurtainWallsParameters,
+    output_model=ModifyCurtainWallsResult,
+    identity=("tapir", "ModifyCurtainWalls"),
 )
 
 
@@ -344,6 +390,8 @@ register_tool_for_dispatch(
         "one."
     ),
     params_model=ModifyDoorsParameters,
+    output_model=ModifyDoorsResult,
+    identity=("tapir", "ModifyDoors"),
 )
 
 
@@ -375,6 +423,8 @@ register_tool_for_dispatch(
         "failure."
     ),
     params_model=ModifyHatchesParameters,
+    output_model=ModifyHatchesResult,
+    identity=("tapir", "ModifyHatches"),
 )
 
 
@@ -397,6 +447,8 @@ register_tool_for_dispatch(
         "leader line, and the leader line's coordinates, which move or re-point the label."
     ),
     params_model=ModifyLabelsParameters,
+    output_model=ModifyLabelsResult,
+    identity=("tapir", "ModifyLabels"),
 )
 
 
@@ -413,6 +465,8 @@ register_tool_for_dispatch(
     title="ModifyLamps",
     description="Modifies Lamp elements based on the given parameters.",
     params_model=ModifyLampsParameters,
+    output_model=ModifyLampsResult,
+    identity=("tapir", "ModifyLamps"),
 )
 
 
@@ -447,6 +501,8 @@ register_tool_for_dispatch(
         "anything is changed; customText shows a fixed value on it instead."
     ),
     params_model=ModifyLevelDimensionsParameters,
+    output_model=ModifyLevelDimensionsResult,
+    identity=("tapir", "ModifyLevelDimensions"),
 )
 
 
@@ -463,6 +519,8 @@ register_tool_for_dispatch(
     title="ModifyMeshes",
     description="Modifies the attributes of Mesh elements based on the given parameters.",
     params_model=ModifyMeshesParameters,
+    output_model=ModifyMeshesResult,
+    identity=("tapir", "ModifyMeshes"),
 )
 
 
@@ -479,6 +537,8 @@ register_tool_for_dispatch(
     title="ModifyMorphs",
     description="Modifies Morph elements based on the given parameters.",
     params_model=ModifyMorphsParameters,
+    output_model=ModifyMorphsResult,
+    identity=("tapir", "ModifyMorphs"),
 )
 
 
@@ -495,6 +555,8 @@ register_tool_for_dispatch(
     title="ModifyObjects",
     description="Modifies Object elements based on the given parameters.",
     params_model=ModifyObjectsParameters,
+    output_model=ModifyObjectsResult,
+    identity=("tapir", "ModifyObjects"),
 )
 
 
@@ -519,6 +581,8 @@ register_tool_for_dispatch(
         "changes the size and the position of an opening there."
     ),
     params_model=ModifyOpeningsParameters,
+    output_model=ModifyOpeningsResult,
+    identity=("tapir", "ModifyOpenings"),
 )
 
 
@@ -551,6 +615,8 @@ register_tool_for_dispatch(
         "GetDetailsOfElements reads the settings back."
     ),
     params_model=ModifyPicturesParameters,
+    output_model=ModifyPicturesResult,
+    identity=("tapir", "ModifyPictures"),
 )
 
 
@@ -579,6 +645,8 @@ register_tool_for_dispatch(
         "a detail or a layout. The polyline is read back, so a value Archicad did not keep is reported as a failure."
     ),
     params_model=ModifyPolylinesParameters,
+    output_model=ModifyPolylinesResult,
+    identity=("tapir", "ModifyPolylines"),
 )
 
 
@@ -611,6 +679,8 @@ register_tool_for_dispatch(
         "did not take is reported as a failure."
     ),
     params_model=ModifyRadialDimensionsParameters,
+    output_model=ModifyRadialDimensionsResult,
+    identity=("tapir", "ModifyRadialDimensions"),
 )
 
 
@@ -660,6 +730,8 @@ register_tool_for_dispatch(
         "not apply gets a failed execution result."
     ),
     params_model=ModifyRailingsParameters,
+    output_model=ModifyRailingsResult,
+    identity=("tapir", "ModifyRailings"),
 )
 
 
@@ -705,6 +777,8 @@ register_tool_for_dispatch(
         "story, so send the current floorIndex with it to keep the roof on its story."
     ),
     params_model=ModifyRoofsParameters,
+    output_model=ModifyRoofsResult,
+    identity=("tapir", "ModifyRoofs"),
 )
 
 
@@ -744,6 +818,8 @@ register_tool_for_dispatch(
         "composite."
     ),
     params_model=ModifyShellsParameters,
+    output_model=ModifyShellsResult,
+    identity=("tapir", "ModifyShells"),
 )
 
 
@@ -776,6 +852,8 @@ register_tool_for_dispatch(
         "SetGDLParametersOfElements). Archicad may set the elevation angle again from the owner."
     ),
     params_model=ModifySkylightsParameters,
+    output_model=ModifySkylightsResult,
+    identity=("tapir", "ModifySkylights"),
 )
 
 
@@ -819,6 +897,8 @@ register_tool_for_dispatch(
         "Archicad applies only the type to a Slab through the API; the other details are applied."
     ),
     params_model=ModifySlabsParameters,
+    output_model=ModifySlabsResult,
+    identity=("tapir", "ModifySlabs"),
 )
 
 
@@ -892,6 +972,8 @@ register_tool_for_dispatch(
         "and in RecreateStairs an item that gives one is refused with an error that says so)."
     ),
     params_model=ModifyStairsParameters,
+    output_model=ModifyStairsResult,
+    identity=("tapir", "ModifyStairs"),
 )
 
 
@@ -908,6 +990,8 @@ register_tool_for_dispatch(
     title="ModifyTexts",
     description="Modifies standalone Text elements based on the given parameters.",
     params_model=ModifyTextsParameters,
+    output_model=ModifyTextsResult,
+    identity=("tapir", "ModifyTexts"),
 )
 
 
@@ -939,6 +1023,8 @@ register_tool_for_dispatch(
         "'Home story only' and 'All relevant stories'."
     ),
     params_model=ModifyWallsParameters,
+    output_model=ModifyWallsResult,
+    identity=("tapir", "ModifyWalls"),
 )
 
 
@@ -964,6 +1050,8 @@ register_tool_for_dispatch(
         "one."
     ),
     params_model=ModifyWindowsParameters,
+    output_model=ModifyWindowsResult,
+    identity=("tapir", "ModifyWindows"),
 )
 
 
@@ -998,4 +1086,6 @@ register_tool_for_dispatch(
         "automatic zone cannot be changed here (SetDetailsOfElements moves it)."
     ),
     params_model=ModifyZonesParameters,
+    output_model=ModifyZonesResult,
+    identity=("tapir", "ModifyZones"),
 )
