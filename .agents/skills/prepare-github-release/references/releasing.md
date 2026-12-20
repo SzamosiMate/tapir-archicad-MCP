@@ -23,7 +23,7 @@ existing dependency resolutions.
 The notes file contains the descriptive summary following
 [the release-note style](release-notes.md). `draft` appends GitHub's exact generated
 PR list, authors, contributor credits and comparison link. It targets committed,
-pushed HEAD and never moves an existing tag. Use an OS temporary file for notes;
+HEAD at the current GitHub `master` tip and never moves an existing tag. Use an OS temporary file for notes;
 no local release-state directory is needed.
 
 Review the draft in GitHub. Edit it, discard it or click **Publish release**.
@@ -52,7 +52,7 @@ while retries remain. It does not request CI reruns and has no Actions write
 permission. Actual setup/test failures or explicitly cancelled workflows are not
 retried.
 
-Both workflows have scheduled recovery approximately every 15 minutes for
+Both workflows have scheduled recovery approximately every six hours for
 delayed or suppressed completion events. The CI retry schedule considers only
 recent CI for open/current PRs and master pushes; the release schedule considers
 only published releases already marked as waiting. GitHub may delay scheduled
@@ -75,6 +75,10 @@ the previous workflow, manually run **Publish release** on master with its tag
 to opt into the updated flow. Infrastructure failures before the coordinator
 starts, or forced workflow cancellation, may prevent status/issue updates; enable
 GitHub Actions failure notifications as a fallback.
+
+If a published pre-merge tag has no master push CI, supply the full merged
+`tested_commit` SHA on manual dispatch. This requires identical Git trees and
+passing master push CI. See [CI and runner retries](../../../../docs/ci.md).
 
 ## One-time publisher setup
 

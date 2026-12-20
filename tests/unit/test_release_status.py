@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts import ci_retry, release_status
+from scripts import ci_retry, release, release_status
 
 
 @pytest.fixture
@@ -232,3 +232,55 @@ def test_schedule_only_finds_waiting_releases(github):
     assert release_status.plan(github, {}, "schedule", "") == ["v0.7.2"]
     github.data["draft"] = True
     assert release_status.plan(github, {}, "schedule", "") == []
+
+
+@pytest.mark.parametrize("tree, conclusion", [("same", "success"), ("different", "success"), ("same", "failure")])
+def test_manual_recovery_requires_identical_tree_and_passing_master_push(github, tree, conclusion):
+    tested = "a" * 40
+    original_api, original_pages = github.api, github.pages
+    run = ci_run(conclusion=conclusion)
+
+    def api(endpoint, *args):
+        if endpoint == "git/commits/tagged-sha":
+            return {"tree": {"sha": "same"}}
+        if endpoint == f"git/commits/{tested}":
+            return {"tree": {"sha": tree}}
+        if endpoint == "actions/runs/1":
+            return run
+        return original_api(endpoint, *args)
+
+    def pages(endpoint, key=None):
+        if f"head_sha={tested}" in endpoint:
+            assert "branch=master" in endpoint and "event=push" in endpoint
+            return iter([run])
+        return original_pages(endpoint, key)
+
+    github.api, github.pages = api, pages
+    if tree == "same" and conclusion == "success":
+        release_status.prepare(github, "v0.7.2", "workflow-url", tested)
+        assert github.outputs.read_text().splitlines() == ["commit=tagged-sha", "state=ready"]
+    else:
+        with pytest.raises(RuntimeError, match="blocked"):
+            release_status.prepare(github, "v0.7.2", "workflow-url", tested)
+
+
+def test_manual_recovery_cannot_override_failed_tag_ci(github):
+    github.runs.append(ci_run(conclusion="failure"))
+    with pytest.raises(RuntimeError, match="CI failure"):
+        release_status.prepare(github, "v0.7.2", "workflow-url", "a" * 40)
+
+
+def test_draft_rejects_unmerged_head(monkeypatch, tmp_path):
+    notes = tmp_path / "notes.md"
+    notes.write_text("Release notes")
+
+    def run(*args, **kwargs):
+        if args[:2] == ("git", "rev-parse"):
+            return "feature"
+        if args[0] == "gh":
+            assert args[1] == "api" and args[2].endswith("/branches/master")
+            return "merged"
+
+    monkeypatch.setattr(release, "run", run)
+    with pytest.raises(ValueError, match="master"):
+        release.draft("v0.7.3", notes)

@@ -9,12 +9,16 @@ on:
     branches: [master]
   schedule:
     # Recover waiting releases even if a CI completion event is delayed/missed.
-    - cron: '7,22,37,52 * * * *'
+    - cron: '37 */6 * * *'
   workflow_dispatch:
     inputs:
       tag:
         description: Published release tag to retry
         required: true
+        type: string
+      tested_commit:
+        description: Optional full master push SHA for an identical tree if the tag has no CI
+        required: false
         type: string
 
 permissions:
@@ -75,6 +79,8 @@ jobs:
           persist-credentials: false
       - name: Check CI and update release status
         id: gate
+        env:
+          TESTED_COMMIT: ${{ inputs.tested_commit }}
         working-directory: automation
         run: python -m scripts.release_status prepare
       - uses: actions/checkout@v4

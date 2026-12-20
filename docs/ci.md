@@ -19,7 +19,7 @@ artifacts into the privileged retry workflow. The rerun retains the original CI
 run's commit, event and permissions.
 
 A schedule checks completed CI runs created in the last 24 hours approximately
-every 15 minutes. This recovers delayed or suppressed completion events without
+every six hours. This recovers delayed or suppressed completion events without
 keeping a Linux runner occupied while macOS jobs wait. Scheduled checks do not
 retry runs whose attempt budget is exhausted. GitHub may delay scheduled runs
 during high load. Per-run concurrency and a fresh status check prevent duplicate
@@ -34,3 +34,11 @@ CI run. Enable GitHub Actions failure notifications for email/web updates.
 commit. It can show **Awaiting macOS runner**, but has no permission to request
 CI reruns. Publication status and release failure issues remain managed there.
 The workflows and helpers must be merged into `master` before they take effect.
+
+The draft helper requires HEAD to match the current remote `master` tip.
+For a published tag left on a pre-merge commit without master push CI, run
+**Publish release** on `master` with the tag and the full `tested_commit` SHA.
+The coordinator verifies identical Git trees and checks the latest master push
+CI for that SHA. It still builds the tagged commit. An existing tag CI run
+always takes precedence. If the alternate CI is pending, repeat the manual
+dispatch with both inputs once it passes.

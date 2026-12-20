@@ -73,9 +73,9 @@ def draft(previous, notes_file):
     tag = f"v{project()['version']}"
     commit = run("git", "rev-parse", "HEAD", capture=True)
     run("git", "merge-base", "--is-ancestor", previous, commit)
-    remote = run("gh", "api", f"repos/{repo}/commits/{commit}", "--jq", ".sha", capture=True)
+    remote = run("gh", "api", f"repos/{repo}/branches/master", "--jq", ".commit.sha", capture=True)
     if remote != commit:
-        raise ValueError("Push the reviewed release commit before drafting.")
+        raise ValueError("Merge the release and check out the current GitHub master commit before drafting.")
     refs = json.loads(run("gh", "api", f"repos/{repo}/git/matching-refs/tags/{tag}", capture=True))
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
         tagged = run("gh", "api", f"repos/{repo}/commits/{tag}", "--jq", ".sha", capture=True)

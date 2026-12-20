@@ -95,7 +95,15 @@ def plan(github, event, event_name, tag):
     ]
 
 
-def prepare(github, tag, workflow_url):
+def latest_push(github, sha):
+    query = urlencode({"head_sha": sha, "branch": "master", "event": "push"})
+    runs = github.pages(f"actions/workflows/test.yml/runs?{query}", "workflow_runs")
+    run = max(runs, key=lambda item: item["id"], default=None)
+    if run:
+        return github.api(f"actions/runs/{run['id']}")
+
+
+def prepare(github, tag, workflow_url, tested_commit=""):
     release = github.release(tag)
     if release["draft"]:
         raise ValueError("A draft release cannot be published.")
@@ -105,11 +113,17 @@ def prepare(github, tag, workflow_url):
         return
     sha = github.commit(tag)
     # Read the latest run now, including reruns; never trust a stale completion event.
-    query = urlencode({"head_sha": sha, "branch": "master", "event": "push"})
-    runs = list(github.pages(f"actions/workflows/test.yml/runs?{query}", "workflow_runs"))
-    run = max(runs, key=lambda item: item["id"], default=None)
-    if run:
-        run = github.api(f"actions/runs/{run['id']}")
+    run = latest_push(github, sha)
+    # Manual recovery after a squash merge. Never override an existing exact run.
+    if not run and tested_commit:
+        if not re.fullmatch(r"[0-9a-f]{40}", tested_commit):
+            raise ValueError("Supply the full master commit SHA.")
+        tree = github.api(f"git/commits/{sha}")["tree"]["sha"]
+        if tree and tree == github.api(f"git/commits/{tested_commit}")["tree"]["sha"]:
+            print(f"Tagged commit {sha} matches tree {tree} of {tested_commit}")
+            run = latest_push(github, tested_commit)
+        else:
+            print("The supplied commit has a different tree.")
     if run and run["status"] != "completed":
         # Keep the attempt notice while an automatic retry is queued/running.
         if "Awaiting macOS runner" not in status_block(release.get("body")):
@@ -174,7 +188,7 @@ def main():
         output("matrix", json.dumps({"include": [{"tag": tag} for tag in tags]}))
         output("has_releases", "true" if tags else "false")
     elif args.command == "prepare":
-        prepare(github, args.tag, url)
+        prepare(github, args.tag, url, os.environ.get("TESTED_COMMIT", ""))
     else:
         finish(github, args.tag, args.result, url)
 

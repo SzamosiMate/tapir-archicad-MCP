@@ -6,7 +6,7 @@ on:
     types: [completed]
   schedule:
     # Reconcile recent failures if an API-triggered rerun event is missed.
-    - cron: '2,17,32,47 * * * *'
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
