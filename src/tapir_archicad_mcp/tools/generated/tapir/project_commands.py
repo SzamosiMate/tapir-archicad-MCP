@@ -805,8 +805,10 @@ register_tool_for_dispatch(
 
 def get_project_notes(conn_header: ConnHeader) -> dict:
     """
-    Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address,
-    architect, draftsmen, project status, date of issue, keywords and notes.
+    Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company,
+    address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the
+    Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot
+    read.
     """
     return conn_header.core.post_tapir_command(command="GetProjectNotes", parameters={})
 
@@ -816,8 +818,10 @@ register_tool_for_dispatch(
     name="project_get_project_notes",
     title="GetProjectNotes",
     description=(
-        "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, "
-        "architect, draftsmen, project status, date of issue, keywords and notes."
+        "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, "
+        "company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes "
+        "field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the "
+        "Archicad API cannot read."
     ),
     params_model=None,
 )
@@ -1471,10 +1475,12 @@ register_tool_for_dispatch(
 
 def set_project_notes(conn_header: ConnHeader, params: SetProjectNotesParameters) -> dict:
     """
-    Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; texts
-    longer than the field Archicad stores are truncated. architect and draftsmen are full names that Archicad keeps as
-    name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not
-    given or not changed are kept.
+    Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the
+    text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write. Only the given
+    fields are changed. Archicad stores at most 1023 bytes of notes and 255 bytes of each other field, and a longer text
+    is truncated; a character outside plain ASCII can take more than one byte. architect and draftsmen are full names
+    that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the
+    parts of a name that is not given or not changed are kept.
     """
     return conn_header.core.post_tapir_command(
         command="SetProjectNotes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1486,10 +1492,12 @@ register_tool_for_dispatch(
     name="project_set_project_notes",
     title="SetProjectNotes",
     description=(
-        "Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; "
-        "texts longer than the field Archicad stores are truncated. architect and draftsmen are full names that "
-        "Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the "
-        "parts of a name that is not given or not changed are kept."
+        "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, "
+        "not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write. "
+        "Only the given fields are changed. Archicad stores at most 1023 bytes of notes and 255 bytes of each other "
+        "field, and a longer text is truncated; a character outside plain ASCII can take more than one byte. architect "
+        "and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with "
+        "the other parts cleared, and the parts of a name that is not given or not changed are kept."
     ),
     params_model=SetProjectNotesParameters,
 )
