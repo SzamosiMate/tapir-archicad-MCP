@@ -145,6 +145,31 @@ A reference can replace any value inside `params`, at any depth. The server subs
 
 To inspect a snapshot, call `result_read` with `resultHandle` and a `path`, for example `["detailsOfElements"]` for the list or `["detailsOfElements", 12]` for one item. Repeat the same path with the returned `continuation` while `truncated` is true. Each entry identifies its original path. A large object can span several entries at child paths, and a long string can span entries with character offsets.
 
-Handle summaries group errors by Archicad code. Counts distinguish failed items from failures inherited from an earlier command. If there are more groups than fit in the summary, use the omitted counts and inspect the errors through `result_read`.
+Handle summaries group errors by Archicad code. Counts distinguish failed items from failures inherited from an earlier command. If there are more groups than fit in the summary, use the omitted counts and list the errors with `result_transform`, for example ``select `elementId.guid`, error from written where error is not null``.
+
+### Transform results with SQL
+
+`result_transform` runs one read-only SQLite `select` over retained results and stores the answer as a new result handle. It does not contact Archicad. This copies the fire rating of each zone to the walls with the same apartment number:
+
+```json
+{
+  "tables": {
+    "walls": {"$handle": "result:example1", "columns": ["apartment"]},
+    "zones": {"$handle": "result:example2", "columns": ["apartment", "fire"]}
+  },
+  "sql": "select w.`elementId.guid`, '<property GUID>' as `propertyId.guid`, z.fire as `propertyValue.value` from walls w left join zones z on z.apartment = w.apartment"
+}
+```
+
+Pass the new handle to `properties_set_property_values_of_elements` with `{"$handle": "result:…", "path": ["rows"]}`.
+
+- Every item of the list is a table row. It starts with the input that was sent, followed by the fields of its result. `row` is its position and `error` says what failed.
+- Column names describe nesting: `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON. The names in the `select` build the output items the same way.
+- A property read needs `columns`, one name per property in the order they were read. Read with `useSIUnits: true`, because display values are rounded, and use `num(x)` to calculate.
+- A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
+- `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.
+- A query is stopped after 5 seconds, 200,000 rows or 10 MB in one value.
+
+Small results that were returned directly can be used too: `archicad_get_job()` lists the `resultHandle` of every completed command.
 
 Clients migrating from `page_token` and `next_page_token` can request `resultMode: "handle"` once and read the retained result through `result_read`. Both handles expire together, and retained results can be read after the original Archicad instance closes.

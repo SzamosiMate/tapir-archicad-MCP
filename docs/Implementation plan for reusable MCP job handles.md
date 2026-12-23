@@ -39,7 +39,7 @@ The following checkpoints belong to the planned implementation. Complete and ver
 
 5. Snapshot reading works while retained, even after the original instance disappears. Resolved arguments follow the destination command's usual validation. Project identity tracking, project-based binding checks, and identifier translation are outside P0.
 
-6. Include `result_transform` in P0 (Step 7). Its only addition to the command contracts is the column list of property reads.
+6. Include `result_transform` in P0 (Step 7). Its only addition to the command contracts is the name of the field that holds the values of a property read.
 
 The initial metadata pass reviews alignment, extraction, and automatic presentation together for every exposed command. Later codegen updates review only added or affected entries. P1/P2 decisions remain deferred until P0 is working.
 
@@ -79,7 +79,7 @@ Add one maintained Python mapping keyed by stable upstream source and command id
 
 A positional contract declares the controlling input list, corresponding output list, ordered one-outcome-per-submitted-item guarantee, and known error item types. Other lists are shared parameters or separate axes, not automatically zipped.
 
-A property read also declares its columns: a second input list that corresponds by index to a nested list inside each output row (see Step 7). Input order is the general rule for Tapir commands, so alignment is the default. Commands that return subsets, reorder outputs or answer several lists at once are exceptions: they have no positional projection and state the reason.
+A property read also declares `cells`, the field of each output row that lists one value per requested property (see Step 7). Input order is the general rule for Tapir commands, so alignment is the default. Commands that return subsets, reorder outputs or answer several lists at once are exceptions: they have no positional projection and state the reason.
 
 If a command returns the wrong number of results, its answer is kept with a warning and is not matched to the inputs.
 
@@ -151,7 +151,9 @@ Acceptance: literal batches; 100-success/10-error to 85-success/15-error propaga
 
 # Step 7 Add SQL queries over results
 
-Add one directly exposed tool, `result_transform`. It takes result handles as named tables and one read-only SQL query, and returns a new result handle. It never contacts Archicad. The detailed design, code, test results and open questions are in [Step 7 in detail](Step%207%20-%20querying%20results%20with%20SQL.md).
+Status: built.
+
+Add one directly exposed tool, `result_transform`. It takes result handles as named tables and one read-only SQL query, and returns a new result handle. It never contacts Archicad. The detailed design, test results and open questions are in [Step 7 in detail](Step%207%20-%20querying%20results%20with%20SQL.md).
 
 Engine. Use SQLite from Python's standard library. Each query gets its own in-memory database, locked to reading before the agent's SQL runs, with limits on time, output rows and value size. Do not add a transformation language of our own.
 
@@ -161,7 +163,7 @@ Null means no value. Failed, undefined, unavailable, never sent and unmatched va
 
 Functions. Add a small set that SQLite lacks: `num`, `median`, `stddev`, and `lower`, `upper` and `collate nocase` for accented letters. Generate their list in the tool description from the code that registers them.
 
-Response. Always return a handle, with row counts, null counts and a short preview, so totals and other small answers need no second call. Without a query, return the tables' columns and first rows.
+Response. Always return a handle, with row counts, null counts and a short preview, so totals and other small answers need no second call. Every response lists the columns of each table. A completed job in the job list shows its `resultHandle`, so an inline result can be queried too.
 
 References. Remove the inputs view from command references; inputs are table columns. A reference is only `$handle` and `path`.
 

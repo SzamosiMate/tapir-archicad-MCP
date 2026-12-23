@@ -1,6 +1,6 @@
 # Review: code and plan with `result_transform`
 
-The branch is rebased on 0.8.1 / Tapir 3.1.0. This reviews the existing code and the [plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md) now that results are transformed with SQL ([Step 7](Step%207%20-%20querying%20results%20with%20SQL.md)). Section 1 is implemented; the rest is not.
+The branch is rebased on 0.8.1 / Tapir 3.1.0. This reviews the existing code and the [plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md) now that results are transformed with SQL ([Step 7](Step%207%20-%20querying%20results%20with%20SQL.md)). Everything in sections 1 to 3 is implemented, except the safety net F1.
 
 **The idea behind most of it:** three tools with one job each.
 
@@ -77,9 +77,9 @@ If a command returns the wrong number of results, the call no longer fails. The 
 
 `SetDetailsOfElements` is a real exception, and arguably a bug in Tapir: it handles openings whose `drawIndex` needs their host moved first, and returns the results in that order. The caller cannot tell from the response.
 
-### G. Make inline results reusable (decided)
+### G. Make inline results reusable (done)
 
-A small result is returned inline without a handle, although the server keeps it. To query it, the agent has to read it again. Add `resultHandle` to completed jobs in the `archicad_get_job` list.
+A small result is returned inline without a handle, although the server keeps it. To query it, the agent has to read it again. Completed jobs in the `archicad_get_job` list now show their `resultHandle`.
 
 ### H. Calculate with SI values (decided)
 
@@ -106,6 +106,6 @@ Still needed: alignment and projection (F makes them more important), size limit
 ## 6. Suggested order
 
 1. A, B, C: simplify the existing code. **Done.**
-2. F1 and G: the safety net and the handle in the job list.
-3. Step 7 with D and E.
+2. G: the handle in the job list. **Done.** F1, the safety net, now only concerns the few exceptions, so it can wait.
+3. Step 7 with D and E. **Done.**
 4. F2: make alignment the default and look for exceptions. **Done.**

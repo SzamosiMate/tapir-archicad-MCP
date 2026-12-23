@@ -1,0 +1,378 @@
+import json
+
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+from payloads import archicad_call_tool, archicad_get_job
+
+from tapir_archicad_mcp.app import mcp
+from tapir_archicad_mcp.results import query
+from tapir_archicad_mcp.results.query import AGGREGATES, FUNCTIONS, run_query
+from tapir_archicad_mcp.results.tables import Table, flatten, item_builder
+from tapir_archicad_mcp.tools.custom import result_tools
+
+pytestmark = pytest.mark.asyncio
+
+PORT = 19723
+READ = "properties_get_property_values_of_elements"
+WRITE = "properties_set_property_values_of_elements"
+REFRESH = "elements_refresh_elements"
+
+
+def guid(n):
+    return f"00000000-0000-4000-8000-{n:012d}"
+
+
+def element(n):
+    return {"elementId": {"guid": guid(n)}}
+
+
+def prop(n):
+    return {"propertyId": {"guid": guid(900 + n)}}
+
+
+def error(message):
+    return {"error": {"code": 1, "message": message}}
+
+
+def value(text):
+    return {"propertyValue": {"value": text}}
+
+
+def table(response, *path, columns=None):
+    return {"$handle": response["resultHandle"], "path": list(path)} | ({"columns": columns} if columns else {})
+
+
+async def transform(sql, **tables):
+    models = {name: Table.model_validate(source) for name, source in tables.items()}
+    return (await result_tools.result_transform(models, sql)).structured_content
+
+
+def rows(sql, **tables):
+    return run_query(tables, sql).data["rows"]
+
+
+async def read(fake_archicad, numbers, answers, properties=2):
+    """A stored property read: a list of cells per element, or an error for the whole element."""
+    items = [answer if isinstance(answer, dict) else {"propertyValues": answer} for answer in answers]
+    fake_archicad.on_tapir_command("GetPropertyValuesOfElements", {"propertyValuesForElements": items})
+    params = {"elements": [element(n) for n in numbers], "properties": [prop(n) for n in range(properties)]}
+    return await archicad_call_tool(READ, {"port": PORT, "params": params}, "handle")
+
+
+async def write(fake_archicad, source, results):
+    fake_archicad.on_tapir_command("SetPropertyValuesOfElements", {"executionResults": results})
+    params = {"elementPropertyValues": {"$handle": source["resultHandle"], "path": ["rows"]}}
+    return await archicad_call_tool(WRITE, {"port": PORT, "params": params})
+
+
+# Tables and items
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"elementId": {"guid": "A"}, "size": {"x": 1, "y": 2.5}, "tags": ["é", {"n": 1}], "ok": True, "none": None},
+        "plain text",
+        7,
+    ],
+)
+async def test_items_survive_flattening_and_rebuilding(item):
+    record = flatten(item)
+    assert not any(isinstance(cell, (dict, list)) for cell in record.values())
+    assert item_builder(list(record))(tuple(record.values())) == item
+
+
+async def test_names_of_expressions_are_not_nested():
+    assert rows("select max(t.a), 1.5, count(*) from t", t=[{"a": 1}]) == ({"max(t.a)": 1, "1.5": 1.5, "count(*)": 1},)
+
+
+@pytest.mark.parametrize(
+    ("sql", "message"),
+    [
+        ("select a, a from t", "two columns with the same name"),
+        ("select a, a as `a.b` from t", "both as a value and as a parent"),
+        ("select a as `a[]`, a from t", "both as a value and as a parent"),
+        ("select 'x' as `a[]` from t", "must hold JSON"),
+        ("select 5 as `a[]`, x'00' as b from t", "not text, a finite number or null"),
+        ("select 9e999 as a from t", "not text, a finite number or null"),
+        ("-- nothing", "one select statement"),
+    ],
+)
+async def test_unusable_output_is_a_clear_error(sql, message):
+    with pytest.raises(ToolError, match=message):
+        rows(sql, t=[{"a": 1}])
+
+
+async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_property(fake_archicad):
+    answers = [
+        [value("60 min"), value("1.25")],
+        [value("<Undefined>"), error("Not available")],
+        error("Element not found"),
+    ]
+    source = await read(fake_archicad, [1, 2, 3], answers)
+    result = await transform("select * from walls", walls=table(source, columns=["fire", "area"]))
+    assert result["summary"]["tables"] == {
+        "walls": {"rows": 3, "columns": ["row", "elementId.guid", "fire", "area", "error"]}
+    }
+    assert result["summary"]["preview"] == [
+        {"row": 0, **element(1), "fire": "60 min", "area": "1.25", "error": None},
+        {"row": 1, **element(2), "fire": None, "area": None, "error": "fire: undefined; area: Not available"},
+        {"row": 2, **element(3), "fire": None, "area": None, "error": "Element not found"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("columns", "message"),
+    [
+        (None, "Give columns"),
+        (["fire"], "2 properties were read, but 1 columns are named"),
+        (["fire", "FIRE"], "different from each other"),
+        (["fire", "Row"], "different from each other and from 'row'"),
+        (["fire", "elementId.guid"], "already used by the input"),
+    ],
+)
+async def test_property_columns_must_match_the_read(fake_archicad, columns, message):
+    source = await read(fake_archicad, [1], [[value("a"), value("b")]])
+    with pytest.raises(ToolError, match=message):
+        await transform("select * from walls", walls=table(source, columns=columns))
+
+
+async def test_the_list_must_be_named_when_a_result_has_several(fake_archicad):
+    fake_archicad.on_tapir_command("GetAddOnVersion", {"a": [1], "b": [2]})
+    source = await archicad_call_tool("app_get_add_on_version", {"port": PORT}, "handle")
+    with pytest.raises(ToolError, match=r"several lists.*\['a', 'b'\]"):
+        await transform("select * from t", t=table(source))
+    assert (await transform("select * from t", t=table(source, "b")))["summary"]["preview"][0]["value"] == 2
+    with pytest.raises(ToolError, match="only name the properties"):
+        await transform("select * from t", t=table(source, "b", columns=["x"]))
+
+
+async def test_an_output_field_that_repeats_an_input_field_keeps_both(fake_archicad):
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True, **element(2)}]})
+    source = await archicad_call_tool(REFRESH, {"port": PORT, "params": {"elements": [element(1)]}}, "handle")
+    result = await transform("select `elementId.guid` as a, `result.elementId.guid` as b from t", t=table(source))
+    assert result["summary"]["preview"] == [{"a": guid(1), "b": guid(2)}]
+
+
+# From results to a write
+
+
+async def test_a_lookup_copy_sends_complete_rows_and_reports_the_others(fake_archicad):
+    walls = await read(fake_archicad, [1, 2, 3], [[value("A1")], [value("A9")], [value("A2")]], 1)
+    zones = await read(fake_archicad, [11, 12], [[value("A2"), value("30")], [value("A1"), value("60")]])
+    copied = await transform(
+        f"""select w.`elementId.guid`, '{guid(905)}' as `propertyId.guid`, z.fire as `propertyValue.value`
+        from walls w left join zones z on z.apartment = w.apartment order by w.row""",
+        walls=table(walls, columns=["apartment"]),
+        zones=table(zones, columns=["apartment", "fire"]),
+    )
+    assert copied["deliveryReason"] == "query"
+    assert copied["summary"]["rowsWithNull"] == 1 and copied["summary"]["nulls"] == {"propertyValue.value": 1}
+
+    written = await write(fake_archicad, copied, [{"success": True}, error("Locked")])
+    assert fake_archicad.calls[-1][1]["elementPropertyValues"] == [
+        {**element(1), **prop(5), **value("60")},
+        {**element(3), **prop(5), **value("30")},
+    ]
+    assert written["summary"]["outcomes"] == {"success": 1, "failed": 1, "upstream_failed": 1}
+    outcome = await transform("select `elementId.guid` as id, error from written", written=table(written))
+    assert outcome["summary"]["preview"] == [
+        {"id": guid(1), "error": None},
+        {"id": guid(2), "error": "not sent"},
+        {"id": guid(3), "error": "Locked"},
+    ]
+
+
+async def test_successfully_written_elements_can_be_passed_on(fake_archicad):
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}, error("Locked")]})
+    params = {"elements": [element(1), element(2)]}
+    first = await archicad_call_tool(REFRESH, {"port": PORT, "params": params}, "handle")
+    done = await transform("select `elementId.guid` from t where error is null", t=table(first))
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    reference = {"$handle": done["resultHandle"], "path": ["rows"]}
+    await archicad_call_tool(REFRESH, {"port": PORT, "params": {"elements": reference}})
+    assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": [element(1)]})
+
+
+async def test_nothing_is_sent_when_no_row_is_complete(fake_archicad):
+    source = await read(fake_archicad, [1], [[value("<Undefined>")]], 1)
+    sql = f"select `elementId.guid`, '{guid(905)}' as `propertyId.guid`, x as `propertyValue.value` from t"
+    prepared = await transform(sql, t=table(source, columns=["x"]))
+    calls = len(fake_archicad.calls)
+    written = await write(fake_archicad, prepared, [])
+    assert len(fake_archicad.calls) == calls
+    assert written["summary"]["outcomes"] == {"success": 0, "failed": 0, "upstream_failed": 1}
+
+
+async def test_a_query_result_is_a_table_for_the_next_query(fake_archicad):
+    source = await read(fake_archicad, [1, 2], [[value("b")], [value("<Undefined>")]], 1)
+    first = await transform("select row, x, error from t order by row desc", t=table(source, columns=["x"]))
+    second = await transform("select * from t", t=table(first))
+    # row is the position in this table; the earlier query's own row column is kept next to it.
+    assert second["summary"]["preview"] == [
+        {"row": 0, "result": {"row": 1}, "x": None, "error": "x: undefined"},
+        {"row": 1, "result": {"row": 0}, "x": "b", "error": None},
+    ]
+
+
+async def test_pairing_by_position_keeps_the_longer_list():
+    paired = rows("select t.id, s.x from t left join s on s.row = t.row", t=[{"id": 1}, {"id": 2}], s=[{"x": "a"}])
+    assert paired == ({"id": 1, "x": "a"}, {"id": 2, "x": None})
+
+
+async def test_lists_become_json_for_json_each():
+    records = [flatten({"id": "a", "parts": [{"n": 1}, {"n": 2}]})]
+    split = "select t.id, json_extract(p.value, '$.n') as n from t, json_each(t.`parts[]`) p"
+    assert rows(split, t=records) == ({"id": "a", "n": 1}, {"id": "a", "n": 2})
+    assert rows("select `parts[]` from t", t=records) == ({"parts": [{"n": 1}, {"n": 2}]},)
+
+
+# The engine
+
+
+async def test_extra_functions():
+    records = [{"x": x} for x in ("2.5", "1e1", "SW-1", "1_000", "", None, 4, "inf")]
+    assert [row["n"] for row in rows("select num(x) as n from t", t=records)] == [
+        2.5,
+        10,
+        None,
+        None,
+        None,
+        None,
+        4,
+        None,
+    ]
+    totals = rows(
+        "select median(x) as m, round(stddev(x), 3) as s, stddev(1) as one from t where row < 1 or row in (1, 6)",
+        t=records,
+    )
+    assert totals == ({"m": 4, "s": 3.969, "one": 0},)
+    assert rows("select median('a') as m, stddev(5) as s", t=records) == ({"m": None, "s": None},)
+    assert rows("select lower('ÉPÜLET') as l, upper('ház') as u, num(null) as n", t=[]) == (
+        {"l": "épület", "u": "HÁZ", "n": None},
+    )
+
+
+async def test_guids_match_in_either_case():
+    """Archicad's answers and the sent inputs can write the same GUID differently."""
+    low, high = "f18fa98c-bfc2-4e15-8779-3d1e77606a31", "F18FA98C-BFC2-4E15-8779-3D1E77606A31"
+    tables = {
+        "a": [{"guid": None}, flatten({"guid": high})],
+        "b": [{"guid": low, "n": 1}],
+        "c": [flatten({"items": [{"guid": low}]})],
+    }
+    assert rows("select a.guid, b.n from a join b on b.guid = a.guid", **tables) == ({"guid": high, "n": 1},)
+    for sql in (
+        f"select count(*) as value from a where guid = '{low}'",
+        "select count(*) as value from a where guid in (select guid from b)",
+        "with x as (select guid from a) select count(*) as value from b join x on x.guid = b.guid",
+        "select count(*) as value from c, json_each(c.`items[]`) i join a on json_extract(i.value, '$.guid') = a.guid",
+        "select count(*) as value from (select guid from a where guid not null union select guid from b)",
+    ):
+        assert rows(sql, **tables) == (1,), sql
+
+
+async def test_accented_letters_sort_next_to_their_base_letter():
+    names = [{"n": n} for n in ("Zóna", "épület", "Ablak", "Eresz", "Épület")]
+    ordered = rows("select n as value from t order by n collate nocase, row", t=names)
+    assert ordered == ("Ablak", "épület", "Épület", "Eresz", "Zóna")
+    assert rows("select count(*) as value from t where n = 'ÉPÜLET' collate nocase", t=names) == (2,)
+    assert rows("select count(*) as value from t where n = 'EPULET' collate nocase", t=names) == (0,)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "attach 'other.db' as other",
+        "vacuum into 'copy.db'",
+        "delete from t",
+        "update t set a = 2",
+        "insert into t values (1, 2, 3)",
+        "create table x (a)",
+        "drop table t",
+        "pragma table_info(t)",
+        "select * from pragma_database_list",
+        "select load_extension('x')",
+    ],
+)
+async def test_only_reading_is_allowed(sql, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ToolError, match="Only reading is allowed|cannot VACUUM"):
+        rows(sql, t=[{"a": 1}])
+    assert not list(tmp_path.iterdir())
+
+
+async def test_runaway_queries_are_stopped(monkeypatch):
+    monkeypatch.setattr(query, "MAX_SECONDS", 0.2)
+    monkeypatch.setattr(query, "MAX_ROWS", 50)
+    records = [{"a": "x"}] * 10
+    endless = "with recursive c(x) as (select 1 union all select x + 1 from c) select max(x) from c"
+    with pytest.raises(ToolError, match="stopped after 0.2 seconds"):
+        rows(endless, t=records)
+    with pytest.raises(ToolError, match="too much data"):
+        rows("select a.a from t a, t b", t=records)
+    with pytest.raises(ToolError, match="too big"):
+        rows("select hex(zeroblob(9000000)) as big", t=records)
+    monkeypatch.setattr(query, "MAX_TEXT_CHARS", 1000)
+    with pytest.raises(ToolError, match="too much data"):
+        rows("select printf('%.*c', 600, 'x') as big from t", t=records)
+    assert len(rows("select a from t", t=records)) == 10
+
+
+@pytest.mark.parametrize(
+    ("sql", "parts"),
+    [
+        ("select aera from t", ["no such column: aera", "t: row, area, error"]),
+        ('select "aera" from t', ["no such column", "t: row, area, error"]),
+        ("select regexp_replace(area, 'a', 'b') from t", ["no such function", "num, lower, upper, median, stddev"]),
+        ("select 1; select 2", ["one statement at a time"]),
+        ("selec 1", ["syntax error"]),
+    ],
+)
+async def test_sql_errors_say_what_is_available(sql, parts):
+    with pytest.raises(ToolError) as caught:
+        rows(sql, t=[{"area": 1}])
+    assert all(part in str(caught.value) for part in parts)
+
+
+async def test_the_preview_is_bounded_and_wide_tables_are_shortened():
+    result = run_query({"t": [{"a": "x" * 1000}] * 30}, "select a from t")
+    assert 0 < len(result.summary["preview"]) < 20 and result.summary["rowCount"] == 30
+    assert run_query({"t": [{"a": "x" * 100_000}]}, "select a from t").summary["preview"] == []
+    wide = run_query({"t": [{f"c{n}": n for n in range(150)}]}, "select c149 from t")
+    assert wide.summary["tables"]["t"]["columns"][-1] == "… 52 more"
+
+
+# The tool
+
+
+async def test_the_description_lists_every_extra_function():
+    description = {tool.name: tool for tool in mcp._tool_manager.list_tools()}["result_transform"].description
+    assert all(f"{name}(x)" in description for name in [*FUNCTIONS, *AGGREGATES])
+
+
+async def test_a_client_call_with_plain_json(fake_archicad):
+    source = await read(fake_archicad, [1], [[value("a")]], 1)
+    arguments = {"tables": {"walls": table(source, columns=["x"])}, "sql": "select x as value from walls"}
+    result = await mcp.call_tool("result_transform", arguments)
+    assert json.loads(result.content[0].text)["summary"]["preview"] == ["a"]
+    for tables in ({"bad name": table(source, columns=["x"])}, {}):
+        with pytest.raises(ToolError):
+            await mcp.call_tool("result_transform", {"tables": tables, "sql": "select 1"})
+
+
+async def test_jobs_list_the_result_handle_of_an_inline_result(fake_archicad):
+    fake_archicad.on_tapir_command("GetAddOnVersion", {"version": "3.1.0"})
+    assert await archicad_call_tool("app_get_add_on_version", {"port": PORT}) == {"version": "3.1.0"}
+    source = (await archicad_get_job())["jobs"][0]
+    result = await transform("select version as value from t", t=table(source))
+    assert result["summary"]["preview"] == ["3.1.0"]
+    newest = (await archicad_get_job())["jobs"][0]
+    assert (newest["command"], newest["port"]) == ("result_transform", None)
+    assert newest["resultHandle"] == result["resultHandle"]
+
+
+async def test_an_unknown_handle_fails_before_a_job_starts(job_store):
+    with pytest.raises(ToolError, match="Unknown or expired resultHandle"):
+        await transform("select 1", t={"$handle": "result:gone"})
+    assert not job_store.list_jobs()["jobs"]
