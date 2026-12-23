@@ -36,7 +36,7 @@ class Encoded:
 
 
 def encode(value: Any, limit: int | None = None, *, max_images: int | None = None) -> Encoded:
-    """Stop at the byte limit without materializing unbounded views or large strings."""
+    """Stop at the byte limit without materializing unbounded lists or large strings."""
     chunks: list[str] = []
     images: list[ImageContent] = []
     remaining = limit
@@ -51,7 +51,7 @@ def encode(value: Any, limit: int | None = None, *, max_images: int | None = Non
 
     def write(item: Any):
         if isinstance(item, Gap):
-            write(item.data())
+            write(item.data)
         elif isinstance(item, ImageContent):
             if max_images is not None and len(images) >= max_images:
                 raise ByteLimitExceeded

@@ -1260,7 +1260,6 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "elements",
             "detailsOfElements",
             ("ErrorItem",),
-            output_identity_fields=("elementId",),
             partial_output_types=("DetailsOfElement",),
         ),
         reason="The pinned client documents ordered errors with supplied elements; omitted elements search the project.",
@@ -2093,9 +2092,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "ModifyLayers"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "layers", "executionResults", ("FailedExecutionResult",), input_identity_fields=("attributeId",)
-        ),
+        positional=Positional("layers", "executionResults", ("FailedExecutionResult",)),
         reviewed="e0e5f777478e6c8bf0c6",
     ),
     ("tapir", "ModifyLevelDimensions"): CommandMetadata(
@@ -2113,9 +2110,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "ModifyMEPElements"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "elements", "executionResults", ("FailedExecutionResult",), input_identity_fields=("elementId",)
-        ),
+        positional=Positional("elements", "executionResults", ("FailedExecutionResult",)),
         reviewed="18d187c1b05b0815de80",
     ),
     ("tapir", "ModifyMEPPhysicalSystems"): CommandMetadata(
@@ -2631,7 +2626,6 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "elementCategoryValues",
             "executionResults",
             ("FailedExecutionResult",),
-            input_identity_fields=("elementId",),
         ),
         summary_fields=("dryRun",),
         inline_if_true="dryRun",
@@ -2653,7 +2647,6 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "elementClassifications",
             "executionResults",
             ("FailedExecutionResult",),
-            input_identity_fields=("elementId",),
         ),
         summary_fields=("dryRun",),
         inline_if_true="dryRun",
@@ -2694,18 +2687,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "SetElementFields"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "elementsWithFields", "executionResults", ("FailedExecutionResult",), input_identity_fields=("elementId",)
-        ),
+        positional=Positional("elementsWithFields", "executionResults", ("FailedExecutionResult",)),
         summary_fields=("dryRun",),
         inline_if_true="dryRun",
         reviewed="de87fbd6809d25345e89",
     ),
     ("tapir", "SetElementInfoStrings"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "elements", "executionResults", ("FailedExecutionResult",), input_identity_fields=("elementId",)
-        ),
+        positional=Positional("elements", "executionResults", ("FailedExecutionResult",)),
         reviewed="6b27436007f61c88921c",
     ),
     ("tapir", "SetElementNotificationClient"): CommandMetadata(
@@ -2713,9 +2702,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "SetElementUserData"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "elementUserData", "executionResults", ("FailedExecutionResult",), input_identity_fields=("elementId",)
-        ),
+        positional=Positional("elementUserData", "executionResults", ("FailedExecutionResult",)),
         reviewed="263e065d77dac21829e1",
     ),
     ("tapir", "SetFieldsOfElementDefaults"): CommandMetadata(
@@ -2827,9 +2814,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "SetMEPRoutingParameters"): CommandMetadata(
         HANDLE_PREFERRED,
-        positional=Positional(
-            "elements", "executionResults", ("FailedExecutionResult",), input_identity_fields=("elementId",)
-        ),
+        positional=Positional("elements", "executionResults", ("FailedExecutionResult",)),
         reviewed="f1eae4d6b9ea605439a9",
     ),
     ("tapir", "SetMarkerLibraryPartOfElements"): CommandMetadata(
@@ -2899,7 +2884,6 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "elementPropertyValues",
             "executionResults",
             ("FailedExecutionResult",),
-            input_identity_fields=("elementId",),
         ),
         summary_fields=("dryRun",),
         inline_if_true="dryRun",
@@ -2911,7 +2895,6 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "elementsWithRenovationStatus",
             "executionResults",
             ("FailedExecutionResult",),
-            input_identity_fields=("elementId",),
         ),
         summary_fields=("dryRun",),
         inline_if_true="dryRun",

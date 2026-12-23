@@ -185,7 +185,7 @@ async def test_jobs_survive_other_clients_and_reconnect_with_no_clients(worker, 
                         "result_read",
                         {
                             "resultHandle": finished["resultHandle"],
-                            "selection": {"paths": [["dispatchCount"]]},
+                            "path": ["dispatchCount"],
                         },
                     )
                 )

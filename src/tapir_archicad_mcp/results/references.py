@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 
 from tapir_archicad_mcp.jobs import JobStore
 from tapir_archicad_mcp.results.contracts import Positional
-from tapir_archicad_mcp.results.model import Axis, Batch, Gap, StoredResult, as_argument, is_sequence
+from tapir_archicad_mcp.results.model import Batch, Gap, StoredResult, as_argument, is_sequence
 from tapir_archicad_mcp.validation_errors import format_validation_error
 
 if TYPE_CHECKING:
@@ -33,20 +33,13 @@ class ResultReference(BaseModel):
 
     handle: str = Field(alias="$handle", pattern=r"^result:", max_length=100, description="A retained resultHandle.")
     path: Path = Field(default_factory=list, description="Field names and zero-based indices. Omit for the root.")
-    view: Literal["output", "inputs"] = Field(
-        "output",
-        description=(
-            "Select output values, or successful originating inputs for a positional result. "
-            "Select the positional result field to forward its successful items with their alignment."
-        ),
-    )
 
 
 def select(root: Any, path: list[str | int] | tuple) -> Any:
     current = root
     for index, part in enumerate(path):
         if isinstance(current, Gap):
-            raise ToolError(f"Position {list(path[:index])!r} was never sent to Archicad ({current.state}).")
+            raise ToolError(f"Position {list(path[:index])!r} was never sent to Archicad.")
         if (
             isinstance(part, str)
             and isinstance(current, Mapping)
@@ -64,7 +57,7 @@ def select(root: Any, path: list[str | int] | tuple) -> Any:
 @dataclass(frozen=True)
 class PreparedCall:
     arguments: BaseModel
-    axis: Axis | None = None
+    axis: Batch | None = None
     # A result built from references is always delivered by handle, so its gaps never reach the agent inline.
     referenced: bool = False
 
@@ -83,9 +76,9 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
         ref = _reference(raw, destination)
         source: StoredResult = store.get_result(ref.handle).result
         resolved.append(destination)
-        if (batch := _forwarded_batch(source, ref)) is not None:
+        if len(ref.path) == 1 and (batch := source.batches.get(ref.path[0])) is not None:
             forwarded[destination] = batch
-            return _successful_items(batch, ref.view)
+            return [as_argument(value) for value in batch.outcomes.successes]
         return as_argument(select(source.data, ref.path))
 
     concrete = dict(arguments)
@@ -112,44 +105,13 @@ def _reference(raw: dict, destination: tuple) -> ResultReference:
         raise ToolError(format_validation_error(f"result reference at {list(destination)}", exc)) from None
 
 
-def _forwarded_batch(source: StoredResult, ref: ResultReference) -> Batch | None:
-    """The batch whose successful items a reference forwards, or None for an ordinary value."""
-    if ref.view == "inputs":
-        batch = source.input_batch()
-        if batch is None:
-            raise ToolError("This result has no originating input list. Select a result field using view='output'.")
-        if ref.path not in ([], [batch.field]):
-            raise ToolError(
-                "Use view='inputs' with the positional result field or omit path for its originating inputs."
-            )
-        return batch
-    return source.batches.get(ref.path[0]) if len(ref.path) == 1 else None
-
-
-def _successful_items(batch: Batch, view: str) -> list:
-    fields = batch.input_identity_fields if view == "inputs" else batch.output_identity_fields
-    values = []
-    for index, slot in batch.outcomes.iter_slots():
-        if not slot.is_success:
-            continue
-        value = as_argument(batch.inputs[index] if view == "inputs" else slot.value)
-        if fields:
-            # Some read commands allow callers to omit identifier fields in a field selection.
-            if not isinstance(value, dict) or not all(field in value for field in fields):
-                raise ToolError(
-                    "The stored item omits its identifier. Request the identifier field or use view='inputs'."
-                )
-            value = {field: value[field] for field in fields}
-        values.append(value)
-    return values
-
-
-def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: BaseModel) -> Axis | None:
+def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: BaseModel) -> Batch | None:
     """The positions a positional call submits: a forwarded batch's slots, or one success per literal item."""
     if contract is None or not isinstance(params, dict):
         return None
+    known = None
     if (source := forwarded.get(("params", contract.input_field))) is not None:
-        outcomes = source.outcomes
+        outcomes, known = source.outcomes, source.inputs
     elif isinstance(submitted := params.get(contract.input_field), list):
         outcomes = BatchResult(tuple(BatchSlot.success(None) for _ in submitted))
     else:
@@ -157,4 +119,7 @@ def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: 
     # Keep the validated inputs, including the aliases and coercions used at dispatch.
     dumped = validated.params.model_dump(mode="json", by_alias=True, exclude_none=True)
     compact = iter(dumped[contract.input_field])
-    return Axis(outcomes, tuple(next(compact) if slot.is_success else None for slot in outcomes.slots))
+    # A position that is not sent keeps the input its source knows, so a later query can tell which item it was.
+    known = known or (None,) * len(outcomes.slots)
+    inputs = (next(compact) if slot.is_success else item for slot, item in zip(outcomes.slots, known, strict=True))
+    return Batch(outcomes, tuple(inputs))
