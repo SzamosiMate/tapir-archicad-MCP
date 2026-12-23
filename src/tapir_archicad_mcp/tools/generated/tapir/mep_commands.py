@@ -927,9 +927,9 @@ def modify_mep_preference_tables(conn_header: ConnHeader, params: ModifyMEPPrefe
     """
     Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables,
     changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties
-    rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the
-    reference set, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one
-    undoable step. Available from Archicad 28.
+    rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the
+    reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes
+    angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28.
     """
     return conn_header.core.post_tapir_command(
         command="ModifyMEPPreferenceTables", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -943,9 +943,10 @@ register_tool_for_dispatch(
     description=(
         "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds "
         "tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes "
-        "or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes "
-        "reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29). Each "
-        "table is changed in one undoable step. Available from Archicad 28."
+        "or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference "
+        "ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, "
+        "and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. "
+        "Available from Archicad 28."
     ),
     params_model=ModifyMEPPreferenceTablesParameters,
 )

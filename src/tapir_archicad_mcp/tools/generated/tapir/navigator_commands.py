@@ -27,6 +27,7 @@ from multiconn_archicad.models.tapir.commands import (
     Get3DStyleDetailsParameters,
     GetAddOnViewpointChildrenParameters,
     GetAddOnViewpointsParameters,
+    GetCamerasParameters,
     GetDatabaseIdFromNavigatorItemIdParameters,
     GetDatabasesParameters,
     GetDrawingContentBoxesParameters,
@@ -37,6 +38,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetNavigatorParentItemsParameters,
     GetSectionsAndElevationsDetailsParameters,
     GetView2DTransformationsParameters,
+    GetViewOptionsParameters,
     GetViewSettingsParameters,
     ModifyCameraSetsParameters,
     ModifyCamerasParameters,
@@ -828,19 +830,22 @@ register_tool_for_dispatch(
 )
 
 
-def get_cameras(conn_header: ConnHeader) -> dict:
+def get_cameras(conn_header: ConnHeader, params: GetCamerasParameters) -> dict:
     """
-    Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and
-    last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id,
-    whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at
-    it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective
-    and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the
-    3D window. Archicad cameras are always perspective; they have no name of their own.
+    Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their
+    name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its
+    cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the
+    animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position,
+    distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings
+    accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always
+    perspective; they have no name of their own.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
     """
-    return conn_header.core.post_tapir_command(command="GetCameras", parameters={})
+    return conn_header.core.post_tapir_command(
+        command="GetCameras", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
 
 
 register_tool_for_dispatch(
@@ -848,15 +853,15 @@ register_tool_for_dispatch(
     name="navigator_get_cameras",
     title="GetCameras",
     description=(
-        "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the "
-        "first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has "
-        "its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier "
-        "direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, "
-        "roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a "
-        "camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they "
-        "have no name of their own."
+        "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with "
+        "their name, whether the set is the active one, the first and last camera its animation shows, its current "
+        "camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its "
+        "pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: "
+        "camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the "
+        "shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D "
+        "window. Archicad cameras are always perspective; they have no name of their own."
     ),
-    params_model=None,
+    params_model=GetCamerasParameters,
     pagination_field="cameraSets",
 )
 
@@ -1221,7 +1226,8 @@ def get_sections_and_elevations_details(
     conn_header: ConnHeader, params: GetSectionsAndElevationsDetailsParameters
 ) -> dict:
     """
-    Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.
+    Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and
+    the databaseId of their viewpoint, as GetDatabases returns it.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1237,7 +1243,8 @@ register_tool_for_dispatch(
     name="navigator_get_sections_and_elevations_details",
     title="GetSectionsAndElevationsDetails",
     description=(
-        "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID."
+        "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference "
+        "ID and the databaseId of their viewpoint, as GetDatabases returns it."
     ),
     params_model=GetSectionsAndElevationsDetailsParameters,
     pagination_field="detailsOfElements",
@@ -1290,12 +1297,15 @@ register_tool_for_dispatch(
 )
 
 
-def get_view_options(conn_header: ConnHeader) -> dict:
+def get_view_options(conn_header: ConnHeader, params: GetViewOptionsParameters) -> dict:
     """
     Gets the model view options and on-screen view options of the current plan window, and the index and name of the
-    model view option combination it applies.
+    model view option combination it applies. With includeGDLOptions also the library part settings
+    (viewOptions.gdlOptions).
     """
-    return conn_header.core.post_tapir_command(command="GetViewOptions", parameters={})
+    return conn_header.core.post_tapir_command(
+        command="GetViewOptions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
 
 
 register_tool_for_dispatch(
@@ -1304,9 +1314,10 @@ register_tool_for_dispatch(
     title="GetViewOptions",
     description=(
         "Gets the model view options and on-screen view options of the current plan window, and the index and name of "
-        "the model view option combination it applies."
+        "the model view option combination it applies. With includeGDLOptions also the library part settings "
+        "(viewOptions.gdlOptions)."
     ),
-    params_model=None,
+    params_model=GetViewOptionsParameters,
 )
 
 
@@ -1885,10 +1896,10 @@ def set_sections_and_elevations_details(
 ) -> dict:
     """
     Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model
-    effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether
-    it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written
-    through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with
-    ModifySections.
+    effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an
+    unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the
+    drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the
+    reference ID are changed with ModifySections.
     """
     return conn_header.core.post_tapir_command(
         command="SetSectionsAndElevationsDetails",
@@ -1903,9 +1914,9 @@ register_tool_for_dispatch(
     description=(
         "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, "
         "model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, "
-        "and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not "
-        "keep one written through its API, and a change Archicad does not keep fails the item). The name and the "
-        "reference ID are changed with ModifySections."
+        "links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it "
+        "refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). "
+        "The name and the reference ID are changed with ModifySections."
     ),
     params_model=SetSectionsAndElevationsDetailsParameters,
 )
@@ -1938,11 +1949,14 @@ register_tool_for_dispatch(
 def set_view_options(conn_header: ConnHeader, params: SetViewOptionsParameters) -> dict:
     """
     Switches the current plan window to a model view option combination by index, and/or changes the given model view
-    options and on-screen view options. With an index, the model view options stored in the combination apply. The
-    options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails
-    the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does not keep the railing
-    components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way, so such a
-    change is reported as not kept; GetViewOptions reads them.
+    options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.
+    With an index, the model view options stored in the combination apply. The options are read back, and a given field
+    Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the
+    fields Archicad kept stay changed. A GDL option set or parameter the project does not have is reported by name the
+    same way. Archicad does not keep the railing components shown in the floor plan (modelViewOptions.railing,
+    railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such a change is reported as not kept. The
+    window only takes them from a stored combination, when it is switched to it by its index, and any change without an
+    index turns them all on again (seen in Archicad 30).
     """
     return conn_header.core.post_tapir_command(
         command="SetViewOptions", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -1955,11 +1969,14 @@ register_tool_for_dispatch(
     title="SetViewOptions",
     description=(
         "Switches the current plan window to a model view option combination by index, and/or changes the given model "
-        "view options and on-screen view options. With an index, the model view options stored in the combination "
-        "apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen "
-        "view option) fails the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does "
-        "not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) "
-        "changed this way, so such a change is reported as not kept; GetViewOptions reads them."
+        "view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen "
+        "view options. With an index, the model view options stored in the combination apply. The options are read "
+        "back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call "
+        "with the value it kept; the fields Archicad kept stay changed. A GDL option set or parameter the project does "
+        "not have is reported by name the same way. Archicad does not keep the railing components shown in the floor "
+        "plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such "
+        "a change is reported as not kept. The window only takes them from a stored combination, when it is switched "
+        "to it by its index, and any change without an index turns them all on again (seen in Archicad 30)."
     ),
     params_model=SetViewOptionsParameters,
 )

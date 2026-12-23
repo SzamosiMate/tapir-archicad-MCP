@@ -67,6 +67,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetQuantitiesOfElementsParameters,
     GetRailingSegmentPatternsParameters,
     GetRelationsOfElementsParameters,
+    GetRenovationStatusOfElementsParameters,
     GetRoofPlanesParameters,
     GetRoomImageParameters,
     GetSectionElementsParameters,
@@ -123,6 +124,7 @@ from multiconn_archicad.models.tapir.commands import (
     SetOpeningDetailsParameters,
     SetOpeningFloorPlanParametersParameters,
     SetOpeningSymbolParametersParameters,
+    SetRenovationStatusOfElementsParameters,
     SetURLReferencesOfElementsParameters,
     SetZoneLabelingSettingsParameters,
     SetZoneStampOfDefaultsParameters,
@@ -630,9 +632,10 @@ def get3_d_bounding_boxes(conn_header: ConnHeader, params: Get3DBoundingBoxesPar
     """
     Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The
     output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry
-    of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their
-    3D model, so the box of a Wall includes its connections to other walls. The current window does not need to show the
-    element: it works with a layout or a section open as well.
+    of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones, Stairs, Objects and Lamps are
+    measured on their 3D model, so the box of a Wall includes its connections to other walls and the box of an Object is
+    the body its 3D script builds. The current window does not need to show the element: it works with a layout or a
+    section open as well.
     """
     return conn_header.core.post_tapir_command(
         command="Get3DBoundingBoxes", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -646,9 +649,10 @@ register_tool_for_dispatch(
     description=(
         "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. "
         "The output is the array of the bounding boxes respective to the input array of elements. An element without "
-        "3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs "
-        "are measured on their 3D model, so the box of a Wall includes its connections to other walls. The current "
-        "window does not need to show the element: it works with a layout or a section open as well."
+        "3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones, Stairs, "
+        "Objects and Lamps are measured on their 3D model, so the box of a Wall includes its connections to other "
+        "walls and the box of an Object is the body its 3D script builds. The current window does not need to show the "
+        "element: it works with a layout or a section open as well."
     ),
     params_model=Get3DBoundingBoxesParameters,
 )
@@ -1566,7 +1570,9 @@ register_tool_for_dispatch(
 def get_grid_elements(conn_header: ConnHeader, params: GetGridElementsParameters) -> dict:
     """
     Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle,
-    size, library part and optionally GDL parameters. Needs Archicad 26 or later.
+    size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL
+    parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements
+    give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -1582,7 +1588,10 @@ register_tool_for_dispatch(
     title="GetGridElements",
     description=(
         "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, "
-        "angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later."
+        "angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and "
+        "optionally GDL parameters. A dimension attaches to a grid element like to any object: its snap points from "
+        "GetSnapPointsOfElements give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or "
+        "later."
     ),
     params_model=GetGridElementsParameters,
     pagination_field="gridElements",
@@ -2183,6 +2192,33 @@ register_tool_for_dispatch(
     ),
     params_model=GetRelationsOfElementsParameters,
     pagination_field="relations",
+)
+
+
+def get_renovation_status_of_elements(conn_header: ConnHeader, params: GetRenovationStatusOfElementsParameters) -> dict:
+    """
+    Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it
+    works for every element type, dimensions and morphs included. The status is given by its language-independent name
+    as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it.
+    An element that is not found gets an error item.
+    """
+    return conn_header.core.post_tapir_command(
+        command="GetRenovationStatusOfElements",
+        parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
+
+
+register_tool_for_dispatch(
+    get_renovation_status_of_elements,
+    name="elements_get_renovation_status_of_elements",
+    title="GetRenovationStatusOfElements",
+    description=(
+        "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, "
+        "so it works for every element type, dimensions and morphs included. The status is given by its "
+        "language-independent name as GetRenovationStatusNames lists them, not by a localized category value as "
+        "GetCategoryValuesOfElements gives it. An element that is not found gets an error item."
+    ),
+    params_model=GetRenovationStatusOfElementsParameters,
 )
 
 
@@ -3342,7 +3378,8 @@ register_tool_for_dispatch(
 def run_parameter_script_of_elements(conn_header: ConnHeader, params: RunParameterScriptOfElementsParameters) -> dict:
     """
     Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that
-    parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements.
+    parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. An element that
+    is not placed from a library part (a wall, a slab) has no parameter script and gets an error item.
     """
     return conn_header.core.post_tapir_command(
         command="RunParameterScriptOfElements",
@@ -3356,7 +3393,9 @@ register_tool_for_dispatch(
     title="RunParameterScriptOfElements",
     description=(
         "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), "
-        "so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements."
+        "so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. "
+        "An element that is not placed from a library part (a wall, a slab) has no parameter script and gets an error "
+        "item."
     ),
     params_model=RunParameterScriptOfElementsParameters,
 )
@@ -3535,11 +3574,12 @@ register_tool_for_dispatch(
 def set_element_fields(conn_header: ConnHeader, params: SetElementFieldsParameters) -> dict:
     """
     Writes fields of elements by their path in the element's struct in the Archicad API (see
-    GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable
-    command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field
-    and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic
-    story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a
-    railing component Archicad generates from its node or segment.
+    GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures,
+    which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is
+    read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad
+    kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility
+    (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing
+    component Archicad generates from its node or segment.
     """
     return conn_header.core.post_tapir_command(
         command="SetElementFields", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -3552,11 +3592,12 @@ register_tool_for_dispatch(
     title="SetElementFields",
     description=(
         "Writes fields of elements by their path in the element's struct in the Archicad API (see "
-        "GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one "
-        "undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that "
-        "names the field and the value Archicad kept. A refusal or a value not kept also names the known condition "
-        "behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does "
-        "not take, linked arrowheads, or a railing component Archicad generates from its node or segment."
+        "GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and "
+        "pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. "
+        "Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field "
+        "and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the "
+        "automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked "
+        "arrowheads, or a railing component Archicad generates from its node or segment."
     ),
     params_model=SetElementFieldsParameters,
 )
@@ -3890,6 +3931,45 @@ register_tool_for_dispatch(
 )
 
 
+def set_renovation_status_of_elements(conn_header: ConnHeader, params: SetRenovationStatusOfElementsParameters) -> dict:
+    """
+    Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing
+    the element header as the Renovation palette does. So it works for every element type, including those the built-in
+    Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the
+    status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A
+    door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its
+    wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success.
+    An element that is not found gets a failed execution result too; a status that is not one of the three is refused by
+    the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true,
+    and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a
+    real run would set (newValue).
+    """
+    return conn_header.core.post_tapir_command(
+        command="SetRenovationStatusOfElements",
+        parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
+
+
+register_tool_for_dispatch(
+    set_renovation_status_of_elements,
+    name="elements_set_renovation_status_of_elements",
+    title="SetRenovationStatusOfElements",
+    description=(
+        "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by "
+        "writing the element header as the Renovation palette does. So it works for every element type, including "
+        "those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not "
+        "supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements "
+        "needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or "
+        "Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed "
+        "execution result instead of a silent success. An element that is not found gets a failed execution result "
+        "too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and "
+        "no undo step is created: the response has dryRun set to true, and each item that passes the checks gets "
+        "wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue)."
+    ),
+    params_model=SetRenovationStatusOfElementsParameters,
+)
+
+
 def set_url_references_of_elements(conn_header: ConnHeader, params: SetURLReferencesOfElementsParameters) -> dict:
     """
     Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the
@@ -4001,13 +4081,14 @@ def split_elements(conn_header: ConnHeader, params: SplitElementsParameters) -> 
     Splits each given element along a line (the infinite line through its begin and end point, like Archicad's Split
     command). The original element keeps one part, copies of it (Drag a Copy, so they keep the layer, classifications,
     properties and every other setting) get the others; all are returned, the original first. Supports straight walls
-    without doors, windows or openings, straight unslanted single segment beams without holes or openings, and lines
-    (their arrows stay at the original ends), which are split in two, the original keeping the part from its begin
-    point; and slabs, meshes without level lines or points, fills and single contour polylines, whose polygon (holes and
-    arcs included) or points are cut along the line into one part per piece, the original keeping the largest piece (a
-    polyline: the piece with its begin point). Slab edges keep their trim and side surface, the edges along the line are
-    vertical; the corners a mesh gets on the line take their height from the edge they lie on. An element the line does
-    not cross is reported as notCut, an unsupported one as an error naming its type. One undo step.
+    (without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an
+    error naming it), straight unslanted single segment beams without holes or openings, and lines (their arrows stay at
+    the original ends), which are split in two, the original keeping the part from its begin point; and slabs, meshes
+    without level lines or points, fills and single contour polylines, whose polygon (holes and arcs included) or points
+    are cut along the line into one part per piece, the original keeping the largest piece (a polyline: the piece with
+    its begin point). Slab edges keep their trim and side surface, the edges along the line are vertical; the corners a
+    mesh gets on the line take their height from the edge they lie on. An element the line does not cross is reported as
+    notCut, an unsupported one as an error naming its type. One undo step.
     """
     return conn_header.core.post_tapir_command(
         command="SplitElements", parameters=params.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -4022,14 +4103,15 @@ register_tool_for_dispatch(
         "Splits each given element along a line (the infinite line through its begin and end point, like Archicad's "
         "Split command). The original element keeps one part, copies of it (Drag a Copy, so they keep the layer, "
         "classifications, properties and every other setting) get the others; all are returned, the original first. "
-        "Supports straight walls without doors, windows or openings, straight unslanted single segment beams without "
-        "holes or openings, and lines (their arrows stay at the original ends), which are split in two, the original "
-        "keeping the part from its begin point; and slabs, meshes without level lines or points, fills and single "
-        "contour polylines, whose polygon (holes and arcs included) or points are cut along the line into one part per "
-        "piece, the original keeping the largest piece (a polyline: the piece with its begin point). Slab edges keep "
-        "their trim and side surface, the edges along the line are vertical; the corners a mesh gets on the line take "
-        "their height from the edge they lie on. An element the line does not cross is reported as notCut, an "
-        "unsupported one as an error naming its type. One undo step."
+        "Supports straight walls (without Opening tool elements; each door and window stays on the part it lies in, "
+        "and a line that crosses one is an error naming it), straight unslanted single segment beams without holes or "
+        "openings, and lines (their arrows stay at the original ends), which are split in two, the original keeping "
+        "the part from its begin point; and slabs, meshes without level lines or points, fills and single contour "
+        "polylines, whose polygon (holes and arcs included) or points are cut along the line into one part per piece, "
+        "the original keeping the largest piece (a polyline: the piece with its begin point). Slab edges keep their "
+        "trim and side surface, the edges along the line are vertical; the corners a mesh gets on the line take their "
+        "height from the edge they lie on. An element the line does not cross is reported as notCut, an unsupported "
+        "one as an error naming its type. One undo step."
     ),
     params_model=SplitElementsParameters,
 )
@@ -4040,8 +4122,9 @@ def triangulate_polygons_of_elements(conn_header: ConnHeader, params: Triangulat
     Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab,
     Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices.
     With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons
-    instead, given by the 3D coordinates of their vertices. The output is aligned with the input array of elements; an
-    element of another type gets an error item.
+    instead, given by the 3D coordinates of their vertices, curved faces included; a face that cannot be decomposed is
+    listed in leftOutFaces with the reason. The output is aligned with the input array of elements; an element of
+    another type gets an error item.
 
     This response is paginated. If 'next_page_token' is returned, call archicad_call_tool again with the same arguments
     and page_token set to that token to get the next page of results.
@@ -4060,8 +4143,9 @@ register_tool_for_dispatch(
         "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a "
         "Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its "
         "three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed "
-        "into convex polygons instead, given by the 3D coordinates of their vertices. The output is aligned with the "
-        "input array of elements; an element of another type gets an error item."
+        "into convex polygons instead, given by the 3D coordinates of their vertices, curved faces included; a face "
+        "that cannot be decomposed is listed in leftOutFaces with the reason. The output is aligned with the input "
+        "array of elements; an element of another type gets an error item."
     ),
     params_model=TriangulatePolygonsOfElementsParameters,
     pagination_field="triangulations",
