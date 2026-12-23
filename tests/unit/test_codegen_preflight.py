@@ -77,6 +77,11 @@ def test_metadata_review_detects_added_removed_changed_and_stale_paths():
     stale = replace(contract, positional=replace(contract.positional, input_field="missing"))
     with pytest.raises(ValueError, match="list at 'missing'"):
         validate_source("tapir", commands, document, {("tapir", "Example"): stale})
+    exception = replace(contract, positional=None)
+    with pytest.raises(ValueError, match="Declare it as positional, or give the reason"):
+        validate_source("tapir", commands, document, {("tapir", "Example"): exception})
+    explained = replace(exception, reason="Returns a matching subset.")
+    validate_source("tapir", commands, document, {("tapir", "Example"): explained})
 
 
 def test_generated_wrapper_registers_result_model_and_shared_reviewed_metadata():

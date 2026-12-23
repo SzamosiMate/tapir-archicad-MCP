@@ -79,7 +79,9 @@ Add one maintained Python mapping keyed by stable upstream source and command id
 
 A positional contract declares the controlling input list, corresponding output list, ordered one-outcome-per-submitted-item guarantee, and known error item types. Other lists are shared parameters or separate axes, not automatically zipped.
 
-A property read also declares its columns: a second input list that corresponds by index to a nested list inside each output row (see Step 7). Commands that return subsets, reorder outputs, create unrelated objects, or have unestablished correspondence are marked as having no automatic positional projection unless a supported explicit mapping exists.
+A property read also declares its columns: a second input list that corresponds by index to a nested list inside each output row (see Step 7). Input order is the general rule for Tapir commands, so alignment is the default. Commands that return subsets, reorder outputs or answer several lists at once are exceptions: they have no positional projection and state the reason.
+
+If a command returns the wrong number of results, its answer is kept with a warning and is not matched to the inputs.
 
 Schema shapes help identify candidate mappings and presentation preferences but do not prove them. In one review of the input/output models, use exact-release descriptions and narrowly scoped implementation evidence to decide extraction paths, alignment guarantees, and informational value. Record concise reasons for non-obvious decisions. This is development-time LLM/human review, never runtime semantic inference.
 

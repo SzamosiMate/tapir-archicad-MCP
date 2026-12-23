@@ -271,8 +271,8 @@ def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCa
     arguments = prepared.arguments
     port = arguments.port
     axis = prepared.axis
-    if axis is not None and not any(slot.is_success for slot in axis.outcomes.slots):
-        # Nothing is eligible; never turn an empty list into an omitted argument.
+    if axis is not None and axis.outcomes.slots and not any(slot.is_success for slot in axis.outcomes.slots):
+        # Items were given, but none can be sent. A list that was empty from the start is for Tapir to answer.
         return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis)
 
     call_args: dict[str, Any] = {"conn_header": get_header(port)}

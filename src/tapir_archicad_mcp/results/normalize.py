@@ -6,7 +6,7 @@ import typing
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-from multiconn_archicad.utilities.results.batch_results import BatchResult, normalize_error
+from multiconn_archicad.utilities.results.batch_results import BatchResult, SlotState, normalize_error
 from pydantic import BaseModel, ValidationError
 
 from tapir_archicad_mcp.results.contracts import CommandMetadata
@@ -40,9 +40,15 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
             for slot in batch.outcomes.slots:
                 summary.add(slot, declaration.unit)
 
-    if contract := entry.metadata.positional:
-        raw = data[contract.output_field]
+    contract = entry.metadata.positional
+    # The list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
+    if contract and (raw := data.get(contract.output_field)) is not None:
         values = _outcomes(entry, contract.output_field, raw)
+        notice = {}
+        if axis is not None and len(values) != (sent := axis.outcomes.count(SlotState.SUCCESS)):
+            # The command has already run, so its answer is kept without matching it to the inputs.
+            notice["warning"] = f"Archicad returned {len(values)} results for {sent} items; they may not line up."
+            axis = None
         if axis is None:
             outcomes, items = BatchResult.from_items(values), raw
         else:
@@ -57,7 +63,7 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
             summary.add(slot, "item")
         return StoredResult(
             {**data, contract.output_field: items},
-            {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data()},
+            {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data(), **notice},
             batches,
         )
 

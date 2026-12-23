@@ -11,7 +11,7 @@ class Presentation(StrEnum):
 
 @dataclass(frozen=True)
 class Positional:
-    """One ordered API outcome per submitted item on the controlling axis."""
+    """One result per item of the input list, in input order. This is the general rule for Tapir commands."""
 
     input_field: str
     output_field: str
@@ -22,7 +22,7 @@ class Positional:
 
 @dataclass(frozen=True)
 class OutcomeList:
-    """A returned list of outcomes with no established input correspondence."""
+    """A returned list of outcomes that does not follow an input list. The entry's reason says why."""
 
     field: str
     error_types: tuple[str, ...]
