@@ -17,7 +17,7 @@ from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import get_header, job_store_instance, multi_conn_instance
-from tapir_archicad_mcp.jobs import JobStatus
+from tapir_archicad_mcp.jobs import Job, JobStatus, JobStore
 from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle
 from tapir_archicad_mcp.results.delivery import ResultMode, complete, deliver
 from tapir_archicad_mcp.results.normalize import normalize, skipped_response
@@ -218,6 +218,7 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
         'Any value inside params can be replaced by a result reference {"$handle":"result:…","path":[...]}. '
         "The server substitutes the stored data at that path, so it must have the shape the command expects at "
         "that spot. Referencing a batch field forwards only its successful items. "
+        "Use result_transform to filter, join or reshape results first. "
         "A call that uses a reference always returns a resultHandle, "
         'whose summary counts the outcomes; positions that were not sent read as {"skipped": ...}. '
         "Long executions return status='running' and a jobHandle; retrieve them with archicad_get_job. "
@@ -252,13 +253,18 @@ async def archicad_call_tool(
             referenced=prepared.referenced,
         ),
     )
+    return await deliver_job(store, job)
+
+
+async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
+    """Wait for a new job up to the threshold, and deliver its result or its handle."""
     await store.wait(job)
     if job.status is JobStatus.RUNNING:
         return build_result(
             {
                 "status": job.status.value,
                 "jobHandle": job.handle,
-                "command": name,
+                "command": job.command,
                 "next": "Poll with archicad_get_job using this jobHandle.",
             }
         )
@@ -306,6 +312,7 @@ def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict,
     description=(
         "With no job_handle, immediately lists all retained executions newest first, including fast, completed, "
         "and failed jobs, with command, port, timestamps, and a short argumentsPreview. "
+        "A completed job also lists its resultHandle, even if its result was returned directly. "
         "Use this to recover after a lost response before retrying a write; similar calls may be ambiguous. "
         "With a job_handle, waits up to the configured threshold and returns running, completed with result, "
         "or failed with error. Polling never redispatches commands."

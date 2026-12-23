@@ -59,12 +59,13 @@ class Batch:
     """The internal slots of an outcome list. The stored data keeps Tapir's own items at the same positions.
 
     Positional batches also keep the input at each position. One that was never sent keeps its source's input, or None
-    when the source has none. While a call is prepared, `outcomes` are the
-    source's slots and tell which positions are sent.
+    when the source has none. While a call is prepared, `outcomes` are the source's slots and tell which are sent.
     """
 
     outcomes: BatchResult
     inputs: tuple | None = None
+    # The contract's cells field, for a property read.
+    cells: str | None = None
 
 
 @dataclass(frozen=True)

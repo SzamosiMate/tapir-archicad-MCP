@@ -190,6 +190,18 @@ async def test_jobs_survive_other_clients_and_reconnect_with_no_clients(worker, 
                     )
                 )
                 assert retained["entries"] == [{"path": ["dispatchCount"], "value": 1}]
+                transformed = payload(
+                    await reconnected.call_tool(
+                        "result_transform",
+                        {
+                            "tables": {"job": {"$handle": finished["resultHandle"]}},
+                            "sql": "select dispatchCount + 1 as next from job",
+                        },
+                    )
+                )
+                while transformed["status"] == "running":
+                    transformed = await completed_response(reconnected, transformed["jobHandle"])
+                assert transformed["summary"]["preview"] == [{"next": 2}]
         finally:
             release.set()
     assert len(calls) == 1
@@ -229,6 +241,11 @@ async def test_expected_job_errors_reach_http_clients(worker, monkeypatch, trans
                     "Invalid arguments",
                 ),
                 ("result_read", {"resultHandle": "result:forged"}, "Unknown or expired resultHandle"),
+                (
+                    "result_transform",
+                    {"tables": {"t": {"$handle": "result:forged"}}, "sql": "select 1"},
+                    "Unknown or expired resultHandle",
+                ),
             ]:
                 error = await session.call_tool(name, arguments)
                 assert error.is_error and expected in error.content[0].text

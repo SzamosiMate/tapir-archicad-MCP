@@ -1973,12 +1973,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "GetPropertyValuesOfAttributes"): CommandMetadata(
         SIZE_BASED,
-        positional=Positional("attributeIds", "propertyValuesForAttributes", ("ErrorItem",)),
+        positional=Positional("attributeIds", "propertyValuesForAttributes", ("ErrorItem",), cells="propertyValues"),
         reviewed="64f1bec278b6d519a772",
     ),
     ("tapir", "GetPropertyValuesOfElementComponents"): CommandMetadata(
         SIZE_BASED,
-        positional=Positional("elementComponents", "propertyValuesForElementComponents", ("ErrorItem",)),
+        positional=Positional(
+            "elementComponents", "propertyValuesForElementComponents", ("ErrorItem",), cells="propertyValues"
+        ),
         reason="Components form the returned row axis. Properties form an independent column axis.",
         reviewed="b9fb642d246e3cbe48ad",
     ),
@@ -1989,7 +1991,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "GetPropertyValuesOfElements"): CommandMetadata(
         SIZE_BASED,
-        positional=Positional("elements", "propertyValuesForElements", ("ErrorItem",)),
+        positional=Positional("elements", "propertyValuesForElements", ("ErrorItem",), cells="propertyValues"),
         reason="Only the element rows align. Properties form an independent column axis.",
         reviewed="c23a2305a0ce7739a7fb",
     ),

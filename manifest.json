@@ -66,6 +66,10 @@
     {
       "name": "result_read",
       "description": "Reads stored data from retained Archicad results using a result handle."
+    },
+    {
+      "name": "result_transform",
+      "description": "Filters, joins, reshapes and totals retained Archicad results with a read-only SQL query."
     }
   ],
   "compatibility": {

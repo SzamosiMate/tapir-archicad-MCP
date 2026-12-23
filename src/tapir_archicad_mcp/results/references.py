@@ -89,7 +89,10 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
     except ValidationError as exc:
         detail = format_validation_error(name, exc)
         if resolved:
-            detail = f"Resolved result references at {', '.join(repr(list(path)) for path in resolved)}. {detail}"
+            detail = (
+                f"Resolved result references at {', '.join(repr(list(path)) for path in resolved)}. {detail} "
+                "A reference inserts stored data unchanged; use result_transform to build items of the expected shape."
+            )
         raise ToolError(detail) from None
     axis = _axis(entry.metadata.positional, concrete.get("params"), forwarded, validated)
     return PreparedCall(validated, axis, bool(resolved))

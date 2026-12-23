@@ -10,6 +10,7 @@ READ_ONLY_TOOLS = {
     "archicad_get_command_schema": False,
     "archicad_get_job": False,
     "result_read": False,
+    "result_transform": False,
 }
 
 

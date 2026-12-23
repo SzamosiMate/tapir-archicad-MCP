@@ -56,7 +56,7 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
             outcomes = axis.outcomes.project_successes(values)
             answers = iter(raw)
             items = [next(answers) if sent.is_success else GAP for sent in axis.outcomes.slots]
-        batches[contract.output_field] = Batch(outcomes, axis.inputs if axis is not None else None)
+        batches[contract.output_field] = Batch(outcomes, axis.inputs if axis is not None else None, contract.cells)
         # The positional summary covers its aligned list only.
         summary = OutcomeSummary()
         for slot in outcomes.slots:

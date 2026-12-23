@@ -18,6 +18,8 @@ class Positional:
     error_types: tuple[str, ...]
     # Result models whose fields a caller can deselect; their schema drops "required".
     partial_output_types: tuple[str, ...] = ()
+    # Property reads: the field of each result that lists one property value per requested property.
+    cells: str | None = None
 
 
 @dataclass(frozen=True)

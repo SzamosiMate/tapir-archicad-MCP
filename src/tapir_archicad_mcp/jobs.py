@@ -86,7 +86,8 @@ class JobStatus(StrEnum):
 class Job:
     handle: JobHandle
     command: str
-    port: int
+    # None for a query, which does not contact Archicad.
+    port: int | None
     arguments_preview: str
     submitted_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     status: JobStatus = JobStatus.RUNNING
@@ -100,6 +101,8 @@ class Job:
     def summary(self) -> dict:
         return {
             "jobHandle": self.handle,
+            # Also for a result that was returned inline, so it can be reused.
+            **({"resultHandle": self.result_handle} if self.status is JobStatus.COMPLETED else {}),
             "command": self.command,
             "port": self.port,
             "status": self.status.value,
@@ -130,7 +133,7 @@ class JobStore:
         self._max_workers = max_workers
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="TapirJob")
 
-    def submit(self, command: str, port: int, arguments: dict, execute: Callable[[str], Any]) -> Job:
+    def submit(self, command: str, port: int | None, arguments: dict, execute: Callable[[str], Any]) -> Job:
         """Run execute(job_handle) on a worker; its return value becomes the job's result."""
         job = Job(JobHandle("job:" + uuid.uuid4().hex), command, port, arguments_preview(arguments))
         with self._lock:

@@ -141,6 +141,17 @@ def delivery_reason(root: Mapping, metadata: CommandMetadata, mode: ResultMode, 
     return None
 
 
+_NEXT_COMMAND = (
+    'Pass {"$handle": resultHandle, "path": [...]} in place of any params value that should have the shape of the '
+    "selected data, reshape it with result_transform, or inspect it with result_read. archicad_get_command_schema "
+    "with include_output shows this result's shape."
+)
+_NEXT_QUERY = (
+    'Pass {"$handle": resultHandle, "path": ["rows"]} in place of a list in params; rows with a null are skipped and '
+    'reported. Read more rows with result_read and the path ["rows"].'
+)
+
+
 def deliver(completion: Completion, result_handle: str, *, job_handle: str | None = None) -> CallToolResult:
     envelope = {"status": "completed"}
     if job_handle is not None:
@@ -155,10 +166,6 @@ def deliver(completion: Completion, result_handle: str, *, job_handle: str | Non
             "summary": completion.result.summary,
             "deliveryReason": completion.handle_reason,
             **({"notices": completion.notices} if completion.notices else {}),
-            "next": (
-                'Pass {"$handle": resultHandle, "path": [...]} in place of any params value that should have the '
-                "shape of the selected data, or inspect it with result_read. archicad_get_command_schema with "
-                "include_output shows this result's shape."
-            ),
+            "next": _NEXT_QUERY if completion.result.summary["kind"] == "query" else _NEXT_COMMAND,
         },
     ).mcp()
