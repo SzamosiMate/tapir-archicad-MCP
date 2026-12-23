@@ -74,6 +74,15 @@ def _fields(model: dict, field: str, document: dict) -> list[dict]:
     ]
 
 
+def _list_fields(model: dict, document: dict) -> set[str]:
+    return {
+        field
+        for variant in _variants(model, document)
+        for field, schema in variant.get("properties", {}).items()
+        if any(option.get("type") == "array" for option in _variants(schema, document))
+    }
+
+
 def _array_items(model: dict, field: str, document: dict) -> list[dict]:
     fields = _fields(model, field, document)
     variants = [variant for field_schema in fields for variant in _variants(field_schema, document)]
@@ -117,6 +126,8 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
         for model in contract.partial_output_types:
             if model not in {_name(branch) for item in output_items for branch in _items(item, document)}:
                 raise ValueError(f"Stale partial result model {model!r}.")
+    elif not metadata.reason and _list_fields(parameters, document) and _list_fields(output, document):
+        raise ValueError("Results follow the input list by default. Declare it as positional, or give the reason.")
     for outcome in metadata.outcome_lists:
         _validate_errors(_array_items(output, outcome.field, document), outcome.error_types, document)
     if metadata.count_field:

@@ -16,7 +16,7 @@ from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery
 from tapir_archicad_mcp.results.model import Batch, StoredResult
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
-from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
+from tapir_archicad_mcp.tools.tool_registry import TOOL_CALLABLE_REGISTRY, register_tool_for_dispatch
 
 pytestmark = pytest.mark.asyncio
 
@@ -26,6 +26,11 @@ REFRESH = "elements_refresh_elements"
 
 def item(n, kind="element"):
     return {kind + "Id": {"guid": str(UUID(int=n))}}
+
+
+def slabs(count):
+    corners = [{"x": 0, "y": 0}, {"x": 1, "y": 0}, {"x": 1, "y": 1}]
+    return [{"level": float(n), "polygonCoordinates": corners} for n in range(count)]
 
 
 def failure(n=1):
@@ -49,7 +54,7 @@ def reference(response, *path):
 async def test_chained_batches_forward_successes_and_keep_positions(fake_archicad):
     elements = [item(i) for i in range(1, 110)] + [item(1)]
     fake_archicad.on_tapir_command("CreateSlabs", {"elements": elements[:100] + [failure()] * 10})
-    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=[]))
+    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=slabs(110)))
     fake_archicad.on_tapir_command(
         "RefreshElements",
         {"executionResults": [{"success": True}] * 85 + [failure(7)] * 15},
@@ -158,17 +163,36 @@ async def test_forwarded_batch_keeps_positions_and_never_dispatches_all_skipped(
     with pytest.raises(ToolError, match="never sent"):
         await archicad_call_tool(command, parameters(elements=[reference(output, "outcomes", 0)]))
     assert len(observed) == 1
-    assert await archicad_call_tool(DETAILS, parameters(elements=[])) == {"detailsOfElements": []}
     assert not fake_archicad.calls
 
 
-async def test_projection_cardinality_is_a_failed_job(fake_archicad):
+async def test_an_empty_input_list_is_answered_by_tapir(fake_archicad):
+    """Some commands return more than their list, so an empty one is not answered here."""
     fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": []})
-    with pytest.raises(ToolError, match="Unexpected execution error"):
-        await archicad_call_tool(DETAILS, parameters(elements=[item(1)]))
-    handle = (await archicad_get_job())["jobs"][0]["jobHandle"]
-    assert (await archicad_get_job(handle))["status"] == "failed"
-    assert len(fake_archicad.calls) == 1
+    assert await archicad_call_tool(DETAILS, parameters(elements=[])) == {"detailsOfElements": []}
+    assert fake_archicad.calls == [("GetDetailsOfElements", {"elements": []})]
+
+
+async def test_a_wrong_number_of_results_keeps_the_answer_but_not_the_inputs(job_store, fake_archicad):
+    """The command has already run by then, so its answer must not be lost."""
+    origin = _store_slots(
+        job_store, [BatchSlot.success(item(1)), BatchSlot.failure("lost"), BatchSlot.success(item(2))]
+    )
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    result = await archicad_call_tool(REFRESH, parameters(elements=reference(origin, "elements")))
+    assert result["summary"]["warning"] == "Archicad returned 1 results for 2 items; they may not line up."
+    assert result["summary"]["outcomes"] == {"success": 1, "failed": 0, "upstream_failed": 0}
+    assert await values(result, "executionResults") == [{"success": True}]
+    assert job_store.get_result(result["resultHandle"]).result.batches["executionResults"].inputs is None
+
+
+async def test_a_whole_error_can_stand_in_for_the_result_list(fake_archicad):
+    fake_archicad.on_tapir_command("ImportAttributesFromProject", failure())
+    name = next(
+        name for name, e in TOOL_CALLABLE_REGISTRY.items() if e.identity == ("tapir", "ImportAttributesFromProject")
+    )
+    arguments = parameters(projectFilePath="missing.pln", attributeTypes=["Layer"])
+    assert await archicad_call_tool(name, arguments) == failure()
 
 
 async def test_concurrent_calls_keep_source_positions_and_payloads_isolated(job_store, fake_archicad):
@@ -202,10 +226,11 @@ async def test_concurrent_calls_keep_source_positions_and_payloads_isolated(job_
     assert all(set(args) == {"elements"} for _, args in observed)
 
 
-async def test_unaligned_creation_exposes_output_errors_and_forwards_only_returned_ids(fake_archicad):
+async def test_creation_keeps_its_inputs_and_forwards_only_created_ids(job_store, fake_archicad):
     fake_archicad.on_tapir_command("CreateSlabs", {"elements": [item(1), failure(9), item(2)]})
-    # The contract deliberately makes no claim about the origins of those IDs.
-    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=[]))
+    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=slabs(3)))
+    batch = job_store.get_result(source["resultHandle"]).result.batches["elements"]
+    assert [slab["level"] for slab in batch.inputs] == [0, 1, 2]
     assert source["summary"]["errorGroups"][0]["code"] == 9
     assert source["summary"]["outcomes"]["failed"] == 1
     data = (await result_read(source["resultHandle"], ["elements", 1])).structured_content

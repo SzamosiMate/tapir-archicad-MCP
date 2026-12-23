@@ -71,7 +71,11 @@ Step 7 promises that a row with a null is skipped and reported at its position. 
 Results of such a command also have no input columns, so a failed row cannot say which element it was.
 
 1. **Safety net:** when an unaligned command receives a list with skipped rows, its summary says how many were not sent. This is a few lines.
-2. **Alignment is the default (decided).** Tapir's repo rule is that a command answers every input item in order, with an error for a failed one. The metadata should follow that rule instead of asking for proof per command. The 389 unaligned Tapir commands that take one list and return one list become aligned, and the review only looks for exceptions, such as GetCollisions. About 220 already look ordered in a scripted check of the Tapir 3.1.0 source. Start with the 13 where the script found an item that may be skipped without an answer. An exception keeps its outcome list and gets a short reason. Update the command metadata skill to the same rule.
+2. **Alignment is the default. Done.** 530 commands now declare it, up from 76. The ones that take and return lists without following the input order each give the reason. The Tapir commands were checked against the 3.1.0 source. The `official` ones were tested with an invalid item in the middle, or accepted by documentation or as part of a tested family. The preflight refuses an exception without a reason.
+
+If a command returns the wrong number of results, the call no longer fails. The answer is kept with a warning, without matching it to the inputs.
+
+`SetDetailsOfElements` is a real exception, and arguably a bug in Tapir: it handles openings whose `drawIndex` needs their host moved first, and returns the results in that order. The caller cannot tell from the response.
 
 ### G. Make inline results reusable (decided)
 
@@ -104,4 +108,4 @@ Still needed: alignment and projection (F makes them more important), size limit
 1. A, B, C: simplify the existing code. **Done.**
 2. F1 and G: the safety net and the handle in the job list.
 3. Step 7 with D and E.
-4. F2: make alignment the default and look for exceptions. It can also come before step 3, since the two do not depend on each other.
+4. F2: make alignment the default and look for exceptions. **Done.**
