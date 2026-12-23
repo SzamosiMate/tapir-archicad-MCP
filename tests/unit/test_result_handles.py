@@ -14,7 +14,6 @@ from tapir_archicad_mcp.results.budget import ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
 from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery_reason
 from tapir_archicad_mcp.results.model import Batch, StoredResult
-from tapir_archicad_mcp.results.reading import ReadSelection
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
 from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
@@ -39,73 +38,58 @@ def parameters(**kwargs):
 
 async def values(response, *path):
     """Tapir's own items at a stored path, with gaps where a position was never sent."""
-    read = await result_read(response["resultHandle"], ReadSelection(paths=[list(path)]), maxEntries=100)
+    read = await result_read(response["resultHandle"], list(path), maxEntries=100)
     return [entry["value"] for entry in read.structured_content["entries"]]
 
 
-def reference(response, *path, view=None):
-    ref = {"$handle": response["resultHandle"]}
-    if path:
-        ref["path"] = list(path)
-    if view:
-        ref["view"] = view
-    return ref
+def reference(response, *path):
+    return {"$handle": response["resultHandle"], "path": list(path)}
 
 
-async def test_batch_chain_projects_failures_and_reuses_successful_inputs(fake_archicad):
+async def test_chained_batches_forward_successes_and_keep_positions(fake_archicad):
     elements = [item(i) for i in range(1, 110)] + [item(1)]
-    fake_archicad.on_tapir_command(
-        "GetDetailsOfElements",
-        {"detailsOfElements": [{**entry, "id": "Walls"} for entry in elements[:100]] + [failure()] * 10},
-    )
-    source = await archicad_call_tool(DETAILS, parameters(elements=elements), "handle")
+    fake_archicad.on_tapir_command("CreateSlabs", {"elements": elements[:100] + [failure()] * 10})
+    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=[]))
     fake_archicad.on_tapir_command(
         "RefreshElements",
         {"executionResults": [{"success": True}] * 85 + [failure(7)] * 15},
     )
-    result = await archicad_call_tool(REFRESH, parameters(elements=reference(source, "detailsOfElements")))
-    assert result["summary"]["outcomes"] == {"success": 85, "failed": 15, "upstream_failed": 10, "filtered": 0}
+    result = await archicad_call_tool(REFRESH, parameters(elements=reference(source, "elements")))
+    assert result["deliveryReason"] == "references"
+    assert result["summary"]["outcomes"] == {"success": 85, "failed": 15, "upstream_failed": 10}
     assert result["summary"]["errorGroups"][0]["count"] == 15
     assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": elements[:100]})
-
-    errors = (
-        await result_read(result["resultHandle"], ReadSelection(view="errors"), maxEntries=100)
-    ).structured_content
-    assert [entry["path"] for entry in errors["entries"]] == [["executionResults", i] for i in range(85, 110)]
-    assert errors["entries"][-1]["value"] == {"skipped": "upstream_failed"}
-    assert errors["entries"][0]["value"] == failure(7)
-
-    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": elements[:85]})
-    chained = await archicad_call_tool(
-        DETAILS,
-        parameters(elements=reference(result, "executionResults", view="inputs")),
-        "handle",
-    )
-    assert fake_archicad.calls[-1] == ("GetDetailsOfElements", {"elements": elements[:85]})
-    assert chained["summary"]["outcomes"] == {"success": 85, "failed": 0, "upstream_failed": 25, "filtered": 0}
-    assert len(fake_archicad.calls) == 3
+    outcomes = await values(result, "executionResults")
+    assert outcomes[84:86] == [{"success": True}, failure(7)]
+    assert await values(result, "executionResults", 109) == [{"skipped": "upstream_failed"}]
+    assert len(fake_archicad.calls) == 2
 
 
-async def test_write_input_view_extracts_identifiers_instead_of_acknowledgements(fake_archicad):
-    inputs = [
-        {**item(1), "infoString": "Keep"},
-        {**item(2), "infoString": "Reject"},
-        {**item(1), "infoString": "Duplicate"},
-    ]
-    fake_archicad.on_tapir_command(
-        "SetElementInfoStrings", {"executionResults": [{"success": True}, failure(), {"success": True}]}
-    )
-    written = await archicad_call_tool("elements_set_element_info_strings", parameters(elements=inputs))
-    with pytest.raises(ToolError, match="Resolved result references"):
-        await archicad_call_tool(DETAILS, parameters(elements=reference(written, "executionResults")))
-    assert len(fake_archicad.calls) == 1
-    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [item(1), item(1)]})
-    read = await archicad_call_tool(DETAILS, parameters(elements=reference(written, view="inputs")))
-    assert read["deliveryReason"] == "references"
-    assert await values(read, "detailsOfElements") == [item(1), {"skipped": "upstream_failed"}, item(1)]
-    assert fake_archicad.calls[-1][1]["elements"] == [item(1), item(1)]
-    inspection = (await result_read(written["resultHandle"], ReadSelection(view="inputs"))).structured_content
-    assert [entry["value"] for entry in inspection["entries"]] == inputs
+async def test_unsent_positions_keep_the_input_their_source_knows(job_store, fake_archicad):
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    rows = [item(1), item(2)]
+    slots = BatchResult((BatchSlot.success(rows[0]), BatchSlot.upstream_failed()))
+    for inputs, expected in ((tuple(rows), rows), (None, [item(1), None])):
+        completion = Completion(StoredResult({"rows": rows}, {}, {"rows": Batch(slots, inputs)}), "requested", {})
+        job = job_store.submit("fixture_source", 19723, {}, lambda _, completion=completion: completion)
+        job.future.result(timeout=2)
+        source = {"resultHandle": job.result_handle}
+        written = await archicad_call_tool(REFRESH, parameters(elements=reference(source, "rows")))
+        stored = job_store.get_result(written["resultHandle"]).result.batches["executionResults"]
+        assert list(stored.inputs) == expected
+        assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": [item(1)]})
+
+
+async def test_references_insert_items_unchanged(fake_archicad):
+    """Neither details nor acknowledgements are reduced to the identifiers a command expects."""
+    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [{**item(1), "id": "Wall"}]})
+    details = await archicad_call_tool(DETAILS, parameters(elements=[item(1)]), "handle")
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    refreshed = await archicad_call_tool(REFRESH, parameters(elements=[item(1)]))
+    for ref in (reference(details, "detailsOfElements"), reference(refreshed, "executionResults")):
+        with pytest.raises(ToolError, match="Resolved result references"):
+            await archicad_call_tool(REFRESH, parameters(elements=ref))
+    assert len(fake_archicad.calls) == 2
 
 
 async def test_nested_refs_and_literal_values_validate_before_dispatch(fake_archicad):
@@ -131,7 +115,7 @@ async def test_nested_refs_and_literal_values_validate_before_dispatch(fake_arch
 
 
 def _store_slots(store, slots):
-    batch = Batch("elements", BatchResult(tuple(slots)))
+    batch = Batch(BatchResult(tuple(slots)))
     items = [slot.value if slot.is_success else failure() for slot in slots]
     result = StoredResult({"elements": items}, {"kind": "positional"}, {"elements": batch})
     job = store.submit("fixture_source", 19723, {}, lambda _: Completion(result, "requested", {}))
@@ -158,17 +142,19 @@ async def test_forwarded_batch_keeps_positions_and_never_dispatches_all_skipped(
         params_model=Params,
         metadata=CommandMetadata(Presentation.SIZE_BASED, positional=Positional("elements", "outcomes", ())),
     )
-    origin = _store_slots(job_store, [BatchSlot.failure("lost"), BatchSlot.success(item(1)), BatchSlot.filtered()])
+    origin = _store_slots(
+        job_store, [BatchSlot.failure("lost"), BatchSlot.success(item(1)), BatchSlot.upstream_failed()]
+    )
     output = await archicad_call_tool(command, parameters(elements=reference(origin, "elements")))
     assert observed[0].elements == [item(1)]
     assert await values(output, "outcomes") == [
         {"skipped": "upstream_failed"},
         {"seen": item(1)},
-        {"skipped": "filtered"},
+        {"skipped": "upstream_failed"},
     ]
-    skipped = _store_slots(job_store, [BatchSlot.filtered(), BatchSlot.failure("lost")])
+    skipped = _store_slots(job_store, [BatchSlot.upstream_failed(), BatchSlot.failure("lost")])
     output = await archicad_call_tool(command, parameters(elements=reference(skipped, "elements")))
-    assert await values(output, "outcomes") == [{"skipped": "filtered"}, {"skipped": "upstream_failed"}]
+    assert await values(output, "outcomes") == [{"skipped": "upstream_failed"}] * 2
     with pytest.raises(ToolError, match="never sent"):
         await archicad_call_tool(command, parameters(elements=[reference(output, "outcomes", 0)]))
     assert len(observed) == 1
@@ -187,7 +173,9 @@ async def test_projection_cardinality_is_a_failed_job(fake_archicad):
 
 async def test_concurrent_calls_keep_source_positions_and_payloads_isolated(job_store, fake_archicad):
     left = _store_slots(job_store, [BatchSlot.success(item(1)), BatchSlot.failure("Left gap")])
-    right = _store_slots(job_store, [BatchSlot.filtered(), BatchSlot.failure("Right gap"), BatchSlot.success(item(2))])
+    right = _store_slots(
+        job_store, [BatchSlot.upstream_failed(), BatchSlot.failure("Right gap"), BatchSlot.success(item(2))]
+    )
     observed = []
 
     def dispatch(command, parameters):
@@ -203,7 +191,7 @@ async def test_concurrent_calls_keep_source_positions_and_payloads_isolated(job_
     assert first["deliveryReason"] == second["deliveryReason"] == "references"
     assert await values(first, "executionResults") == [{"success": True}, {"skipped": "upstream_failed"}]
     assert await values(second, "executionResults") == [
-        {"skipped": "filtered"},
+        {"skipped": "upstream_failed"},
         {"skipped": "upstream_failed"},
         {"success": True},
     ]
@@ -220,10 +208,8 @@ async def test_unaligned_creation_exposes_output_errors_and_forwards_only_return
     source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=[]))
     assert source["summary"]["errorGroups"][0]["code"] == 9
     assert source["summary"]["outcomes"]["failed"] == 1
-    data = (await result_read(source["resultHandle"], ReadSelection(paths=[["elements", 1]]))).structured_content
+    data = (await result_read(source["resultHandle"], ["elements", 1])).structured_content
     assert data["entries"][0]["value"] == failure(9)
-    errors = (await result_read(source["resultHandle"], ReadSelection(view="errors"))).structured_content
-    assert errors["entries"] == [{"path": ["elements", 1], "value": failure(9)}]
     fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [item(1), item(2)]})
     fresh = await archicad_call_tool(DETAILS, parameters(elements=reference(source, "elements")))
     assert (await values(fresh, "detailsOfElements"))[1] == {"skipped": "upstream_failed"}
@@ -265,18 +251,17 @@ async def test_admitted_reference_finishes_after_source_eviction(job_store, fake
         await result_read(pending["jobHandle"])
 
 
-async def test_bounded_large_text_and_selection_specific_continuation(job_store, fake_archicad):
+async def test_bounded_large_text_and_path_specific_continuation(job_store, fake_archicad):
     job_store.settings = replace(job_store.settings, result_budget=ResultBudget(1600, 1600))
     text = "ő🙂<|endoftext|>" * 100
     fake_archicad.on_tapir_command("GetAddOnVersion", {"version": text, "other": 2})
     result = await archicad_call_tool("app_get_add_on_version", {"port": 19723}, "inline")
     assert result["deliveryReason"] == "byte_limit"
-    selection = ReadSelection(paths=[["version"], ["other"]])
     current = None
     chunks = []
     other = None
     while True:
-        page = await result_read(result["resultHandle"], selection, maxEntries=5, continuation=current)
+        page = await result_read(result["resultHandle"], maxEntries=5, continuation=current)
         encoded = page.content[0].text
         assert len(encoded.encode("utf-8")) <= 1600
         for entry in page.structured_content["entries"]:
@@ -289,7 +274,7 @@ async def test_bounded_large_text_and_selection_specific_continuation(job_store,
             break
         current = page.structured_content["continuation"]
         with pytest.raises(ToolError, match="Invalid continuation"):
-            await result_read(result["resultHandle"], ReadSelection(paths=[["version"]]), continuation=current)
+            await result_read(result["resultHandle"], ["version"], continuation=current)
     assert "".join(chunks) == text and other == 2
     assert len(fake_archicad.calls) == 1
 

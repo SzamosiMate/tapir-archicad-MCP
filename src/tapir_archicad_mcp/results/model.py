@@ -1,9 +1,9 @@
-"""The retained result graph and lazy views shared by references and inspection."""
+"""The retained result of a command, shared by references and inspection."""
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ImageContent
@@ -21,20 +21,19 @@ def is_sequence(value: Any) -> bool:
     return isinstance(value, Sequence) and not isinstance(value, (str, bytes))
 
 
-@dataclass(frozen=True)
 class Gap:
-    """A position of a forwarded batch that was never sent to Archicad. Only handles hold gaps."""
+    """A position of a forwarded batch that was never sent, because its source had failed. Only handles hold gaps."""
 
-    state: str
+    data: ClassVar[dict] = {"skipped": "upstream_failed"}
 
-    def data(self) -> dict:
-        return {"skipped": self.state}
+
+GAP = Gap()
 
 
 def as_argument(value: Any) -> JsonValue:
     """Turn a stored value, including retained images, into a plain JSON argument."""
     if isinstance(value, Gap):
-        raise ToolError(f"The selection contains a position that was never sent to Archicad ({value.state}).")
+        raise ToolError("The selection contains a position that was never sent to Archicad.")
     if isinstance(value, ImageContent):
         return value.data
     if isinstance(value, Mapping):
@@ -44,33 +43,28 @@ def as_argument(value: Any) -> JsonValue:
     return json_value(value)
 
 
-def state_name(state: SlotState) -> str:
-    return "failed" if state is SlotState.ERROR else state.value
+# The outcomes a command item can have. Nothing here filters, so multiconn's filtered state never occurs.
+OUTCOMES = {
+    SlotState.SUCCESS: "success",
+    SlotState.ERROR: "failed",
+    SlotState.UPSTREAM_FAILED: "upstream_failed",
+}
 
 
 # Stored results.
 
 
 @dataclass(frozen=True)
-class Axis:
-    """A positional call's slots before dispatch, and the concrete input submitted for each successful slot."""
-
-    outcomes: BatchResult
-    inputs: tuple
-
-
-@dataclass(frozen=True)
 class Batch:
     """The internal slots of an outcome list. The stored data keeps Tapir's own items at the same positions.
 
-    Positional batches also keep their originating inputs.
+    Positional batches also keep the input at each position. One that was never sent keeps its source's input, or None
+    when the source has none. While a call is prepared, `outcomes` are the
+    source's slots and tell which positions are sent.
     """
 
-    field: str
     outcomes: BatchResult
     inputs: tuple | None = None
-    input_identity_fields: tuple[str, ...] = ()
-    output_identity_fields: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -78,10 +72,6 @@ class StoredResult:
     data: Mapping[str, Any]
     summary: dict
     batches: Mapping[str, Batch] = field(default_factory=dict)
-
-    def input_batch(self) -> Batch | None:
-        """The positional batch that retained its originating inputs, if any."""
-        return next((batch for batch in self.batches.values() if batch.inputs is not None), None)
 
 
 # Summaries computed once while normalizing.
@@ -92,12 +82,12 @@ class OutcomeSummary:
     MAX_TEXT = 220
 
     def __init__(self):
-        self.totals = dict.fromkeys(map(state_name, SlotState), 0)
+        self.totals = dict.fromkeys(OUTCOMES.values(), 0)
         self.groups: dict[tuple, dict] = {}
         self.omitted = Counter()
 
     def add(self, slot: BatchSlot, unit: str):
-        state = state_name(slot.state)
+        state = OUTCOMES[slot.state]
         self.totals[state] += 1
         if slot.is_error:
             self.add_error(slot.error, state, unit)

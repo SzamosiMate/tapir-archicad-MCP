@@ -11,14 +11,12 @@ from pydantic import BaseModel, ValidationError
 
 from tapir_archicad_mcp.results.contracts import CommandMetadata
 from tapir_archicad_mcp.results.model import (
-    Axis,
+    GAP,
     Batch,
-    Gap,
     OutcomeSummary,
     StoredResult,
     is_sequence,
     json_value,
-    state_name,
 )
 from tapir_archicad_mcp.tool_results import retain_images
 
@@ -27,7 +25,7 @@ if TYPE_CHECKING:
     from tapir_archicad_mcp.tools.tool_registry import ToolRegistryEntry
 
 
-def normalize(entry: ToolRegistryEntry, raw: Any, axis: Axis | None) -> StoredResult:
+def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredResult:
     data = json_value(raw) if raw is not None else {}
     if not isinstance(data, dict):
         raise TypeError("Expected an object as the command result.")
@@ -37,8 +35,8 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Axis | None) -> StoredRe
     summary = OutcomeSummary()
     for declaration in entry.metadata.outcome_lists:
         if (values := data.get(declaration.field)) is not None:
-            batch = Batch(declaration.field, BatchResult.from_items(_outcomes(entry, declaration.field, values)))
-            batches[batch.field] = batch
+            batch = Batch(BatchResult.from_items(_outcomes(entry, declaration.field, values)))
+            batches[declaration.field] = batch
             for slot in batch.outcomes.slots:
                 summary.add(slot, declaration.unit)
 
@@ -51,24 +49,14 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Axis | None) -> StoredRe
             # Archicad answered the sent positions only; the others become gaps in Tapir's own list.
             outcomes = axis.outcomes.project_successes(values)
             answers = iter(raw)
-            items = [
-                next(answers) if sent.is_success else Gap(state_name(slot.state))
-                for sent, slot in zip(axis.outcomes.slots, outcomes.slots, strict=True)
-            ]
-        batch = Batch(
-            contract.output_field,
-            outcomes,
-            axis.inputs if axis is not None else None,
-            contract.input_identity_fields,
-            contract.output_identity_fields,
-        )
-        batches[batch.field] = batch
+            items = [next(answers) if sent.is_success else GAP for sent in axis.outcomes.slots]
+        batches[contract.output_field] = Batch(outcomes, axis.inputs if axis is not None else None)
         # The positional summary covers its aligned list only.
         summary = OutcomeSummary()
         for slot in outcomes.slots:
             summary.add(slot, "item")
         return StoredResult(
-            {**data, batch.field: items},
+            {**data, contract.output_field: items},
             {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data()},
             batches,
         )

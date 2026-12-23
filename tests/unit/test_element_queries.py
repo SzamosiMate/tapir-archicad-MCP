@@ -13,7 +13,6 @@ from multiconn_archicad.utilities.queries import TestRegistry as QueryTestRegist
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 from payloads import archicad_call_tool
 
-from tapir_archicad_mcp.results.reading import ReadSelection
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema, archicad_list_commands
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
 
@@ -266,8 +265,7 @@ async def test_query_handle_reads_retained_matches_without_reexecution(query_api
     query_api.find_elements.return_value = [element(i) for i in range(1, 102)]
     first = await archicad_call_tool("elements_query", arguments())
     assert first["summary"]["itemCount"] == 101
-    selection = ReadSelection(paths=[["elements"]], indices=[100])
-    read = (await result_read(first["resultHandle"], selection)).structured_content
+    read = (await result_read(first["resultHandle"], ["elements", 100])).structured_content
     assert read["entries"] == [{"path": ["elements", 100], "value": element(101).model_dump(mode="json")}]
     query_api.find_elements.assert_called_once()
 

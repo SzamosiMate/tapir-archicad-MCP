@@ -2,7 +2,6 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from payloads import archicad_call_tool
 
-from tapir_archicad_mcp.results.reading import ReadSelection
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
 
 GUID = "12345678-1234-1234-1234-123456789012"
@@ -141,12 +140,12 @@ async def test_element_table_is_one_snapshot_read_by_handle(fake_archicad):
     stored = await archicad_call_tool(
         "elements_get_element_table", {"port": fake_archicad.port, "params": params}, resultMode="handle"
     )
-    selection = ReadSelection(paths=[["rows"]], indices={"start": 100, "stop": 101})
-    read = (await result_read(stored["resultHandle"], selection)).structured_content
+    # Inside a row the values are the entries, so a row is read cell by cell.
+    read = (await result_read(stored["resultHandle"], ["rows", 100])).structured_content
 
     # The upstream offset stays the caller's to advance; reading never re-executes.
     assert stored["notices"] == {"totalRowCount": 202, "nextOffset": 101}
-    assert read["entries"] == [{"path": ["rows", 100], "value": rows[100]}]
+    assert [entry["value"] for entry in read["entries"]] == rows[100]
     assert fake_archicad.calls == [("GetElementTable", params)]
 
 
@@ -174,18 +173,16 @@ async def test_upstream_command_catalog_is_not_discoverable(fake_archicad):
 async def test_result_reads_pin_the_snapshot_without_reexecuting(fake_archicad):
     fake_archicad.on_tapir_command("GetSelectedElements", {"elements": _elements(250)})
     first = await archicad_call_tool("elements_get_selected_elements", {"port": 19723})
-    selection = ReadSelection(paths=[["elements"]], indices={"start": 100, "stop": 102})
     handle = first["resultHandle"]
     fake_archicad.on_tapir_command("GetSelectedElements", {"elements": _elements(2, "other")})
     second = await archicad_call_tool("elements_get_selected_elements", {"port": 19723})
     assert handle != second["resultHandle"]
-    read = await result_read(handle, selection, maxEntries=1)
-    page = read.structured_content
-    assert page["entries"] == [{"path": ["elements", 100], "value": _elements(250)[100]}]
+    page = (await result_read(handle, ["elements"], maxEntries=100)).structured_content
+    assert page["entries"][99] == {"path": ["elements", 99], "value": _elements(250)[99]}
     for _ in range(2):
-        last = (await result_read(handle, selection, continuation=page["continuation"])).structured_content
-        assert last["entries"][0]["value"] == _elements(250)[101]
-        assert not last["truncated"]
+        following = (await result_read(handle, ["elements"], continuation=page["continuation"])).structured_content
+        assert following["entries"][0] == {"path": ["elements", 100], "value": _elements(250)[100]}
+        assert following["truncated"]
     assert len(fake_archicad.calls) == 2
 
 

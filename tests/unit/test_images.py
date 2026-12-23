@@ -6,7 +6,6 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from tapir_archicad_mcp.results.delivery import encode
-from tapir_archicad_mcp.results.reading import ReadSelection
 from tapir_archicad_mcp.tool_results import retain_images
 from tapir_archicad_mcp.tools.custom.functions import archicad_call_tool, archicad_get_job
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
@@ -57,7 +56,7 @@ async def test_selected_image_from_handle_uses_native_mcp_content(snapshot_comma
     completed = await archicad_call_tool(snapshot_command, {"port": 19723}, "handle")
     assert [block.type for block in completed.content] == ["text"]
     handle = completed.structured_content["resultHandle"]
-    result = await result_read(handle, ReadSelection(paths=[["snapshot"]]))
+    result = await result_read(handle, ["snapshot"])
     assert [block.type for block in result.content] == ["text", "image"]
     assert result.content[-1].data == PNG_B64
     assert PNG_B64 not in result.content[0].text

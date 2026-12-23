@@ -111,19 +111,9 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
     parameters = definitions.get(name + "Parameters", {})
     output = definitions.get(name + "Result", {})
     if contract := metadata.positional:
-        input_items = _array_items(parameters, contract.input_field, document)
+        _array_items(parameters, contract.input_field, document)
         output_items = _array_items(output, contract.output_field, document)
         _validate_errors(output_items, contract.error_types, document)
-        for items, identity_fields in (
-            (input_items, contract.input_identity_fields),
-            (output_items, contract.output_identity_fields),
-        ):
-            for item in items:
-                for option in _items(item, document):
-                    if _name(option) not in contract.error_types:
-                        for field in identity_fields:
-                            if not _fields(option, field, document):
-                                raise ValueError(f"Stale item identity field {field!r}.")
         for model in contract.partial_output_types:
             if model not in {_name(branch) for item in output_items for branch in _items(item, document)}:
                 raise ValueError(f"Stale partial result model {model!r}.")

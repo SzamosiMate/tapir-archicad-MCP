@@ -11,7 +11,6 @@ from payloads import archicad_call_tool, archicad_get_job
 
 from tapir_archicad_mcp.context import multi_conn_instance
 from tapir_archicad_mcp.jobs import JobSettings, JobStore, arguments_preview
-from tapir_archicad_mcp.results.reading import ReadSelection
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
 
 
@@ -245,15 +244,14 @@ async def test_result_survives_instance_close_and_expires_with_job(job_store, jo
     job_clock.now += 1800
     multi_conn_instance.get().active.clear()
     assert (await archicad_get_job(job_handle))["resultHandle"] == handle
-    selection = ReadSelection(paths=[["elements"]], indices=[100, 150])
-    read = (await result_read(handle, selection)).structured_content
-    assert [entry["value"] for entry in read["entries"]] == [100, 150]
+    read = (await result_read(handle, ["elements", 100])).structured_content
+    assert read["entries"] == [{"path": ["elements", 100], "value": 100}]
     assert len(job_store.list_jobs()["jobs"]) == len(fake_archicad.calls) == 1
     job_clock.now += 1800
     with pytest.raises(ToolError, match="expired"):
         await archicad_get_job(job_handle)
     with pytest.raises(ToolError, match="expired"):
-        await result_read(handle, selection)
+        await result_read(handle, ["elements", 100])
 
 
 @pytest.mark.asyncio

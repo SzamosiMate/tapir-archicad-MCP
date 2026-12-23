@@ -16,9 +16,6 @@ class Positional:
     input_field: str
     output_field: str
     error_types: tuple[str, ...]
-    # Forwarding an item keeps only these fields, e.g. elementId of a write input.
-    input_identity_fields: tuple[str, ...] = ()
-    output_identity_fields: tuple[str, ...] = ()
     # Result models whose fields a caller can deselect; their schema drops "required".
     partial_output_types: tuple[str, ...] = ()
 

@@ -65,7 +65,7 @@
     },
     {
       "name": "result_read",
-      "description": "Reads bounded selections from retained Archicad results using a result handle."
+      "description": "Reads stored data from retained Archicad results using a result handle."
     }
   ],
   "compatibility": {

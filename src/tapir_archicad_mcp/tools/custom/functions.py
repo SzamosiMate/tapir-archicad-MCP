@@ -217,8 +217,8 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
         "Set resultMode='handle' to keep a result for reuse or for reading with result_read. "
         'Any value inside params can be replaced by a result reference {"$handle":"result:…","path":[...]}. '
         "The server substitutes the stored data at that path, so it must have the shape the command expects at "
-        'that spot. Referencing a batch field forwards only its successful items; add "view":"inputs" to forward '
-        "the successful originating inputs instead. A call that uses a reference always returns a resultHandle, "
+        "that spot. Referencing a batch field forwards only its successful items. "
+        "A call that uses a reference always returns a resultHandle, "
         'whose summary counts the outcomes; positions that were not sent read as {"skipped": ...}. '
         "Long executions return status='running' and a jobHandle; retrieve them with archicad_get_job. "
         "If a response is lost or cancelled, list jobs with archicad_get_job() before retrying a write. "
@@ -272,7 +272,7 @@ def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCa
     port = arguments.port
     axis = prepared.axis
     if axis is not None and not any(slot.is_success for slot in axis.outcomes.slots):
-        # Nothing is eligible; never turn an empty selection into an omitted argument.
+        # Nothing is eligible; never turn an empty list into an omitted argument.
         return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis)
 
     call_args: dict[str, Any] = {"conn_header": get_header(port)}
