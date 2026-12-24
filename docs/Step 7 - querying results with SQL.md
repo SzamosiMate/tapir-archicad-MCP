@@ -73,7 +73,7 @@ Two items are sent. The third row has a null, so it is skipped and counted as `u
 
 ### 2.4 Looking at the columns first
 
-Every command response with a handle lists its tables under `summary.tables`, with the rows and columns of each. `select * from walls limit 5` also shows the first values.
+The schema of a command lists the columns it can return under `returns`, so an agent can plan its query before the first call. Where element types differ too much, such as in element details, a group like `details.…` stands for the rest. Every command response with a handle then lists its real tables under `summary.tables`, with the rows and columns of each. `select * from walls limit 5` also shows the first values.
 
 ## 3. The rules the agent has to know
 

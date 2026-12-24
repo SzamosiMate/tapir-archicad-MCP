@@ -311,3 +311,23 @@ def test_command_schemas_leave_out_titles_and_the_null_of_optional_fields(fake_a
     }
     # An agent that sends the null anyway is still understood.
     assert Settings.model_validate({"title": None, "height": None}).title is None
+
+
+def test_command_schemas_name_the_columns_of_the_returned_lists():
+    def returns(name):
+        return archicad_get_command_schema(name).model_dump().get("returns")
+
+    pair = ["row", "elementId1.guid", "elementId2.guid", "hasBodyCollision", "hasClearenceCollision", "error"]
+    assert returns("elements_get_collisions") == {"collisions": pair}
+    # A positional result starts with the input that was sent.
+    values = ["row", "elementId.guid", "propertyValues[]", "error"]
+    assert returns("properties_get_property_values_of_elements") == {"propertyValuesForElements": values}
+    # The details of all element types together are only shown as a group.
+    details = returns("elements_get_details_of_elements")["detailsOfElements"]
+    assert details[:3] == ["row", "elementId.guid", "type"] and "details.…" in details and len(details) < 20
+    assert returns("elements_highlight_elements") is None
+
+
+def test_a_very_large_output_schema_is_replaced_by_advice():
+    assert "too large" in archicad_get_command_schema("elements_get_details_of_elements", True).output_schema
+    assert isinstance(archicad_get_command_schema("elements_get_collisions", True).output_schema, dict)
