@@ -96,9 +96,15 @@ def complete(
     result: StoredResult, metadata: CommandMetadata, mode: ResultMode, budget: ResultBudget, *, referenced: bool = False
 ) -> Completion:
     root = result.data
-    reason = (
-        "references" if referenced and mode is not ResultMode.HANDLE else delivery_reason(root, metadata, mode, budget)
-    )
+    if mode is ResultMode.HANDLE:
+        reason = "requested"
+    elif "warning" in result.summary:
+        # Only a handle response shows the summary.
+        reason = "warning"
+    elif referenced:
+        reason = "references"
+    else:
+        reason = delivery_reason(root, metadata, mode, budget)
     notices = {}
     if reason is not None:
         # Shown once, when the data arrives, so the first query can already use the right names.
@@ -133,8 +139,6 @@ def _notice(value: Any) -> Any:
 
 
 def delivery_reason(root: Mapping, metadata: CommandMetadata, mode: ResultMode, budget: ResultBudget) -> str | None:
-    if mode is ResultMode.HANDLE:
-        return "requested"
     if (
         mode is ResultMode.AUTO
         and metadata.presentation is Presentation.HANDLE_PREFERRED

@@ -24,5 +24,6 @@ The server derives these from the shape of the result, for every command. Do not
 - **Row counts and columns.** A response with a handle lists every returned list under `summary.tables`.
 - **Status, counts and warnings.** Everything in the result that is not a table is shown under `notices`, shortened when it is long. A list of plain texts counts as warnings, not as a table.
 - **Results without a list.** A handle-preferred command that answers with only a number, a status or an error is delivered by size. The same goes for one that returns only empty lists.
-- **Item errors.** An item with nothing but an `error` and yes/no flags failed. An item with data next to its error, such as the copies that were made, is kept and its error is listed as `partial`. This also covers errors the schema does not mention.
+- **Item errors.** An item with nothing but an `error` and yes/no flags failed. An item with data next to its error, such as the copies that were made, is kept and its error is listed as `partial`. This also covers errors the schema does not mention. An empty item failed if the items of that list report `success`; in other lists it is a normal answer.
+- **Column names.** The schemas of the command decide them. A returned field with the name of a sent one is called `result.<name>`.
 - **Skipped rows.** Rows left out of a list that the results do not follow are counted under `summary.notSent`.

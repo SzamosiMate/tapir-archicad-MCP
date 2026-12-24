@@ -12,7 +12,8 @@ from pydantic.json_schema import GenerateJsonSchema
 
 from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
-from tapir_archicad_mcp.results.tables import expected_tables
+from tapir_archicad_mcp.results.model import ListSchema
+from tapir_archicad_mcp.results.tables import list_schemas
 
 log = logging.getLogger(__name__)
 
@@ -172,9 +173,9 @@ def _output_schema(output_model: ModelOrUnion, contract: Positional | None) -> d
 
 
 @cache
-def get_expected_tables(name: str) -> dict[str, list[str]]:
+def get_list_schemas(name: str) -> dict[str, ListSchema]:
     entry = get_tool_entry(name)
-    return expected_tables(get_tool_output_schema(name), get_tool_input_schema(name), entry.metadata.positional)
+    return list_schemas(get_tool_output_schema(name), get_tool_input_schema(name), entry.metadata.positional)
 
 
 def get_tool_entry(name: str) -> ToolRegistryEntry:

@@ -324,7 +324,10 @@ def test_command_schemas_name_the_columns_of_the_returned_lists():
     assert returns("properties_get_property_values_of_elements") == {"propertyValuesForElements": values}
     # The details of all element types together are only shown as a group.
     details = returns("elements_get_details_of_elements")["detailsOfElements"]
-    assert details[:3] == ["row", "elementId.guid", "type"] and "details.…" in details and len(details) < 20
+    assert details[:2] == ["row", "elementId.guid"] and {"type", "details.…"} < set(details) and len(details) < 20
+    # A returned field with the name of a sent one has a name of its own, here and in every query.
+    copies = ["row", "attributeId.guid", "attributeType", "attributeIndex", "newName", "result.attributeId.guid"]
+    assert returns("attributes_duplicate_attributes")["attributeIds"] == [*copies, "warnings[]", "error"]
     assert returns("elements_highlight_elements") is None
 
 

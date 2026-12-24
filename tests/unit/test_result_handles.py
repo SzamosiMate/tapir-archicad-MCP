@@ -208,6 +208,31 @@ async def test_a_wrong_number_of_results_keeps_the_answer_but_not_the_inputs(job
     assert job_store.get_result(result["resultHandle"]).result.batches["executionResults"].inputs is None
 
 
+async def test_a_wrong_number_of_results_is_never_answered_directly(fake_archicad):
+    """A direct answer has no place for the warning."""
+    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [{"type": "Wall"}]})
+    result = await archicad_call_tool(DETAILS, parameters(elements=[item(1), item(2)]), "inline")
+    assert result["deliveryReason"] == "warning" and "may not line up" in result["summary"]["warning"]
+
+
+async def test_an_empty_answer_to_a_write_failed(fake_archicad):
+    """Tapir answers the second of two writes to the same property with an empty item."""
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}, {}]})
+    request = parameters(elements=[item(1), item(1)])
+    direct = await archicad_call_tool(REFRESH, request, "inline")
+    assert direct["executionResults"][0] == {"success": True}
+    assert "no answer" in direct["executionResults"][1]["error"]["message"]
+    result = await archicad_call_tool(REFRESH, request, "handle")
+    assert result["summary"]["outcomes"] == {"success": 1, "failed": 1, "upstream_failed": 0}
+
+
+async def test_an_empty_answer_to_a_read_is_an_answer(fake_archicad):
+    fake_archicad.on_tapir_command("GetSubelementsOfHierarchicalElements", {"subelements": [{}]})
+    name = "elements_get_subelements_of_hierarchical_elements"
+    result = await archicad_call_tool(name, parameters(elements=[item(1)]), "handle")
+    assert result["summary"]["outcomes"] == {"success": 1, "failed": 0, "upstream_failed": 0}
+
+
 async def test_an_item_with_only_an_error_failed_and_one_with_data_is_kept(fake_archicad):
     """No metadata says what an error looks like, so an error the schema does not mention cannot lose the answer."""
     made = {"elements": [item(9)], "error": {"code": 5, "message": "One copy is missing"}}

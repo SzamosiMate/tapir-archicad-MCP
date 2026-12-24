@@ -73,10 +73,29 @@ class Batch:
 
 
 @dataclass(frozen=True)
+class ListSchema:
+    """The fields the items of a returned list can have. They fix the column names, whatever the data holds."""
+
+    # The sent fields are the keys.
+    sent: Mapping[str, Any] = field(default_factory=dict)
+    returned: tuple[str, ...] = ()
+    # The fields of the entries of each list inside an item.
+    entries: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def column(self, field: str) -> str:
+        """A returned field that has the name of a sent one gets a name of its own."""
+        return f"result.{field}" if field in self.sent else field
+
+    def columns(self) -> list[str]:
+        return [*self.sent, *map(self.column, self.returned)]
+
+
+@dataclass(frozen=True)
 class StoredResult:
     data: Mapping[str, Any]
     summary: dict
     batches: Mapping[str, Batch] = field(default_factory=dict)
+    schemas: Mapping[str, ListSchema] = field(default_factory=dict)
 
 
 # Summaries computed once while normalizing.

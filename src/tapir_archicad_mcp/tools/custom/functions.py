@@ -24,6 +24,7 @@ from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle
 from tapir_archicad_mcp.results.delivery import ResultMode, complete, deliver
 from tapir_archicad_mcp.results.normalize import normalize, skipped_response
 from tapir_archicad_mcp.results.references import PreparedCall, prepare_call
+from tapir_archicad_mcp.results.tables import expected_columns
 from tapir_archicad_mcp.tool_results import build_result
 from tapir_archicad_mcp.tools.custom.command_discovery import archicad_list_commands, command_groups
 from tapir_archicad_mcp.tools.custom.models import (
@@ -35,7 +36,7 @@ from tapir_archicad_mcp.tools.custom.models import (
 )
 from tapir_archicad_mcp.tools.tool_registry import (
     ToolRegistryEntry,
-    get_expected_tables,
+    get_list_schemas,
     get_tool_entry,
     get_tool_input_schema,
     get_tool_output_schema,
@@ -220,7 +221,7 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
     return CommandSchema(
         name=command_name,
         input_schema=schema,
-        returns=get_expected_tables(command_name),
+        returns={field: expected_columns(schema) for field, schema in get_list_schemas(command_name).items()},
         output_schema=_bounded_output_schema(command_name) if include_output else None,
     )
 
@@ -296,16 +297,17 @@ def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCa
     arguments = prepared.arguments
     port = arguments.port
     axis = prepared.axis
+    schemas = get_list_schemas(name)
     if axis is not None and axis.outcomes.slots and not any(slot.is_success for slot in axis.outcomes.slots):
         # Items were given, but none can be sent. A list that was empty from the start is for Tapir to answer.
-        return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis)
+        return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis, schemas)
 
     call_args: dict[str, Any] = {"conn_header": get_header(port)}
     if tool_entry.params_model:
         call_args["params"] = arguments.params
     with DispatchLifecycle(name, port, job_handle):
         raw = _dispatch_command(name, tool_entry, call_args, port)
-    result = normalize(tool_entry, raw, axis)
+    result = normalize(tool_entry, raw, axis, schemas)
     if prepared.not_sent:
         result = replace(result, summary={**result.summary, "notSent": prepared.not_sent})
     return result

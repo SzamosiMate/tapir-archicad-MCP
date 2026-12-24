@@ -57,7 +57,7 @@ async def result_read(
         "Archicad. Returns a new resultHandle and the first rows. Pass its rows to a command with "
         '{"$handle": resultHandle, "path": ["rows"]}.\n'
         "- tables maps a table name to a retained list. Each item is a row; row is its zero-based position and error "
-        "says what failed. The response that returned the handle lists the columns under summary.tables.\n"
+        "says what failed. Every response with a handle, also from this tool, lists its columns under summary.tables.\n"
         "- Column names describe nesting: `elementId.guid` is the field guid inside elementId, and a name ending in "
         "[] holds a list as JSON, for json_each. Quote them with backticks. The names in the select build the output "
         "items in the same way.\n"
@@ -67,13 +67,20 @@ async def result_read(
         "for each entry, in that order. They replace the column ending in [].\n"
         "- Null means no value. A command skips a row containing a null and reports it, so use left join to keep "
         "unmatched rows visible. Select only the fields the command needs, because error is null on a good row.\n"
-        "- Property values are text. Read them with useSIUnits: true, calculate or compare with num(x), and write "
-        "back the text itself or cast(x as text).\n"
+        "- A join on a value that is not unique repeats rows. Before a write, check that no target appears twice.\n"
+        "- Property values are text, rounded for display. To calculate, read them with "
+        "properties_get_typed_property_values_of_elements and use `name.propertyValue.value`. To copy them, read "
+        "with useSIUnits: true and write the text back unchanged. Write a calculated value as cast(x as text).\n"
         f"- Extra functions: {', '.join(f'{name}(x)' for name in [*FUNCTIONS, *AGGREGATES])}. lower, upper and "
         "collate nocase also handle accented letters. GUID columns match in upper or lower case without them.\n"
-        "Example, copying a zone's fire rating to the walls with the same apartment: select w.`elementId.guid`, "
-        "'<property GUID>' as `propertyId.guid`, z.fire as `propertyValue.value` from walls w left join zones z on "
-        "z.apartment = w.apartment"
+        "Example: copy the fire rating of each zone to the walls with the same apartment. Both were read with "
+        "resultMode 'handle' for the two properties apartment and fire rating.\n"
+        'tables: {"walls": {"$handle": "result:…", "columns": ["apartment", "fire"]}, '
+        '"zones": {"$handle": "result:…", "columns": ["apartment", "fire"]}}\n'
+        "sql: select w.`elementId.guid`, '<fire rating GUID>' as `propertyId.guid`, z.fire as `propertyValue.value` "
+        "from walls w left join zones z on z.apartment = w.apartment\n"
+        "Then archicad_call_tool with properties_set_property_values_of_elements and params "
+        '{"elementPropertyValues": {"$handle": "<resultHandle of the query>", "path": ["rows"]}}'
     ),
     annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
 )
@@ -85,7 +92,9 @@ async def result_transform(
     sources = {name: (table, store.get_result(table.handle).result) for name, table in tables.items()}
 
     def execute(_handle: str) -> Completion:
-        rows = {name: table_rows(name, table, result) for name, (table, result) in sources.items()}
-        return Completion(run_query(rows, sql), "query", {})
+        loaded = {name: table_rows(name, table, result) for name, (table, result) in sources.items()}
+        rows = {name: records for name, (records, _) in loaded.items()}
+        possible = {name: columns for name, (_, columns) in loaded.items()}
+        return Completion(run_query(rows, sql, possible), "query", {})
 
     return await deliver_job(store, store.submit("result_transform", None, {"sql": sql}, execute))
