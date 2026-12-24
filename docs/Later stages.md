@@ -1,14 +1,14 @@
 # Later stages
 
-The plan once listed a P1 and a P2 stage. This is the reassessment after results became tables for SQL. The accepted additions are Steps 13 to 17 of the [implementation plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md). The rest is dropped. Steps 13 to 15 are built, the others are not.
+The plan once listed a P1 and a P2 stage. This is the reassessment after results became tables for SQL. The accepted additions are Steps 13 to 17 of the [implementation plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md). The rest is dropped. All of them are built.
 
 | | Decision |
 |---|---|
 | Results on disk, with limits in bytes and time | **Built**, Step 13 |
 | Save and load tables: SQLite, Excel, CSV | **Built**, Step 14 |
 | Split large reads | **Built**, Step 15 |
-| Text patterns in SQL | **Accepted**, Step 16 |
-| Polygon functions in SQL | **Accepted**, Step 17 |
+| Text patterns in SQL | **Built**, Step 16 |
+| Polygon functions in SQL | **Built**, Step 17 |
 | Typed property reads | Already work |
 | DuckDB, provenance reports, Polars, labels, longer retention | Dropped |
 
@@ -89,18 +89,46 @@ They also cover natural sorting: `order by num(regexp_extract(name, '[0-9]+'))` 
 
 ## 3. Polygons (Step 17)
 
-**The gap:** "Which zone is this object in?" and "How large is this outline?" are possible in plain SQL, but take about 380 and 260 characters of geometry that an agent can easily get wrong.
+**The gap:** "Which zone is this object in?" and "How large is this outline?" are possible in plain SQL, but take about 380 and 260 characters of geometry that an agent can easily get wrong. Overlaps, merged outlines and distances are not practical in SQL at all.
 
 | Function | Result |
 |---|---|
-| `polygon_area(points)` | area of an outline |
-| `polygon_contains(points, x, y)` | whether a point is inside |
+| `outline(points, arcs, holes)` | a shape from Archicad's lists |
+| `st_area(shape)` | area |
+| `st_contains(shape, x, y)` | whether a point is inside |
+| `st_distance(shape, x, y)`, `st_distance(shape, shape)` | distance, for example to find the nearest zone |
+| `st_intersection(a, b)`, `st_difference(a, b)` | the overlap, or what is left after cutting |
+| `st_union(shape)` | the merged shape of a group of rows |
 
-`points` is a list column as Archicad returns it, such as `polygonOutline[]`: a list of `{"x", "y"}`.
+The names come from PostGIS, so agents already know them.
 
-**Tested** with 2,000 points in 200 zones: 0.8 s in plain SQL, 0.4 s with a function, all 2,000 correct both ways.
+**New dependency, Shapely:** together with NumPy about 14 MB to download and 50 MB installed. Ready-made builds exist for Windows, macOS and Linux.
 
-**Curved edges and holes:** Tapir lists arcs next to the points, in the same form almost everywhere (`polygonArcs[]`). They should be an optional last argument, because ignoring them silently would give wrong areas. Holes are separate polygons, so a query can subtract them.
+**Curved edges:** Shapely knows only straight lines. A shape with hundreds of short edges cannot be edited well in Archicad, so the arcs have to come back. There are three ways to do that:
+
+| | An arc that was not touched | An arc that was cut |
+|---|---|---|
+| Remember the points of every arc and look for the same points in the result, as the script "Create floors from zones" does | restored | refused |
+| Guess arcs from the points alone | restored | restored, but a real polygon with many corners could turn into a circle |
+| **Chosen:** remember the circle of every arc, and look for edges that lie on it | restored | restored |
+
+**Tested:**
+
+- 3,000 random unions, differences and intersections of turned shapes with arcs, with a prototype: all correct, none further than 0.2 mm from Shapely's result, at most 13 corners.
+- 12 results were created as slabs in Archicad and read back: the same corners and arcs as sent, and the areas within 0.01 m². They include cut arcs, circles, a round hole, and neighbours that share a curved edge.
+- With the finished tools, two slabs with arcs and a round hole were merged, a third one was cut out of them, and the result was written back as one slab with 8 corners, 3 arcs and its hole.
+- In these tests, areas differ from Archicad's by at most 0.01 m². For a quarter circle that can be calculated by hand, `st_area` was 0.0005 m² off and Archicad 0.003 m².
+- 2,000 turned pairs of neighbours, half of them with a curved shared edge, merged into one outline with four corners. Without `grid_size`, 803 of the 1,000 curved ones did not.
+
+| Speed | |
+|---|---|
+| 2,000 points in 200 zones | 0.5 s |
+| 20,000 points in 200 zones | 4.8 s |
+| 200 zones against each other, overlaps | 0.1 s |
+| 4,900 neighbours into one shape | 0.8 s |
+| 5,000 separate shapes into one | 7 s |
+
+For larger models, match by storey first, so that fewer pairs are compared.
 
 **Not used:** SQLite's own polygon functions exist only in some builds. The Python installed by uv has them, the one from python.org does not.
 

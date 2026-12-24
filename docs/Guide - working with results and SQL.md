@@ -356,6 +356,9 @@ select guid as `elementId.guid` from ranked where copy > 1
 |---|---|
 | Combine two reads of the same elements | `join … on` the two `elementId.guid` |
 | Copy between elements that share a value | `left join … on` that value |
+| Pick a part out of a code | `regexp_extract(name, '[0-9]+')`, and `num(…)` around it to sort or calculate |
+| Find the zone an object is in | `join … on st_contains(outline(…), x, y)` |
+| Merge or cut outlines | `st_union`, `st_difference`, then one row per piece with `json_each` |
 | Connect elements that touch or overlap | the pairs from `elements_get_collisions`, or boxes |
 | Choose a value by a rule | `case when … then … else … end` |
 | Get one row per group | `group by` with `count`, `sum`, `median`, `group_concat` |
@@ -367,10 +370,32 @@ select guid as `elementId.guid` from ranked where copy > 1
 | Know the columns | A command's schema lists them under `returns`, and every read under `summary.tables` |
 | Give the values of a property read their own columns | `"columns": ["fire", "area"]` next to the `$handle` |
 
+### Shapes
+
+`outline` makes a shape from the three lists that element details return. A list the element does not have is `null`. For slabs and zones:
+
+```sql
+outline(d.`details.polygonOutline[]`, d.`details.polygonArcs[]`, d.`details.holes[]`)
+```
+
+This merges slabs and returns the fields that `elements_create_slabs` needs, one row for each separate piece:
+
+```sql
+with merged as (
+    select st_union(outline(`details.polygonOutline[]`, `details.polygonArcs[]`, `details.holes[]`)) as shape
+    from slabs)
+select 0 as level,
+    json_extract(p.value, '$.polygonOutline') as `polygonCoordinates[]`,
+    json_extract(p.value, '$.polygonArcs') as `polygonArcs[]`,
+    json_extract(p.value, '$.holes') as `holes[]`
+from merged, json_each(merged.shape) p
+```
+
+Arcs stay arcs, also when a cut goes through them. Corners in the middle of a straight edge are removed.
+
 ## 5. What it cannot do
 
-- **Real geometry.** SQL compares boxes and coordinates. For true overlap, Archicad has to calculate the pairs.
-- **Text patterns.** `like`, `glob`, `instr` and `substr` work, but there are no regular expressions.
+- **Geometry in 3D.** Shapes are flat outlines. For true overlap in space, Archicad has to calculate the pairs.
 - **Loops over Archicad calls.** Showing four stages is four rounds of calls, made by the agent.
 - **Guess meaning.** Matching `Conc. C25` with `Beton C25/30` is a decision for the agent, passed in as a small `values` table.
 

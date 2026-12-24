@@ -179,6 +179,8 @@ Pass the new handle to `properties_set_property_values_of_elements` with `{"$han
 - A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
 - The response lists the new table under `summary.tables`, like any other handle, and the number of rows it read under `summary.sources`.
 - `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.
+- Text patterns: `x regexp pattern`, `regexp_extract(x, pattern)` and `regexp_replace(x, pattern, new)`. A pattern that takes more than a second on one text is stopped.
+- Shapes: `outline(points, arcs, holes)` makes a shape from the lists of an element. `st_area`, `st_contains`, `st_distance`, `st_intersection`, `st_difference` and `st_union` work with shapes and keep arcs. The [guide](Guide%20-%20working%20with%20results%20and%20SQL.md) has examples.
 - A query is stopped after 60 seconds by default, or when its tables or its answer need more space than all results may take. A single value can have up to 10 MB. There is no limit on rows.
 
 ### Save and load tables

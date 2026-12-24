@@ -402,15 +402,26 @@ Still open: check the size of the parts once on a large real project. Reads are 
 
 ## Step 16 Text patterns
 
-Add `regexp`, `regexp_extract` and `regexp_replace` to the SQL functions, using the `regex` package with a time limit.
+**Built.** `results/sql_functions.py`, tests in `tests/unit/test_sql_functions.py`.
+
+Add `regexp`, `regexp_extract` and `regexp_replace` to the SQL functions, using the `regex` package with a limit of one second per text. `regexp_extract` returns the first group, or the whole match if there is none. The time limit of a query also counts functions that are slow themselves.
 
 Acceptance: numbers and codes are extracted and replaced; null stays null; no match gives null; an invalid pattern is named in the error; a pattern that would run forever is stopped and the server stays responsive; the tool description lists the functions from the code that registers them.
 
 ## Step 17 Polygon functions
 
-Add `polygon_area` and `polygon_contains` for the point lists that Archicad returns, with the arcs beside them as an optional argument.
+**Built.** `results/shapes.py`, tests in `tests/unit/test_sql_functions.py`.
 
-Acceptance: areas of straight and curved outlines match the values Archicad reports; points are assigned to the right zone; a list that is not a polygon gives a clear error or null; 2,000 points in 200 zones stay well within the time limit of a query.
+Add shape functions to SQL, built on Shapely and named as in PostGIS: `outline(points, arcs, holes)` makes a shape from the lists Archicad returns, then `st_area`, `st_contains`, `st_distance`, `st_intersection`, `st_difference` and `st_union` work with shapes. `st_union` combines the rows of a group.
+
+- **Tables stay as they are.** A list is converted only when a query passes it to `outline`. Each different shape is converted once.
+- **A shape is text in the form Archicad uses:** a list of pieces, each with `polygonOutline`, `polygonArcs` and `holes`. A result can therefore go straight into a command such as `CreateSlabs`, and `json_each` gives one row per piece.
+- **Arcs stay arcs.** Shapely knows only straight lines, so every function turns arcs into short lines, at most 0.1 mm from the curve, and turns them back afterwards. An edge becomes part of an arc again if both its ends and its middle lie on a circle that one of the input arcs belongs to. This also works for an arc that was cut. Shapes that were drawn as many short lines are left alone.
+- **Null means no shape:** an outline that is missing, has no area or crosses itself, and an empty overlap.
+- **`outline` needs all three arguments,** null if there are none, so that arcs cannot be forgotten silently.
+- **Clean results:** corners in the middle of a straight edge are removed. Shapely's `grid_size` of 0.0001 mm lets neighbours with a shared edge merge. A ring with fewer than three corners, such as a circle, gets its longest arc halved, because Tapir asks for three.
+
+Acceptance: areas of straight and curved outlines match the values Archicad reports; a union, difference or intersection that cuts an arc gives a slab with real arcs and few corners when it is written back; points are assigned to the right zone; a list that is not a polygon gives a clear error or null; 2,000 points in 200 zones stay well within the time limit of a query.
 
 ## Limits
 

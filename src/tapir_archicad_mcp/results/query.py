@@ -3,11 +3,9 @@
 import math
 import re
 import sqlite3
-import statistics
 import time
-import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +22,7 @@ from tapir_archicad_mcp.results.database import (
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence
 from tapir_archicad_mcp.results.records import column_names
+from tapir_archicad_mcp.results.sql_functions import SIGNATURES, add_functions, collate_accents
 from tapir_archicad_mcp.results.storage import Storage, is_full, open_database, stored, too_large
 from tapir_archicad_mcp.results.tables import describe_columns, item_builder
 
@@ -34,59 +33,6 @@ PREVIEW_BYTES = 8 * 1024
 _PREVIEW_LIST = 10
 
 
-# Functions added to SQLite.
-
-
-def _number(value: Any) -> float | None:
-    """Python also reads 1_000 as a number, which would turn an ID into one."""
-    try:
-        number = float(value) if "_" not in str(value) else math.nan
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
-def _text(function: Callable[[str], str]) -> Callable[[Any], Any]:
-    return lambda value: function(value) if isinstance(value, str) else value
-
-
-def _sort_key(text: str) -> tuple[str, str]:
-    """Base letters first, so É sorts next to E instead of after Z."""
-    folded = text.casefold()
-    return "".join(c for c in unicodedata.normalize("NFKD", folded) if not unicodedata.combining(c)), folded
-
-
-def _collate(left: str, right: str) -> int:
-    a, b = _sort_key(left), _sort_key(right)
-    return (a > b) - (a < b)
-
-
-class _Statistic:
-    compute: Callable[[list[float]], float]
-    minimum = 1
-
-    def __init__(self) -> None:
-        self.values: list[float] = []
-
-    def step(self, value: Any) -> None:
-        if (number := _number(value)) is not None:
-            self.values.append(number)
-
-    def finalize(self) -> float | None:
-        return self.compute(self.values) if len(self.values) >= self.minimum else None
-
-
-class Median(_Statistic):
-    compute = staticmethod(statistics.median)
-
-
-class Stddev(_Statistic):
-    compute = staticmethod(statistics.stdev)
-    minimum = 2
-
-
-FUNCTIONS = {"num": _number, "lower": _text(str.lower), "upper": _text(str.upper)}
-AGGREGATES = {"median": Median, "stddev": Stddev}
 # Quoted text and comments are found too, so that nothing inside them is taken for the real thing.
 _NOCASE = re.compile(
     r"""'[^']*'|"[^"]*"|`[^`]*`|\[[^]]*]|--[^\n]*|/\*(?s:.*?)\*/|(\bcollate\s+nocase\b)""", re.IGNORECASE
@@ -115,6 +61,7 @@ def run_query(
     storage = Storage(max_bytes)
     nulls: Counter[str] = Counter()
     first: list = []
+    failures: list[str] = []
     incomplete = 0
 
     def rows() -> Iterator[tuple[int, bool, None, Any]]:
@@ -146,14 +93,14 @@ def run_query(
             if not sources[name]:
                 # An error message for an empty table lists what it could have.
                 columns[name] = column_names(dict.fromkeys(expected))
-        _lock(db, max_seconds)
+        _lock(db, max_seconds, failures)
         names, answer = _fetch(db, sql)
         schema = ListSchema(returned=tuple(name for name in names if name != "error"))
         storage.add_list("rows", rows(), schema, has_inputs=True, own_inputs=True)
     except (sqlite3.Error, OverflowError) as exc:
         if is_full(exc):
             raise too_large(max_bytes) from None
-        raise ToolError(_explain(exc, columns, max_seconds)) from None
+        raise ToolError(_explain(failures[0] if failures else str(exc), columns, max_seconds)) from None
     finally:
         db.close()
 
@@ -177,16 +124,13 @@ def _mentions(sql: str, column: str) -> bool:
     )
 
 
-def _lock(db: sqlite3.Connection, max_seconds: float) -> None:
-    for name, function in FUNCTIONS.items():
-        db.create_function(name, 1, function, deterministic=True)
-    for name, aggregate in AGGREGATES.items():
-        db.create_aggregate(name, 1, aggregate)
-    db.create_collation("accents", _collate)
+def _lock(db: sqlite3.Connection, max_seconds: float, failures: list[str]) -> None:
+    deadline = time.monotonic() + max_seconds
+    add_functions(db, deadline, failures)
+    db.create_collation("accents", collate_accents)
     # Without this, a mistyped column in double quotes is silently read as text.
     db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
-    deadline = time.monotonic() + max_seconds
     db.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     # Last: from here on, only reading is possible.
     db.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in _ALLOWED else sqlite3.SQLITE_DENY)
@@ -209,14 +153,13 @@ def _fetch(db: sqlite3.Connection, sql: str) -> tuple[list[str], Iterator[tuple]
     return names, rows()
 
 
-def _explain(exc: Exception, columns: dict[str, list[str]], max_seconds: float) -> str:
-    message = str(exc)
+def _explain(message: str, columns: dict[str, list[str]], max_seconds: float) -> str:
     if message == "interrupted":
         return f"The query was stopped after {max_seconds:g} seconds. Check the join conditions."
     if any(text in message for text in ("not authorized", "authorization denied", "cannot modify")):
         return "Only reading is allowed: write one select statement over the given tables."
     if "no such function" in message:
-        message += f". Besides SQLite's own functions there are {', '.join([*FUNCTIONS, *AGGREGATES])}"
+        message += f". Besides SQLite's own functions there are {', '.join(SIGNATURES)}"
     listed = "; ".join(f"{name}: {', '.join(describe_columns(names))}" for name, names in columns.items())
     return f"SQL error: {message}. Tables and columns: {listed}."
 
