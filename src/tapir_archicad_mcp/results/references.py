@@ -8,15 +8,15 @@ ordinary validation.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
-from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
+from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot, SlotState
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 
 from tapir_archicad_mcp.jobs import JobStore
-from tapir_archicad_mcp.results.contracts import Positional
+from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional
 from tapir_archicad_mcp.results.model import Batch, Gap, StoredResult, as_argument, is_sequence
 from tapir_archicad_mcp.validation_errors import format_validation_error
 
@@ -60,6 +60,8 @@ class PreparedCall:
     axis: Batch | None = None
     # A result built from references is always delivered by handle, so its gaps never reach the agent inline.
     referenced: bool = False
+    # Incomplete rows left out of a list whose results cannot show them, counted by argument.
+    not_sent: dict[str, int] = field(default_factory=dict)
 
 
 def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: JobStore) -> PreparedCall:
@@ -95,7 +97,7 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
             )
         raise ToolError(detail) from None
     axis = _axis(entry.metadata.positional, concrete.get("params"), forwarded, validated)
-    return PreparedCall(validated, axis, bool(resolved))
+    return PreparedCall(validated, axis, bool(resolved), _not_sent(name, entry.metadata, forwarded, axis))
 
 
 def _reference(raw: dict, destination: tuple) -> ResultReference:
@@ -106,6 +108,27 @@ def _reference(raw: dict, destination: tuple) -> ResultReference:
         return ResultReference.model_validate(raw)
     except ValidationError as exc:
         raise ToolError(format_validation_error(f"result reference at {list(destination)}", exc)) from None
+
+
+def _not_sent(name: str, metadata: CommandMetadata, forwarded: dict, axis: Batch | None) -> dict[str, int]:
+    counts = {}
+    for destination, batch in forwarded.items():
+        argument = ".".join(str(part) for part in destination[1:])
+        total = len(batch.outcomes.slots)
+        missing = total - batch.outcomes.count(SlotState.SUCCESS)
+        if not missing:
+            continue
+        if argument in metadata.paired_inputs:
+            raise ToolError(
+                f"{name} matches the lists {' and '.join(metadata.paired_inputs)} by position, and {missing} of the "
+                f"{total} rows for {argument} are incomplete. Select only complete rows for every one of these lists."
+            )
+        if axis is not None and argument == metadata.positional.input_field:
+            continue
+        if missing == total:
+            raise ToolError(f"None of the {total} rows for {argument} is complete, so {name} was not called.")
+        counts[argument] = missing
+    return counts
 
 
 def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: BaseModel) -> Batch | None:

@@ -8,11 +8,10 @@ from itertools import chain
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
-from multiconn_archicad.utilities.results.batch_results import BatchSlot
 from pydantic import Field
 
 from tapir_archicad_mcp.results.contracts import Positional
-from tapir_archicad_mcp.results.model import StoredResult, as_argument, is_sequence
+from tapir_archicad_mcp.results.model import Gap, StoredResult, as_argument, is_sequence, item_error
 from tapir_archicad_mcp.results.references import Path, ResultReference, select
 
 # Archicad's fixed, language-independent text for a property without a value.
@@ -64,22 +63,25 @@ def _rows(result: StoredResult, path: list) -> list[dict[str, Any]]:
     batch = result.batches.get(path[0]) if len(path) == 1 else None
     if batch is None:
         value = as_argument(select(result.data, path))
-        return [flatten(item) for item in (value if is_sequence(value) else [value])]
+        return [_record(None, item) for item in (value if is_sequence(value) else [value])]
     items = result.data[path[0]]
     if batch.inputs is items:
         # The rows of an earlier query are their own inputs.
         return [flatten(item) for item in items]
     inputs = batch.inputs or (None,) * len(items)
-    return [_record(*parts) for parts in zip(inputs, batch.outcomes.slots, items, strict=True)]
+    return [_record(*pair) for pair in zip(inputs, items, strict=True)]
 
 
-def _record(sent: Any, slot: BatchSlot, item: Any) -> dict[str, Any]:
+def _record(sent: Any, item: Any) -> dict[str, Any]:
     record = flatten(sent) if sent is not None else {}
-    if not slot.is_success:
-        return record | {"error": slot.error.message if slot.is_error else "not sent"}
+    if isinstance(item, Gap):
+        return record | {"error": "not sent"}
+    error = item_error(item)
+    if error is not None:
+        item = {key: value for key, value in item.items() if key != "error"}
     for field, value in flatten(as_argument(item)).items():
         record[f"result.{field}" if field in record else field] = value
-    return record
+    return record if error is None else record | {"error": error["message"]}
 
 
 def _name_entries(name: str, records: list[dict[str, Any]], columns: list[str]) -> list[dict[str, Any]]:
@@ -106,8 +108,8 @@ def _name_entries(name: str, records: list[dict[str, Any]], columns: list[str]) 
 def _entry_columns(columns: list[str], entries: list) -> dict[str, Any]:
     values, problems = {}, []
     for column, entry in zip(columns, entries, strict=True):
-        if isinstance(entry, Mapping) and "error" in entry:
-            problems.append(f"{column}: {entry['error']['message']}")
+        if (error := item_error(entry)) is not None:
+            problems.append(f"{column}: {error['message']}")
             continue
         fields = flatten(entry)
         if len(fields) > 1:

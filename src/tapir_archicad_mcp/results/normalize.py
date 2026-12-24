@@ -6,16 +6,15 @@ import typing
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-from multiconn_archicad.utilities.results.batch_results import BatchResult, SlotState, normalize_error
-from pydantic import BaseModel, ValidationError
+from multiconn_archicad.utilities.results.batch_results import BatchError, BatchResult, SlotState
+from pydantic import BaseModel
 
-from tapir_archicad_mcp.results.contracts import CommandMetadata
 from tapir_archicad_mcp.results.model import (
     GAP,
     Batch,
     OutcomeSummary,
     StoredResult,
-    is_sequence,
+    item_error,
     json_value,
 )
 from tapir_archicad_mcp.tool_results import retain_images
@@ -35,15 +34,14 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
     summary = OutcomeSummary()
     for declaration in entry.metadata.outcome_lists:
         if (values := data.get(declaration.field)) is not None:
-            batch = Batch(BatchResult.from_items(_outcomes(entry, declaration.field, values)))
+            batch = Batch(BatchResult.from_items(_outcomes(declaration.field, values)))
             batches[declaration.field] = batch
-            for slot in batch.outcomes.slots:
-                summary.add(slot, declaration.unit)
+            _count(summary, batch, declaration.unit)
 
     contract = entry.metadata.positional
     # The list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
     if contract and (raw := data.get(contract.output_field)) is not None:
-        values = _outcomes(entry, contract.output_field, raw)
+        values = _outcomes(contract.output_field, raw)
         notice = {}
         if axis is not None and len(values) != (sent := axis.outcomes.count(SlotState.SUCCESS)):
             # The command has already run, so its answer is kept without matching it to the inputs.
@@ -59,23 +57,20 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
         batches[contract.output_field] = Batch(outcomes, axis.inputs if axis is not None else None)
         # The positional summary covers its aligned list only.
         summary = OutcomeSummary()
-        for slot in outcomes.slots:
-            summary.add(slot, "item")
+        _count(summary, batches[contract.output_field], "item")
         return StoredResult(
             {**data, contract.output_field: items},
             {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data(), **notice},
             batches,
         )
 
-    ordinary = _ordinary_summary(data, entry.metadata)
+    ordinary: dict[str, Any] = {"kind": "ordinary"}
     if batches:
-        ordinary.update(
-            {
-                "outcomeUnit": entry.metadata.outcome_lists[0].unit,
-                "itemCount": ordinary.get("itemCount", sum(len(b.outcomes.slots) for b in batches.values())),
-                **summary.data(),
-            }
-        )
+        ordinary |= {
+            "outcomeUnit": entry.metadata.outcome_lists[0].unit,
+            "itemCount": sum(len(batch.outcomes.slots) for batch in batches.values()),
+            **summary.data(),
+        }
     return StoredResult(data, ordinary, batches)
 
 
@@ -93,25 +88,27 @@ def skipped_response(entry: ToolRegistryEntry, params: BaseModel) -> dict:
     return data
 
 
-def _outcome(entry: ToolRegistryEntry, field: str, value):
-    if normalize_error(value) is not None or not isinstance(value, Mapping) or "error" not in value:
-        return value
-    for adapter in entry.error_adapters[field]:
-        try:
-            return adapter.validate_python(value)
-        except ValidationError:
-            continue
-    raise ValueError(f"Unrecognized item error in the declared {field} outcome list.")
-
-
-def _outcomes(entry: ToolRegistryEntry, field: str, values) -> list:
-    if not isinstance(values, list):
+def _outcomes(field: str, items: Any) -> list:
+    if not isinstance(items, list):
         raise TypeError(f"Expected an array in the declared {field} outcome list.")
-    return [_outcome(entry, field, value) for value in values]
+    return [_outcome(item) for item in items]
 
 
-def _ordinary_summary(data: Mapping, metadata: CommandMetadata) -> dict:
-    summary: dict[str, Any] = {"kind": "ordinary", "dataType": "object"}
-    if metadata.count_field and is_sequence(items := data.get(metadata.count_field)):
-        summary["itemCount"] = len(items)
-    return summary
+def _outcome(item: Any) -> Any:
+    """An item failed if there is nothing but flags next to its error. One with data, such as copies, is kept."""
+    error = item_error(item)
+    if error is None:
+        return item
+    has_data = any(not isinstance(value, bool | None) and value != [] for key, value in item.items() if key != "error")
+    return item if has_data else _batch_error(error)
+
+
+def _batch_error(error: Mapping) -> BatchError:
+    return BatchError.from_message(error["message"], code=error.get("code", 0))
+
+
+def _count(summary: OutcomeSummary, batch: Batch, unit: str) -> None:
+    for slot in batch.outcomes.slots:
+        summary.add(slot, unit)
+        if slot.is_success and (error := item_error(slot.value)) is not None:
+            summary.add_error(_batch_error(error), "partial", unit)

@@ -1,8 +1,7 @@
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cache
-from importlib import import_module
 from types import UnionType
 from typing import Any, Union
 
@@ -35,7 +34,6 @@ class ToolRegistryEntry:
     identity: tuple[str, str] | None = None
     params_model: ModelOrUnion = None
     output_model: ModelOrUnion = None
-    error_adapters: dict[str, tuple[TypeAdapter, ...]] = field(default_factory=dict)
     image_field: str | tuple[str, ...] | None = None
     image_list_field: str | tuple[str, ...] | None = None
 
@@ -75,7 +73,6 @@ def register_tool_for_dispatch(
     output_model: ModelOrUnion = None,
     metadata: CommandMetadata | None = None,
     identity: tuple[str, str] | None = None,
-    error_adapters: dict[str, tuple[TypeAdapter, ...]] | None = None,
     image_field: str | tuple[str, ...] | None = None,
     image_list_field: str | tuple[str, ...] | None = None,
 ):
@@ -88,14 +85,6 @@ def register_tool_for_dispatch(
 
     if identity is not None:
         metadata = COMMAND_METADATA[identity]
-        fields = {item.field: item.error_types for item in metadata.outcome_lists}
-        if positional := metadata.positional:
-            fields[positional.output_field] = positional.error_types
-        if fields:
-            types = import_module(f"multiconn_archicad.models.{identity[0]}.types")
-            error_adapters = {
-                field: tuple(TypeAdapter(getattr(types, error)) for error in errors) for field, errors in fields.items()
-            }
     arguments_model = _build_tool_arguments_model(name, params_model)
     TOOL_CALLABLE_REGISTRY[name] = ToolRegistryEntry(
         callable=func,
@@ -104,7 +93,6 @@ def register_tool_for_dispatch(
         output_model=output_model,
         metadata=metadata or DEFAULT_METADATA,
         identity=identity,
-        error_adapters=error_adapters or {},
         image_field=image_field,
         image_list_field=image_list_field,
     )

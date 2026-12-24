@@ -77,6 +77,9 @@ def test_metadata_review_detects_added_removed_changed_and_stale_paths():
     stale = replace(contract, positional=replace(contract.positional, input_field="missing"))
     with pytest.raises(ValueError, match="list at 'missing'"):
         validate_source("tapir", commands, document, {("tapir", "Example"): stale})
+    unpaired = replace(contract, paired_inputs=("keys", "missing"))
+    with pytest.raises(ValueError, match="list at 'missing'"):
+        validate_source("tapir", commands, document, {("tapir", "Example"): unpaired})
     exception = replace(contract, positional=None)
     with pytest.raises(ValueError, match="Declare it as positional, or give the reason"):
         validate_source("tapir", commands, document, {("tapir", "Example"): exception})
