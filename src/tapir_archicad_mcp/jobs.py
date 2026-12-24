@@ -49,6 +49,8 @@ class JobSettings:
     # Of all retained results together, on disk.
     max_result_bytes: int = 4 * 1024**3
     max_query_seconds: float = 60
+    # Only for a server on the same computer as its client.
+    allow_files: bool = False
     result_budget: ResultBudget = field(default_factory=ResultBudget)
 
 

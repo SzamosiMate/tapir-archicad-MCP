@@ -178,6 +178,33 @@ Pass the new handle to `properties_set_property_values_of_elements` with `{"$han
 - `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.
 - A query is stopped after 60 seconds by default, or when its tables or its answer need more space than all results may take. A single value can have up to 10 MB. There is no limit on rows.
 
+### Save and load tables
+
+`result_save` writes a table of a retained result to a file, and `result_transform` can use a file as a table. This saves the walls, and later joins the edited file with them:
+
+```json
+{"table": {"$handle": "result:example1"}, "to": {"file": "C:/Projects/walls.xlsx", "table": "Walls"}}
+```
+
+```json
+{
+  "tables": {
+    "edited": {"file": "C:/Projects/walls.xlsx", "table": "Walls"},
+    "walls": {"$handle": "result:example1"}
+  },
+  "sql": "select w.`elementId.guid`, e.fire from walls w join edited e on e.`elementId.guid` = w.`elementId.guid`"
+}
+```
+
+- `.xlsx` is for people. A formula has a value only after the file was saved in Excel. An error such as `#N/A` counts as an empty cell.
+- `.db` (SQLite) is for large or lasting data. It can hold several tables, and is queried without loading it.
+- `.csv` is for other programs. All its values are read as text, so use `num(x)` to calculate.
+- The first row of a sheet or CSV file holds the column names. An empty cell is null.
+- An existing file, or table of a `.db` file, is only replaced with `"overwrite": true`.
+- Files need the default `stdio` transport. Over HTTP they are refused, because they would be on the server's computer.
+
+### Results of earlier commands
+
 Small results that were returned directly can be used too: `archicad_get_job()` lists the `resultHandle` of every completed command.
 
 Clients migrating from `page_token` and `next_page_token` can request `resultMode: "handle"` once and read the retained result through `result_read`. Both handles expire together, and retained results can be read after the original Archicad instance closes.

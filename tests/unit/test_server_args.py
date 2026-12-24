@@ -231,6 +231,17 @@ def test_store_and_query_limits_reach_the_job_settings(monkeypatch, mock_server_
     assert (app_module.job_settings.max_result_bytes, app_module.job_settings.max_query_seconds) == (100_000_000, 300)
 
 
+@pytest.mark.parametrize("transport,allowed", [("stdio", True), ("sse", False), ("streamable-http", False)])
+def test_files_are_only_allowed_for_a_local_client(monkeypatch, mock_server_run, transport, allowed):
+    import tapir_archicad_mcp.app as app_module
+    from tapir_archicad_mcp.server import main
+
+    _clear_http_env(monkeypatch)
+    monkeypatch.setattr(sys, "argv", ["server.py", "--transport", transport])
+    main()
+    assert app_module.job_settings.allow_files is allowed
+
+
 def test_invalid_environment_is_rejected(monkeypatch):
     from tapir_archicad_mcp.server import parse_args
 

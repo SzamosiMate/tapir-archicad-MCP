@@ -7,12 +7,21 @@ import statistics
 import time
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping
-from itertools import batched
+from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from tapir_archicad_mcp.results.database import (
+    DatabaseTable,
+    SheetRows,
+    Source,
+    attach_table,
+    fill_table,
+    quote,
+    use_one_kind_of_number,
+)
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence
 from tapir_archicad_mcp.results.records import column_names
@@ -21,13 +30,9 @@ from tapir_archicad_mcp.results.tables import describe_columns, item_builder
 
 # One value is always held in memory as a whole.
 MAX_VALUE_BYTES = 10_000_000
-_ROWS_AT_ONCE = 1000
-# The names of the filled tables and their row numbers end in $, which no table name of the agent does.
-_POSITION = '"row$"'
 PREVIEW_ROWS = 20
 PREVIEW_BYTES = 8 * 1024
 _PREVIEW_LIST = 10
-_GUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 
 # Functions added to SQLite.
@@ -54,12 +59,6 @@ def _sort_key(text: str) -> tuple[str, str]:
 
 def _collate(left: str, right: str) -> int:
     a, b = _sort_key(left), _sort_key(right)
-    return (a > b) - (a < b)
-
-
-def _collate_guid(left: str, right: str) -> int:
-    """Archicad writes GUIDs in upper or lower case, so the same element can appear both ways."""
-    a, b = left.lower(), right.lower()
     return (a > b) - (a < b)
 
 
@@ -96,7 +95,7 @@ _ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION,
 
 
 def run_query(
-    tables: Mapping[str, Iterable[dict[str, Any]]],
+    tables: Mapping[str, Source],
     sql: str,
     possible: Mapping[str, list[str]] | None = None,
     *,
@@ -108,7 +107,6 @@ def run_query(
     `possible` names the columns a table can have. One that no row has now, but the sql mentions, is null everywhere.
     """
     db = open_database(max_bytes)
-    db.create_collation("guid", _collate_guid)
     columns: dict[str, list[str]] = {}
     sources: dict[str, int] = {}
     storage = Storage(max_bytes)
@@ -130,8 +128,21 @@ def run_query(
             yield complete, None, item
 
     try:
-        for name, records in tables.items():
-            columns[name], sources[name] = _create_table(db, name, records, (possible or {}).get(name, []), sql)
+        files: dict[Path, str] = {}
+        for name, source in tables.items():
+            if isinstance(source, DatabaseTable):
+                columns[name] = attach_table(db, name, source, files)
+                (sources[name],) = db.execute(f"select count(*) from {quote(name)}").fetchone()
+                continue
+            expected = (possible or {}).get(name, [])
+            mentioned = [column for column in expected if _mentions(sql, column)]
+            records = source.records if isinstance(source, SheetRows) else source
+            columns[name], sources[name] = fill_table(db, name, records, mentioned)
+            if isinstance(source, SheetRows):
+                use_one_kind_of_number(db, name)
+            if not sources[name]:
+                # An error message for an empty table lists what it could have.
+                columns[name] = column_names(dict.fromkeys(expected))
         _lock(db, max_seconds)
         names, answer = _fetch(db, sql)
         schema = ListSchema(returned=tuple(name for name in names if name != "error"))
@@ -163,60 +174,12 @@ def _mentions(sql: str, column: str) -> bool:
     )
 
 
-def _create_table(
-    db: sqlite3.Connection, name: str, records: Iterable[dict[str, Any]], possible: list[str], sql: str
-) -> tuple[list[str], int]:
-    """Fill a table in one pass. A column is added at its first value, which shows whether it holds GUIDs."""
-    source = f'"{name}$"'
-    db.execute(f"create table {source} ({_POSITION} integer primary key)")
-    # Every field in order of appearance, and the ones among them that have a value.
-    seen: dict[str, None] = {}
-    filled: dict[str, None] = {}
-    count = 0
-    for chunk in batched(records, _ROWS_AT_ONCE):
-        for record in chunk:
-            for field, value in record.items():
-                if value is not None and field not in filled:
-                    collation = " collate guid" if isinstance(value, str) and _GUID.fullmatch(value) else ""
-                    db.execute(f"alter table {source} add column {_quote(field)}{collation}")
-                    filled[field] = None
-            seen |= dict.fromkeys(record)
-        fields = list(filled)
-        db.execute("begin")
-        db.executemany(
-            f"insert into {source} ({_POSITION}{''.join(f', {_quote(field)}' for field in fields)}) "
-            f"values (?{', ?' * len(fields)})",
-            ([index, *map(record.get, fields)] for index, record in enumerate(chunk, count)),
-        )
-        db.execute("commit")
-        count += len(chunk)
-
-    seen |= dict.fromkeys(column for column in possible if _mentions(sql, column) and not _exists(column, seen))
-    columns = column_names(seen)
-    # The view puts the columns in order and adds the ones without a value.
-    parts = [f"{_POSITION} as row"]
-    for field, column in zip([*(field for field in seen if field != "error"), "error"], columns[1:], strict=True):
-        parts.append(f"{_quote(field) if field in filled else 'null'} as {_quote(column)}")
-    db.execute(f'create view "{name}" as select {", ".join(parts)} from {source}')
-    # An error message for an empty table lists what it could have.
-    return (columns if count else column_names(dict.fromkeys(possible))), count
-
-
-def _quote(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
-
-
-def _exists(column: str, seen: Iterable[str]) -> bool:
-    """As a column, or as the parent of others."""
-    return any(f"{field}.".lower().startswith(f"{column}.".lower()) for field in seen)
-
-
 def _lock(db: sqlite3.Connection, max_seconds: float) -> None:
     for name, function in FUNCTIONS.items():
         db.create_function(name, 1, function, deterministic=True)
     for name, aggregate in AGGREGATES.items():
         db.create_aggregate(name, 1, aggregate)
-    db.create_collation("NOCASE", _collate)
+    db.create_collation("accents", _collate)
     # Without this, a mistyped column in double quotes is silently read as text.
     db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
@@ -227,7 +190,8 @@ def _lock(db: sqlite3.Connection, max_seconds: float) -> None:
 
 
 def _fetch(db: sqlite3.Connection, sql: str) -> tuple[list[str], Iterator[tuple]]:
-    cursor = db.execute(sql)
+    # SQLite's own nocase only knows A to Z. It is still needed for GUIDs, where a Python function would be too slow.
+    cursor = db.execute(re.sub(r"\bcollate\s+nocase\b", "collate accents", sql, flags=re.IGNORECASE))
     if cursor.description is None:
         raise ToolError("The sql must be one select statement.")
     names = [column[0] for column in cursor.description]

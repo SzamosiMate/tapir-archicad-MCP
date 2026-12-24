@@ -151,6 +151,7 @@ def main():
         max_completed_jobs=args.max_completed_jobs,
         max_result_bytes=args.result_store_max_bytes,
         max_query_seconds=args.query_max_seconds,
+        allow_files=args.transport == "stdio",
         result_budget=ResultBudget(args.result_auto_max_bytes, args.result_inline_max_bytes),
     )
     sys.argv = [sys.argv[0]]
