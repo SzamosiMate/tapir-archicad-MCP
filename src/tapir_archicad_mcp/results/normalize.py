@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from tapir_archicad_mcp.results.model import (
     GAP,
     Batch,
+    ListSchema,
     OutcomeSummary,
     StoredResult,
     item_error,
@@ -24,11 +25,23 @@ if TYPE_CHECKING:
     from tapir_archicad_mcp.tools.tool_registry import ToolRegistryEntry
 
 
-def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredResult:
+# Tapir returns an empty item for a write it dropped, such as the second of two values for the same property.
+_UNANSWERED = {
+    "error": {"code": 0, "message": "Archicad gave no answer for this item. Another item may have the same target."}
+}
+
+
+def normalize(
+    entry: ToolRegistryEntry, raw: Any, axis: Batch | None, schemas: Mapping[str, ListSchema]
+) -> StoredResult:
     data = json_value(raw) if raw is not None else {}
     if not isinstance(data, dict):
         raise TypeError("Expected an object as the command result.")
     data = retain_images(entry, data)
+    for field, schema in schemas.items():
+        # Only items that report success must say something. A read may have nothing to say about an element.
+        if "success" in schema.returned and isinstance(data.get(field), list):
+            data[field] = [_UNANSWERED if item == {} else item for item in data[field]]
 
     batches = {}
     summary = OutcomeSummary()
@@ -62,6 +75,7 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
             {**data, contract.output_field: items},
             {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data(), **notice},
             batches,
+            schemas,
         )
 
     ordinary: dict[str, Any] = {"kind": "ordinary"}
@@ -71,7 +85,7 @@ def normalize(entry: ToolRegistryEntry, raw: Any, axis: Batch | None) -> StoredR
             "itemCount": sum(len(batch.outcomes.slots) for batch in batches.values()),
             **summary.data(),
         }
-    return StoredResult(data, ordinary, batches)
+    return StoredResult(data, ordinary, batches, schemas)
 
 
 def skipped_response(entry: ToolRegistryEntry, params: BaseModel) -> dict:

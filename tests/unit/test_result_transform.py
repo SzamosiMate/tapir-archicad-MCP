@@ -112,7 +112,9 @@ async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_pr
     ]
     source = await read(fake_archicad, [1, 2, 3], answers)
     result = await transform("select * from walls", walls=table(source, columns=["fire", "area"]))
-    assert result["summary"]["tables"] == {"walls": 3}
+    columns = ["row", "result.row", "elementId.guid", "fire", "area", "error"]
+    assert result["summary"]["tables"] == {"rows": {"rows": 3, "columns": columns}}
+    assert result["summary"]["sources"] == {"walls": 3}
     assert result["summary"]["preview"] == [
         {"row": 0, **element(1), "fire": "60 min", "area": "1.25", "error": None},
         {"row": 1, **element(2), "fire": None, "area": None, "error": "fire: no value; area: Not available"},
@@ -175,6 +177,52 @@ async def test_an_output_field_that_repeats_an_input_field_keeps_both(fake_archi
     source = await archicad_call_tool(REFRESH, {"port": PORT, "params": {"elements": [element(1)]}}, "handle")
     result = await transform("select `elementId.guid` as a, `result.elementId.guid` as b from t", t=table(source))
     assert result["summary"]["preview"] == [{"a": guid(1), "b": guid(2)}]
+
+
+async def test_a_column_means_the_same_in_every_row(fake_archicad):
+    """The second attribute was not sent by GUID, but its new GUID must not take the place of a sent one."""
+    copies = [{"attributeId": {"guid": guid(n)}} for n in (11, 12)]
+    fake_archicad.on_tapir_command("DuplicateAttributes", {"attributeIds": copies})
+    sent = [
+        {"attributeId": {"guid": guid(1)}, "newName": "A"},
+        {"attributeType": "Layer", "attributeIndex": 3, "newName": "B"},
+    ]
+    name = "attributes_duplicate_attributes"
+    source = await archicad_call_tool(name, {"port": PORT, "params": {"attributes": sent}}, "handle")
+    sql = "select `attributeId.guid` as sent, `result.attributeId.guid` as made from t"
+    preview = (await transform(sql, t=table(source)))["summary"]["preview"]
+    assert preview == [{"sent": guid(1), "made": guid(11)}, {"sent": None, "made": guid(12)}]
+
+
+async def test_a_query_works_the_same_without_data(fake_archicad):
+    """Otherwise a correct query fails only because nothing was found."""
+    fake_archicad.on_tapir_command("GetElementsByCriteria", {"elements": []})
+    params = {"port": PORT, "params": {"types": ["Wall"]}}
+    found = await archicad_call_tool("elements_get_elements_by_criteria", params, "handle")
+    assert found["summary"]["tables"]["elements"]["columns"] == ["row", "elementId.guid", "error"]
+    none = await transform("select `elementId.guid`, row as nr from t", t=table(found))
+    assert none["summary"]["tables"]["rows"] == {"rows": 0, "columns": ["row", "elementId.guid", "nr", "error"]}
+    assert (await transform("select nr from t", t=table(none)))["summary"]["sources"] == {"t": 0}
+    with pytest.raises(ToolError, match=r"no such column: oops.*t: row, elementId.guid, nr, error"):
+        await transform("select oops from t", t=table(none))
+    values = await read(fake_archicad, [], [])
+    result = await transform("select fire from t", t=table(values, columns=["fire", "area"]))
+    assert result["summary"]["preview"] == []
+
+
+async def test_an_optional_field_that_no_item_has_is_null(fake_archicad):
+    source = await read(fake_archicad, [1], [[value("60 min")]], properties=1)
+    result = await transform("select fire, `error` from t", t=table(source, columns=["fire"]))
+    assert result["summary"]["preview"] == [{"fire": "60 min", "error": None}]
+    details = {"detailsOfElements": [{"type": "Wall"}]}
+    fake_archicad.on_tapir_command("GetDetailsOfElements", details)
+    params = {"port": PORT, "params": {"elements": [element(1)]}}
+    source = await archicad_call_tool("elements_get_details_of_elements", params, "handle")
+    result = await transform("select t.type, t.floorIndex from t", t=table(source))
+    assert result["summary"]["preview"] == [{"type": "Wall", "floorIndex": None}]
+    # A field that the query does not mention stays out of select *.
+    result = await transform("select * from t", t=table(source))
+    assert set(result["summary"]["preview"][0]) == {"row", "elementId", "type", "error"}
 
 
 # From results to a write
@@ -360,7 +408,7 @@ async def test_sql_errors_say_what_is_available(sql, parts):
 
 async def test_the_preview_is_bounded_and_wide_tables_are_shortened():
     result = run_query({"t": [{"a": "x" * 1000}] * 30}, "select a from t")
-    assert 0 < len(result.summary["preview"]) < 20 and result.summary["rowCount"] == 30
+    assert 0 < len(result.summary["preview"]) < 20 and result.summary["tables"]["rows"]["rows"] == 30
     assert run_query({"t": [{"a": "x" * 100_000}]}, "select a from t").summary["preview"] == []
     with pytest.raises(ToolError, match="c98, … 52 more"):
         rows("select nothing from t", t=[{f"c{n}": n for n in range(150)}])

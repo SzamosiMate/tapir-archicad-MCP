@@ -6,14 +6,14 @@ import sqlite3
 import statistics
 import time
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
-from tapir_archicad_mcp.results.model import Batch, StoredResult, is_sequence
+from tapir_archicad_mcp.results.model import Batch, ListSchema, StoredResult, is_sequence
 from tapir_archicad_mcp.results.tables import column_names, describe_columns, item_builder
 
 MAX_SECONDS = 5
@@ -91,14 +91,23 @@ _ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION,
 # The query.
 
 
-def run_query(tables: dict[str, list[dict[str, Any]]], sql: str) -> StoredResult:
-    """Rows with a null count as not successful, so a command they are passed to skips and reports them."""
+def run_query(
+    tables: dict[str, list[dict[str, Any]]], sql: str, possible: Mapping[str, list[str]] | None = None
+) -> StoredResult:
+    """Rows with a null count as not successful, so a command they are passed to skips and reports them.
+
+    `possible` names the columns a table can have. One that no row has now, but the sql mentions, is null everywhere.
+    """
     db = sqlite3.connect(":memory:")
     db.create_collation("guid", _collate_guid)
     columns: dict[str, list[str]] = {}
     try:
         for name, records in tables.items():
-            columns[name] = _create_table(db, name, records)
+            others = (possible or {}).get(name, [])
+            columns[name] = _create_table(db, name, records, [column for column in others if _mentions(sql, column)])
+            if not records:
+                # An error message then lists what the table could have.
+                columns[name] = column_names([dict.fromkeys(others)])
         _lock(db)
         names, rows = _fetch(db, sql)
     except (sqlite3.Error, OverflowError) as exc:
@@ -115,19 +124,29 @@ def run_query(tables: dict[str, list[dict[str, Any]]], sql: str) -> StoredResult
     nulls = {name: count for index, name in enumerate(names) if (count := sum(row[index] is None for row in rows))}
     summary = {
         "kind": "query",
-        "rowCount": len(items),
+        # Every handle describes what it offers under tables. What the query read is under sources.
+        "tables": {"rows": {"rows": len(items), "columns": describe_columns(column_names([dict.fromkeys(names)]))}},
+        "sources": {name: len(records) for name, records in tables.items()},
         "rowsWithNull": sum(not slot.is_success for slot in slots),
         "nulls": nulls,
-        "tables": {name: len(records) for name, records in tables.items()},
         "preview": _preview(items),
     }
     # The same tuple serves as rows and as inputs, so a row that is not sent can still be identified later.
-    return StoredResult({"rows": items}, summary, {"rows": Batch(BatchResult(slots), items)})
+    schemas = {"rows": ListSchema(returned=tuple(name for name in names if name != "error"))}
+    return StoredResult({"rows": items}, summary, {"rows": Batch(BatchResult(slots), items)}, schemas)
 
 
-def _create_table(db: sqlite3.Connection, name: str, records: list[dict[str, Any]]) -> list[str]:
+def _mentions(sql: str, column: str) -> bool:
+    # The first test is cheap: element details have thousands of columns.
+    return column.lower() in sql.lower() and bool(
+        re.search(rf"(?<!\w){re.escape(column)}(?![\w.[])", sql, re.IGNORECASE)
+    )
+
+
+def _create_table(db: sqlite3.Connection, name: str, records: list[dict[str, Any]], possible: list[str]) -> list[str]:
     records = [{"result.row" if key == "row" else key: value for key, value in record.items()} for record in records]
-    columns = column_names(records)
+    present = {key.lower() for record in records for key in record}
+    columns = column_names([*records, dict.fromkeys(c for c in possible if c.lower() not in present)])
     definitions = ", ".join(
         '"' + column.replace('"', '""') + '"' + (" collate guid" if _holds_guids(records, column) else "")
         for column in columns
