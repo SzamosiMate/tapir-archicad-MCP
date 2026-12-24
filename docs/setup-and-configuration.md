@@ -59,7 +59,7 @@ The `discovery_list_active_archicads` tool reports ready instances with project 
 - **The bundle fails to install or the server disconnects:** Uninstall the bundle, restart the client, and reinstall it. The first launch can take longer while uv prepares the environment.
 - **No ready Archicad instance appears:** Check that Archicad is running and the Tapir add-on is installed and loaded. Discovery reports missing Tapir or unresponsive instances separately; it also reports version warnings.
 - **A command is slow or its response is lost:** See [long-running commands](#long-running-commands) before repeating an operation that changes a project.
-- **Server logs:** Check `~/.tapir_mcp/logs/tapir_mcp_server.log` (on Windows, under your user profile).
+- **Server logs:** Look in `~/.tapir_mcp/logs` (on Windows, under your user profile). Every running server writes its own file, with its start time and process ID in the name. Files that were not used for 14 days are deleted.
 - **Claude Desktop logs:** On Windows, check `%APPDATA%\Claude\logs\mcp-server-Archicad (Tapir).log`. For the Microsoft Store build, check `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\logs\mcp-server-Archicad (Tapir).log`.
 
 ## Server options
