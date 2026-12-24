@@ -1,6 +1,6 @@
-Implementation plan for the Tapir Archicad MCP handle architecture. P0 delivers reusable stored results, automatic batch outcome propagation, SQL queries over stored results, semantic and size-based output selection, and actionable error summaries. Alignment and presentation are maintained together as Python command metadata. The next stage adds export and import, text patterns and polygon functions.
+Implementation plan for the Tapir Archicad MCP handle architecture. P0 delivers reusable stored results, automatic batch outcome propagation, SQL queries over stored results, semantic and size-based output selection, and actionable error summaries. Alignment and presentation are maintained together as Python command metadata. The next stage stores results on disk, saves and loads tables, splits large reads, and adds text patterns and polygon functions.
 
-Status: P0 (Steps 1 to 12) is implemented; its steps describe what was built and serve as reference. Steps 13 to 15 are accepted and not built yet.
+Status: P0 (Steps 1 to 12) is implemented; its steps describe what was built and serve as reference. Steps 13 to 17 are accepted and not built yet.
 
 # Revisions after the first implementation review
 
@@ -26,7 +26,7 @@ Retain the existing 45-second execution/poll threshold, request-independent exec
 
 The current repository already provides these jobs, job-owned pagination snapshots, command discovery and input-schema retrieval, generated raw API wrappers, and handwritten element queries. It does not yet provide reusable references, per-command batch contracts, output-schema retrieval, size-based delivery policy, or result inspection.
 
-The long-term result tool areas are read, transform, and export. P0 implements bounded result_read and result_transform plus the existing command schema getter extended with optional output schemas.
+The long-term result tool areas are read, transform, and save. P0 implements bounded result_read and result_transform plus the existing command schema getter extended with optional output schemas.
 
 Querying results with SQL is included in P0 because most real workflows need it: copying property values, matching elements by a shared value, numbering, checking and totalling. Spatial relations between elements and arbitrary code execution are excluded; Archicad commands answer the first, and agents that can run code already have their own tools.
 
@@ -46,7 +46,7 @@ The following checkpoints belong to the planned implementation. Complete and ver
 
 6. Include `result_transform` in P0 (Step 7). It needs nothing in the command contracts: tables follow from the shape of the results.
 
-The initial metadata pass reviews alignment, extraction, and automatic presentation together for every exposed command. Later codegen updates review only added or affected entries. Steps 13 to 15 come after it.
+The initial metadata pass reviews alignment, extraction, and automatic presentation together for every exposed command. Later codegen updates review only added or affected entries. Steps 13 to 17 come after it.
 
 # P0 target behavior
 
@@ -162,7 +162,7 @@ Status: built.
 
 Add one directly exposed tool, `result_transform`. It takes result handles as named tables and one read-only SQL query, and returns a new result handle. It never contacts Archicad. The detailed design, test results and open questions are in [Step 7 in detail](Step%207%20-%20querying%20results%20with%20SQL.md).
 
-Engine. Use SQLite from Python's standard library. Each query gets its own in-memory database, locked to reading before the agent's SQL runs, with limits on time, output rows and value size. Do not add a transformation language of our own.
+Engine. Use SQLite from Python's standard library. Each query gets its own temporary database, locked to reading before the agent's SQL runs, with limits on time, total size and value size. Do not add a transformation language of our own.
 
 Tables. One row per item, with its position in `row`, the input that was sent, the fields of its result, and an `error` column. Nested fields use dotted names such as `elementId.guid`; lists are JSON in columns ending in `[]`. The same names in the `select` build the output. A property read becomes one row per element with one column per property, named by the caller. Batch slots are never shown.
 
@@ -290,7 +290,7 @@ Primary existing integration points:
 
 - src/tapir_archicad_mcp/tool_results.py and server.py: bounded rendering and settings. Remove pagination.py and its command pagination wiring.
 
-- tools/custom: result_read and result_transform. The results package holds references, contracts, normalization, delivery, reading, tables and queries.
+- tools/custom: result_read and result_transform. The results package holds references, contracts, normalization, storage, delivery, reading, tables and queries.
 
 - .agents/skills/tapir-mcp-codegen and a new combined command-metadata review skill: one initial model crawl, targeted future review, and deterministic validation.
 
@@ -308,23 +308,74 @@ Use the exact installed/released multiconn dependency for implementation and reg
 
 # Next stage
 
-Steps 13 to 15 are accepted but not built. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). They are independent of each other.
+Steps 13 to 17 are accepted. Step 13 is built, the others are not. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). Steps 14 and 15 build on Step 13. Steps 16 and 17 are independent.
 
-## Step 13 Export and import tables
+## Step 13 Store results on disk
 
-Add one tool, `result_export(table, file)`, that writes a table of a retained result to a `.csv` or `.json` file and returns the path and the number of rows. Let a table of `result_transform` be a CSV file, `{"file": …}`, instead of a handle. Use the existing table code and Python's standard library.
+**Built.** Every retained result has a temporary SQLite database of its own (`results/storage.py`). Each item of a list is a row with its position, whether it succeeded, the input that was sent and the item itself as JSON. The items stay exactly as Archicad returned them, so `result_read`, references and queries work as before.
 
-Confirm first which servers may use files. Proposal: local (stdio) servers only, unless an HTTP server is started with an option that allows it.
+The plan was one file for all results. One database per result is simpler: SQLite keeps a small one in memory, moves a growing one to the temporary folder, and deletes the file when it is closed, even if the server is killed. So there is nothing to clean up after a crash, and a result that expires during a query is still there until the query ends. A query copies the rows into its own temporary database, so it needs no attached files.
 
-Acceptance: a query result and a property read are exported completely, with accented letters readable in Excel; an existing file is kept unless overwriting is requested; an exported file can be read back as a table and joined with a result; a missing, unreadable or oversized file gives a clear error; file access is refused where it is not allowed.
+The query tables are filled by the existing Python rules, row by row, so there is still one set of rules for names, nulls and errors (`results/records.py`).
 
-## Step 14 Text patterns
+Two settings replace the limits on rows and text length:
+
+- `--result-store-max-bytes`, 4 GiB by default: the total size of all retained results. When it is reached, the oldest are removed, as with the limit of 128 jobs. A single result that does not fit is refused, and the error says that the command has already run. While a query runs, its tables and its answer can take up to this much each in addition.
+- `--query-max-seconds`, 60 by default: the time the SQL may take. After 45 seconds the agent gets a job handle, like for a slow command.
+
+A single value in a query is still limited to 10 MB, because one value is always held in memory.
+
+Two moments still need memory for the whole list: receiving Archicad's answer, and building the request when a result is passed to a command. Step 15 removes the first for the commands it can split.
+
+Measured with 200,000 elements and five properties, one million values:
+
+| | Before | Now |
+|---|---|---|
+| Memory kept by the result | 584 MB | about 15 MB, and 63 MB on disk |
+| Extra memory of a query | 609 MB | about 5 MB |
+| Total per value, including building the table | about 15 s | 4 s |
+| Storing the result | – | 6 s |
+| Passing the rows to a command | – | 1.4 s, and 260 MB until it is sent |
+
+## Step 14 Save and load tables
+
+Add one tool, `result_save(table, file)`, that writes a table of a retained result to a file and returns the path and the number of rows. Let a table of `result_transform` be a file, `{"file": …}`, instead of a handle. The file ending decides the format:
+
+| Format | For | Rules |
+|---|---|---|
+| `.db` | large or lasting data | Holds several tables, each with a name. Opened read-only and in place when it is queried. |
+| `.xlsx` | people | Reads the values that Excel calculated for formulas. Written with `openpyxl`. |
+| `.csv` | other programs | UTF-8, readable by Excel. All values arrive as text. |
+
+- The column names are written as they are, such as `elementId.guid`, so a loaded table can be passed to a command.
+- An empty cell is null, so a row with one is not written to Archicad.
+- Text stays text: a code like `001` keeps its zeros in Excel, and a text starting with `=` does not become a formula.
+- A formula without a calculated value is an error that names the cell. It means that the file was never opened and saved in Excel.
+- An existing file or table is only replaced with `overwrite: true`.
+
+Files are allowed for local (stdio) servers. Over HTTP they are refused with an error that says why, because a remote client would otherwise read and write files on the server's computer. Everything else keeps working there. An option that allows one folder can be added when someone needs it.
+
+Acceptance: a query result and a property read come back unchanged from each format, apart from the types CSV cannot hold; an Excel file with formulas, changed and saved by a person, is joined with a result and written to elements; a `.db` file of several million rows is queried without loading it; a missing, unreadable or locked file gives a clear error; file access is refused over HTTP.
+
+## Step 15 Split large reads
+
+Archicad answers a call in one piece, so the server sends a long input list in parts and stores each part as it arrives. The agent still makes one call and gets one handle.
+
+Split only commands that read (`Get…`), answer in input order and return nothing but that list, apart from the `cancelled` flag. The existing metadata and the output schema decide this. Never split a write, because every call is one undo step.
+
+Send two parts at a time and 5,000 items per part, as a setting. Report the progress in `archicad_get_job`. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again. If Archicad can no longer be reached, stop.
+
+The parts are read at different moments, so a change made to the model during a long read can appear in some of them. A long read could always be outdated by its end, so this is documented, not prevented.
+
+Acceptance: a split read gives the same result as a single one, including rows that were never sent; a failed part does not lose the others; the memory does not grow with the length of the list; the size and number of parts are checked once on a large real project before the defaults are fixed.
+
+## Step 16 Text patterns
 
 Add `regexp`, `regexp_extract` and `regexp_replace` to the SQL functions, using the `regex` package with a time limit.
 
 Acceptance: numbers and codes are extracted and replaced; null stays null; no match gives null; an invalid pattern is named in the error; a pattern that would run forever is stopped and the server stays responsive; the tool description lists the functions from the code that registers them.
 
-## Step 15 Polygon functions
+## Step 17 Polygon functions
 
 Add `polygon_area` and `polygon_contains` for the point lists that Archicad returns, with the arcs beside them as an optional argument.
 
@@ -332,4 +383,4 @@ Acceptance: areas of straight and curved outlines match the values Archicad repo
 
 ## Limits
 
-Keep the directly exposed tool set small. Add no persistence, automatic retries, agent wake-up, native task scheduling, or arbitrary code execution.
+Keep the directly exposed tool set small. Handles stay temporary; only a file that was saved explicitly outlives the server. The server connects to no other service, such as Google Sheets or Postgres, and converts no model formats, such as IFC. Comparing a table with the model and writing back the differences is a query, not a feature. Add no automatic retries, agent wake-up, native task scheduling, or arbitrary code execution.

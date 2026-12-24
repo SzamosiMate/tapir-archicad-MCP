@@ -54,7 +54,7 @@ The assistant can list ready instances, their project names and ports, and repor
 
 ## How it works
 
-Your MCP client runs this server, which connects to Archicad through [`multiconn_archicad`](https://github.com/SzamosiMate/multiconn_archicad). The server exposes five MCP tools for finding instances, searching and browsing commands, looking up their schemas, executing commands, and checking long-running jobs. Your assistant can search for several workflow steps at once and narrow results by command group.
+Your MCP client runs this server, which connects to Archicad through [`multiconn_archicad`](https://github.com/SzamosiMate/multiconn_archicad). The server exposes seven MCP tools for finding instances, searching and browsing commands, looking up their schemas, executing commands, checking long-running jobs, and reading and combining their results. Your assistant can search for several workflow steps at once and narrow results by command group.
 
 ## Important to know
 
