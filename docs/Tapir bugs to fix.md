@@ -16,6 +16,7 @@ A log of what testing this MCP server uncovered, to be handed to a separate sess
 | 4 | `ChangeSelectionOfElements` | Reports success for elements hidden in 3D that are not selected | Live |
 | 5 | `GetGDLParametersOfElements` | Returns errors that its schema does not allow | Live and in the source |
 | 6 | `CreatePropertyDefinitions` | Does not say that the name already exists | Live and in the source |
+| 7 | `SetPropertyValuesOfElements` | Drops the second value for the same property without an error | Live and in the source |
 
 ## 1. `GetDetailsOfElements`: `elementId` is nested twice
 
@@ -93,6 +94,18 @@ Our server no longer depends on this. Before, one invalid element made the whole
 Creating a property whose name already exists in the group returns only `failed to create the property`. One test agent tried twice and then gave up.
 
 **Fix:** in `ExplainRefusedPropertyDefinition` (`PropertyCommands.cpp`, near line 3480), look for the same name in the group and say so, ideally with the GUID of the existing property.
+
+## 7. `SetPropertyValuesOfElements`: a repeated target is dropped silently
+
+**Send:** two entries in `elementPropertyValues` for the same element and property, with the values `first` and `second`.
+
+**Returns:** `[{"success": true}, {}]`. The property holds `first`.
+
+**Cause** (3.1.0 source): `PropertyCommands.cpp:1656` adds the pair to `resultIndices` without checking whether it is already there, so the result of the second entry is never filled in.
+
+**Fix:** answer the repeated entry with an error, as `SetPropertyValuesOfAttributes` already does (`PropertyCommands.cpp:2271`).
+
+Our server now counts an empty answer to a write as failed, so the dropped value is visible.
 
 ## Small improvements
 

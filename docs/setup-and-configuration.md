@@ -124,7 +124,7 @@ If a response is lost, call `archicad_get_job()` to list recent jobs before repe
 
 Set `resultMode` alongside the `name` and `arguments` of `archicad_call_tool`. `auto` returns small informative results inline and delivers large results, bare ID lists, and many acknowledgement batches by handle. `inline` requests inline data up to the configured inline limit. If it is exceeded, the response includes a result handle and the reason. `handle` always returns a result handle on successful completion. A slow command first returns a job handle in any mode. Poll with `archicad_get_job` to receive the originally requested delivery mode.
 
-A fast inline response contains the command data directly. A completed inline poll puts the same data in its `result` field. Handle delivery includes `resultHandle` and a summary. `summary.tables` lists every returned list with its number of rows and its columns, and `notices` shows everything else, such as a status, a count or warnings.
+A fast inline response contains the command data directly. A completed inline poll puts the same data in its `result` field. Handle delivery includes `resultHandle` and a summary. `summary.tables` lists every returned list with its number of rows and its columns, and `notices` shows everything else, such as a status, a count or warnings. If Archicad returns a different number of results than items were sent, the answer always comes as a handle with a `warning`, because the results may not line up.
 
 Limits are UTF-8 bytes of compact JSON; at about four bytes per token, the defaults are roughly 8,000 and 32,000 tokens. CLI flags override environment values. Limits must be positive, and the automatic limit must be at most the explicit inline limit.
 
@@ -149,7 +149,7 @@ Incomplete items of any other list are left out and counted under `summary.notSe
 
 To inspect a snapshot, call `result_read` with `resultHandle` and a `path`, for example `["detailsOfElements"]` for the list or `["detailsOfElements", 12]` for one item. Repeat the same path with the returned `continuation` while `truncated` is true. Each entry identifies its original path. A large object can span several entries at child paths, and a long string can span entries with character offsets.
 
-Handle summaries group errors by Archicad code. Counts distinguish failed items from failures inherited from an earlier command. An item that was only partly done, such as a layout created without its drawing, counts as successful and its error is listed with the state `partial`. If there are more groups than fit in the summary, use the omitted counts and list the errors with `result_transform`, for example ``select `elementId.guid`, error from written where error is not null``.
+Handle summaries group errors by Archicad code. Counts distinguish failed items from failures inherited from an earlier command. An item that was only partly done, such as a layout created without its drawing, counts as successful and its error is listed with the state `partial`. An empty answer to a write counts as failed: Tapir gives one, for example, to the second of two values for the same property. If there are more groups than fit in the summary, use the omitted counts and list the errors with `result_transform`, for example ``select `elementId.guid`, error from written where error is not null``.
 
 ### Transform results with SQL
 
@@ -167,11 +167,12 @@ Handle summaries group errors by Archicad code. Counts distinguish failed items 
 
 Pass the new handle to `properties_set_property_values_of_elements` with `{"$handle": "result:…", "path": ["rows"]}`.
 
-- Every item of the list is a table row. It starts with the input that was sent, followed by the fields of its result. `row` is its position and `error` says what failed.
+- Every item of the list is a table row. It starts with the input that was sent, followed by the fields of its result. A result field with the name of a sent one is called `result.<name>`. `row` is its position and `error` says what failed.
 - Column names describe nesting: `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON. The names in the `select` build the output items the same way.
 - `columns` is optional. It names the entries of the list inside each item, so each entry gets a column of its own. For a property read, give one name per property, in the order they were read.
 - `properties_get_property_values_of_elements` returns rounded display text. To calculate, use `properties_get_typed_property_values_of_elements`, which returns exact numbers: a property named `area` is then in the column `area.propertyValue.value`. Alternatively read with `useSIUnits: true` and convert with `num(x)`.
 - A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
+- The response lists the new table under `summary.tables`, like any other handle, and the number of rows it read under `summary.sources`.
 - `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.
 - A query is stopped after 5 seconds, 200,000 rows or 10 MB in one value.
 

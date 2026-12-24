@@ -13,6 +13,8 @@ The first implementation was reviewed against this plan. These decisions replace
 - Results are transformed by one separate tool, `result_transform`, which runs read-only SQL in SQLite and returns a new handle (Step 7). It replaces the two-dimensional handle design, and moves the planned P1 `result_transform` into P0. Commands never transform data while resolving a reference: a reference is only `$handle` and `path`, and inserts the stored items unchanged.
 - Descriptions of results follow from their shape, not from metadata. A handle response lists every returned list with its rows and columns under `summary.tables`, and shows everything else (status, counts, warnings) under `notices`. The metadata has no field for either.
 - Incomplete rows are never dropped silently. A command whose results do not follow the list counts them under `summary.notSent`. A command that matches two lists by position refuses them; the metadata names such lists as `paired_inputs`.
+- Column names come from the schema of the command, not from the data. A returned field with the name of a sent one is always `result.<name>`, and an empty list keeps its columns.
+- An empty answer to a write is a failed item. A result that may not line up with its input is always delivered as a handle, because only that shows the warning.
 - Every command schema lists the columns of the returned lists under `returns`. An output schema over 20 KB is replaced by a short note.
 - `result_read` takes only a path and a continuation. Listing errors, filtering and ranges are queries. The filtered state is gone, because a query returns a new, shorter list.
 
