@@ -30,6 +30,8 @@ def _clear_http_env(monkeypatch):
         "TAPIR_MCP_MAX_COMPLETED_JOBS",
         "TAPIR_MCP_RESULT_AUTO_MAX_BYTES",
         "TAPIR_MCP_RESULT_INLINE_MAX_BYTES",
+        "TAPIR_MCP_RESULT_STORE_MAX_BYTES",
+        "TAPIR_MCP_QUERY_MAX_SECONDS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -188,6 +190,9 @@ def test_job_configuration_defaults_and_environment_cli_precedence(monkeypatch):
         ("--max-completed-jobs", "0"),
         ("--max-completed-jobs", "-1"),
         ("--max-completed-jobs", "1.5"),
+        ("--result-store-max-bytes", "1000000"),
+        ("--result-store-max-bytes", "4GB"),
+        ("--query-max-seconds", "0"),
     ],
 )
 def test_invalid_job_configuration_fails_at_startup(monkeypatch, flag, value):
@@ -210,6 +215,20 @@ def test_invalid_environment_can_be_overridden_and_settings_reach_lifespan(monke
     main()
     assert app_module.job_settings.job_ttl_seconds == 0
     assert app_module.job_settings.async_threshold_seconds == 3
+
+
+def test_store_and_query_limits_reach_the_job_settings(monkeypatch, mock_server_run):
+    import tapir_archicad_mcp.app as app_module
+    from tapir_archicad_mcp.server import main
+
+    _clear_http_env(monkeypatch)
+    monkeypatch.setattr(sys, "argv", ["server.py"])
+    main()
+    assert (app_module.job_settings.max_result_bytes, app_module.job_settings.max_query_seconds) == (4 * 1024**3, 60)
+    monkeypatch.setenv("TAPIR_MCP_RESULT_STORE_MAX_BYTES", "100000000")
+    monkeypatch.setattr(sys, "argv", ["server.py", "--query-max-seconds", "300"])
+    main()
+    assert (app_module.job_settings.max_result_bytes, app_module.job_settings.max_query_seconds) == (100_000_000, 300)
 
 
 def test_invalid_environment_is_rejected(monkeypatch):

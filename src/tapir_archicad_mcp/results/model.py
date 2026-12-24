@@ -17,14 +17,18 @@ def json_value(value: Any) -> Any:
     return value.model_dump(mode="json", by_alias=True, exclude_unset=True) if isinstance(value, BaseModel) else value
 
 
+_SCALARS = (str, bytes, int, float, dict, type(None))
+
+
 def is_sequence(value: Any) -> bool:
-    return isinstance(value, Sequence) and not isinstance(value, (str, bytes))
+    # The plain types first: checking against an abstract class is slow, and this runs for every stored value.
+    return not isinstance(value, _SCALARS) and isinstance(value, (list, tuple, Sequence))
 
 
 def item_error(item: Any) -> Mapping | None:
     """The error a returned item carries, whatever else is in it."""
-    error = item.get("error") if isinstance(item, Mapping) else None
-    return error if isinstance(error, Mapping) and isinstance(error.get("message"), str) else None
+    error = item.get("error") if isinstance(item, (dict, Mapping)) else None
+    return error if isinstance(error, (dict, Mapping)) and isinstance(error.get("message"), str) else None
 
 
 class Gap:
@@ -96,6 +100,8 @@ class StoredResult:
     summary: dict
     batches: Mapping[str, Batch] = field(default_factory=dict)
     schemas: Mapping[str, ListSchema] = field(default_factory=dict)
+    # Bytes on disk, once it is stored.
+    size: int = 0
 
 
 # Summaries computed once while normalizing.

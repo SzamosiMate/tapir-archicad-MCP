@@ -17,12 +17,12 @@ from tapir_archicad_mcp.results.references import Path, select
 _MAX_READ_IMAGES = 8
 
 
-def _items(data: Any, path: list) -> Iterator[tuple[list, Any]]:
-    """The selected value, or its entries when it is a list."""
+def _items(data: Any, path: list, start: int) -> Iterator[tuple[int, list, Any]]:
+    """The selected value, or its entries when it is a list, from a position on."""
     value = select(data, path)
     if is_sequence(value) and value:
-        return (([*path, index], item) for index, item in enumerate(value))
-    return iter([(path, value)])
+        return ((index, [*path, index], value[index]) for index in range(start, len(value)))
+    return iter([(0, path, value)][start:])
 
 
 def _pieces(path: list, value: Any, limit: int, skip: int = 0) -> Iterator[dict]:
@@ -54,7 +54,7 @@ def _pieces(path: list, value: Any, limit: int, skip: int = 0) -> Iterator[dict]
 
 def _entries(selected: Iterator, start: int, fragment: int, piece_limit: int) -> Iterator[tuple[tuple, dict]]:
     """Bounded entries in stored order, each with its continuation position (item, fragment)."""
-    for item_number, (path, value) in enumerate(islice(selected, start, None), start):
+    for item_number, path, value in selected:
         skip = fragment if item_number == start else 0
         for part_number, entry in enumerate(_pieces(path, value, piece_limit, skip), skip):
             yield (item_number, part_number), entry
@@ -95,7 +95,7 @@ def read_result(
     records: list[tuple[tuple, dict]] = []
     next_position = None
     used_bytes, images = _ENVELOPE_BYTES, 0
-    for position, entry in _entries(_items(result.data, path), start, fragment, piece_limit):
+    for position, entry in _entries(_items(result.data, path, start), start, fragment, piece_limit):
         encoded = encode(entry, max_images=_MAX_READ_IMAGES)
         size = len(encoded.text.encode()) + 1
         full = len(records) == max_entries or (

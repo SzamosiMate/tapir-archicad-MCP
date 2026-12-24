@@ -5,9 +5,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from payloads import archicad_call_tool, archicad_get_job
 
 from tapir_archicad_mcp.app import mcp
-from tapir_archicad_mcp.results import query
 from tapir_archicad_mcp.results.query import AGGREGATES, FUNCTIONS, run_query
-from tapir_archicad_mcp.results.tables import Table, flatten, item_builder
+from tapir_archicad_mcp.results.records import cells, leaves
+from tapir_archicad_mcp.results.tables import Table, item_builder
 from tapir_archicad_mcp.tools.custom import result_tools
 
 pytestmark = pytest.mark.asyncio
@@ -47,8 +47,12 @@ async def transform(sql, **tables):
     return (await result_tools.result_transform(models, sql)).structured_content
 
 
-def rows(sql, **tables):
-    return run_query(tables, sql).data["rows"]
+def table_cells(item):
+    return cells(leaves(item))
+
+
+def rows(sql, limits=None, **tables):
+    return tuple(run_query(tables, sql, **(limits or {})).data["rows"])
 
 
 async def read(fake_archicad, numbers, answers, properties=2):
@@ -78,7 +82,7 @@ async def write(fake_archicad, source, results):
     ],
 )
 async def test_items_survive_flattening_and_rebuilding(item):
-    record = flatten(item)
+    record = cells(leaves(item))
     assert not any(isinstance(cell, (dict, list)) for cell in record.values())
     assert item_builder(list(record))(tuple(record.values())) == item
 
@@ -292,7 +296,7 @@ async def test_pairing_by_position_keeps_the_longer_list():
 
 
 async def test_lists_become_json_for_json_each():
-    records = [flatten({"id": "a", "parts": [{"n": 1}, {"n": 2}]})]
+    records = [table_cells({"id": "a", "parts": [{"n": 1}, {"n": 2}]})]
     split = "select t.id, json_extract(p.value, '$.n') as n from t, json_each(t.`parts[]`) p"
     assert rows(split, t=records) == ({"id": "a", "n": 1}, {"id": "a", "n": 2})
     assert rows("select `parts[]` from t", t=records) == ({"parts": [{"n": 1}, {"n": 2}]},)
@@ -328,9 +332,9 @@ async def test_guids_match_in_either_case():
     """Archicad's answers and the sent inputs can write the same GUID differently."""
     low, high = "f18fa98c-bfc2-4e15-8779-3d1e77606a31", "F18FA98C-BFC2-4E15-8779-3D1E77606A31"
     tables = {
-        "a": [{"guid": None}, flatten({"guid": high})],
+        "a": [{"guid": None}, table_cells({"guid": high})],
         "b": [{"guid": low, "n": 1}],
-        "c": [flatten({"items": [{"guid": low}]})],
+        "c": [table_cells({"items": [{"guid": low}]})],
     }
     assert rows("select a.guid, b.n from a join b on b.guid = a.guid", **tables) == ({"guid": high, "n": 1},)
     for sql in (
@@ -373,21 +377,19 @@ async def test_only_reading_is_allowed(sql, tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())
 
 
-async def test_runaway_queries_are_stopped(monkeypatch):
-    monkeypatch.setattr(query, "MAX_SECONDS", 0.2)
-    monkeypatch.setattr(query, "MAX_ROWS", 50)
-    records = [{"a": "x"}] * 10
+async def test_runaway_queries_are_stopped():
+    records = [{"a": "x" * 1000}] * 100
     endless = "with recursive c(x) as (select 1 union all select x + 1 from c) select max(x) from c"
     with pytest.raises(ToolError, match="stopped after 0.2 seconds"):
-        rows(endless, t=records)
-    with pytest.raises(ToolError, match="too much data"):
-        rows("select a.a from t a, t b", t=records)
+        rows(endless, {"max_seconds": 0.2}, t=records)
+    # The limit counts bytes, so the table itself fits and its product with itself does not.
+    with pytest.raises(ToolError, match="results may take 1 MB"):
+        rows("select a.a from t a, t b", {"max_bytes": 1_000_000}, t=records)
     with pytest.raises(ToolError, match="too big"):
         rows("select hex(zeroblob(9000000)) as big", t=records)
-    monkeypatch.setattr(query, "MAX_TEXT_CHARS", 1000)
-    with pytest.raises(ToolError, match="too much data"):
-        rows("select printf('%.*c', 600, 'x') as big from t", t=records)
-    assert len(rows("select a from t", t=records)) == 10
+    with pytest.raises(ToolError, match="results may take 0 MB"):
+        rows("select count(*) from t", {"max_bytes": 50_000}, t=records)
+    assert len(rows("select a from t", {"max_bytes": 1_000_000}, t=records)) == 100
 
 
 @pytest.mark.parametrize(

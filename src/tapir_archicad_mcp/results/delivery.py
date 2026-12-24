@@ -6,11 +6,13 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ImageContent, TextContent
 
 from tapir_archicad_mcp.results.budget import JSON_ENCODER, ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Presentation
 from tapir_archicad_mcp.results.model import Gap, StoredResult, is_sequence
+from tapir_archicad_mcp.results.storage import keep
 from tapir_archicad_mcp.results.tables import describe_tables
 
 
@@ -91,10 +93,25 @@ class Completion:
     handle_reason: str | None
     notices: dict
 
+    @property
+    def size(self) -> int:
+        return self.result.size
+
 
 def complete(
-    result: StoredResult, metadata: CommandMetadata, mode: ResultMode, budget: ResultBudget, *, referenced: bool = False
+    result: StoredResult,
+    metadata: CommandMetadata,
+    mode: ResultMode,
+    budget: ResultBudget,
+    max_bytes: int,
+    *,
+    referenced: bool = False,
 ) -> Completion:
+    try:
+        result = keep(result, max_bytes)
+    except ToolError as exc:
+        # The command has already run, so do not suggest that nothing happened.
+        raise ToolError(f"The command has finished in Archicad, but its answer is lost. {exc}") from None
     root = result.data
     if mode is ResultMode.HANDLE:
         reason = "requested"

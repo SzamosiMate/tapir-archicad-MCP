@@ -95,6 +95,8 @@ async def result_transform(
         loaded = {name: table_rows(name, table, result) for name, (table, result) in sources.items()}
         rows = {name: records for name, (records, _) in loaded.items()}
         possible = {name: columns for name, (_, columns) in loaded.items()}
-        return Completion(run_query(rows, sql, possible), "query", {})
+        limits = store.settings
+        result = run_query(rows, sql, possible, max_seconds=limits.max_query_seconds, max_bytes=limits.max_result_bytes)
+        return Completion(result, "query", {})
 
     return await deliver_job(store, store.submit("result_transform", None, {"sql": sql}, execute))
