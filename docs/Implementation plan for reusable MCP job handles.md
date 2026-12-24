@@ -1,6 +1,6 @@
 Implementation plan for the Tapir Archicad MCP handle architecture. P0 delivers reusable stored results, automatic batch outcome propagation, SQL queries over stored results, semantic and size-based output selection, and actionable error summaries. Alignment and presentation are maintained together as Python command metadata. The next stage stores results on disk, saves and loads tables, splits large reads, and adds text patterns and polygon functions.
 
-Status: P0 (Steps 1 to 12) is implemented; its steps describe what was built and serve as reference. Steps 13 to 17 are accepted and not built yet.
+Status: P0 (Steps 1 to 12) is implemented; its steps describe what was built and serve as reference. Steps 13 to 15 are built too. Steps 16 and 17 are accepted and not built yet.
 
 # Revisions after the first implementation review
 
@@ -308,7 +308,7 @@ Use the exact installed/released multiconn dependency for implementation and reg
 
 # Next stage
 
-Steps 13 to 17 are accepted. Steps 13 and 14 are built, the others are not. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). Steps 14 and 15 build on Step 13. Steps 16 and 17 are independent.
+Steps 13 to 17 are accepted. Steps 13 to 15 are built, the others are not. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). Steps 14 and 15 build on Step 13. Steps 16 and 17 are independent.
 
 ## Step 13 Store results on disk
 
@@ -325,7 +325,7 @@ Two settings replace the limits on rows and text length:
 
 A single value in a query is still limited to 10 MB, because one value is always held in memory.
 
-Two moments still need memory for the whole list: receiving Archicad's answer, and building the request when a result is passed to a command. Step 15 removes the first for the commands it can split.
+Two moments still need memory for the whole list: receiving Archicad's answer, and building the request when a result is passed to a command. Step 15 removes the first for long reads.
 
 Measured with 200,000 elements and five properties, one million values:
 
@@ -371,19 +371,32 @@ Tested with real Excel and Archicad: walls were saved to Excel, a formula column
 
 ## Step 15 Split large reads
 
-Archicad answers a call in one piece, so the server sends a long input list in parts and stores each part as it arrives. The agent still makes one call and gets one handle.
+**Built** (`results/parts.py`, `_send_parts` in `tools/custom/functions.py`, `ArchicadGate` in `request_lifecycle.py`). Archicad answers a call in one piece, so the server sends a long input list in parts and stores each part as it arrives. The agent still makes one call and gets one handle.
 
-Split only commands that read (`Get…`), answer in input order and return nothing but that list, apart from the `cancelled` flag. The existing metadata and the output schema decide this. Never split a write, because every call is one undo step.
+Split only commands that read (`Get…`), answer in input order and return nothing but that list, apart from the `cancelled` flag. The existing metadata and the output schema decide this; 188 commands qualify. Never split a write, because every call is one undo step.
 
 **Send all parts at once.** Archicad runs one command at a time, in the order in which they arrive, and lets the others wait. While it works, nobody can edit the project by hand. So if all parts are waiting before the first one is done, only a command that arrives between them can change the model.
 
-- Commands of this server to the same Archicad are held back until the last part is answered. They would have to wait in Archicad's queue anyway, and there a small command can overtake a large one that is still being sent.
+- Commands of this server to the same Archicad are held back until the last part is answered, and the parts wait until the commands before them are done. They would have to wait in Archicad's queue anyway, and there a small command can overtake a large one that is still being sent.
 - Commands of other programs can only slip in during the moment the parts are being sent. This is documented, not prevented.
-- A waiting command cannot be taken back. It runs even if its sender disconnects. So a long read cannot be cancelled, and Archicad is blocked until it ends. The tool description has to say so.
+- A waiting command cannot be taken back. It runs even if its sender disconnects. So a long read cannot be cancelled, and Archicad is blocked until it ends. The tool description says so. Listing the open Archicads has to wait too, because it asks each of them.
 
-Use 5,000 items per part, as a setting, but never more than 1,000 parts, because that is the longest queue that was tested. Each part is read and stored as soon as it arrives. Report the progress in `archicad_get_job`. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again.
+A part has 5,000 items, which `--read-part-items` changes. There are never more than 1,000 parts, because that is the longest queue that was tested; a longer list gets larger parts. Each part is stored as soon as it arrives, in any order. `archicad_get_job` shows how many items are done. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again. If all parts fail, the call fails.
 
-Acceptance: a split read gives the same result as a single one, including rows that were never sent; a write sent during a split read is visible in none of its parts; a failed part does not lose the others; the memory does not grow with the length of the list; parts that wait for many minutes are still answered; the size of the parts is checked once on a large real project before the default is fixed.
+Tested on a small demo project, with the same walls repeated:
+
+| Read | Time | Memory |
+|---|---|---|
+| 20,000 elements × 20 properties, one call | 7.6 s | 343 MB |
+| The same in 4 parts | 5.6 s | 166 MB |
+| 60,000 × 20 in 12 parts, with a write sent after 2 s | 14.5 s | 323 MB |
+| 200,000 × 5 in 40 parts | 20 s | about 540 MB |
+
+- Both ways gave the same values, and the write was visible in none of the parts.
+- The answers no longer add up in memory. The request still does: about 2.3 KB per element, or 465 MB for 200,000 elements, until the read ends.
+- 24 reads of 31 MB each and a small command behind them were queued at once. All were answered in full, the last after waiting 260 seconds. Longer waits are not tested.
+
+Still open: check the size of the parts once on a large real project. Reads are slower there, above all those of measures.
 
 ## Step 16 Text patterns
 

@@ -107,6 +107,12 @@ def parse_args() -> argparse.Namespace:
         help="Disk space for all retained results; the oldest are removed first (default: 4 GiB).",
     )
     parser.add_argument(
+        "--read-part-items",
+        type=_positive_int,
+        default=os.getenv("TAPIR_MCP_READ_PART_ITEMS", str(JobSettings.read_part_items)),
+        help="A read of more items than this is sent to Archicad in parts of this size (default: 5000).",
+    )
+    parser.add_argument(
         "--query-max-seconds",
         type=_positive_float,
         default=os.getenv("TAPIR_MCP_QUERY_MAX_SECONDS", str(JobSettings.max_query_seconds)),
@@ -151,6 +157,7 @@ def main():
         max_completed_jobs=args.max_completed_jobs,
         max_result_bytes=args.result_store_max_bytes,
         max_query_seconds=args.query_max_seconds,
+        read_part_items=args.read_part_items,
         allow_files=args.transport == "stdio",
         result_budget=ResultBudget(args.result_auto_max_bytes, args.result_inline_max_bytes),
     )

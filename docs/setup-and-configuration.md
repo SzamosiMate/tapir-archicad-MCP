@@ -79,6 +79,7 @@ Pass flags to `archicad-server` after its name, or set the corresponding environ
 | `--max-completed-jobs` | `TAPIR_MCP_MAX_COMPLETED_JOBS` | `128` | Maximum retained finished jobs |
 | `--result-store-max-bytes` | `TAPIR_MCP_RESULT_STORE_MAX_BYTES` | `4294967296` | Disk space for all retained results, in the temporary folder. At least 64 MiB. |
 | `--query-max-seconds` | `TAPIR_MCP_QUERY_MAX_SECONDS` | `60` | Longest time an SQL query may run |
+| `--read-part-items` | `TAPIR_MCP_READ_PART_ITEMS` | `5000` | A read of more items than this is sent to Archicad in parts of this size |
 | `--result-auto-max-bytes` | `TAPIR_MCP_RESULT_AUTO_MAX_BYTES` | `32768` | UTF-8 JSON limit for automatic inline delivery and result reads |
 | `--result-inline-max-bytes` | `TAPIR_MCP_RESULT_INLINE_MAX_BYTES` | `131072` | UTF-8 JSON limit for explicit inline delivery |
 
@@ -119,6 +120,8 @@ Commands normally return their result directly. If a command takes longer than 4
 ```
 
 Call `archicad_get_job(job_handle="job:83af21...")` to check it; repeat while the status is `running`. The final status is `completed` or `failed`. If your client times out sooner, lower `--async-threshold-seconds`.
+
+A read of more than 5,000 items is sent to Archicad in parts, and its answer is one result as usual. While it runs, `progress` shows how many items are done. All parts are sent at once, so that nothing can change the project between them. This also means that the read cannot be stopped, and that Archicad does nothing else until it ends: other commands, and listing the open Archicads, wait. If a part fails, only its items are failed. Read them again with a query for the rows that have an `error`.
 
 If a response is lost, call `archicad_get_job()` to list recent jobs before repeating a command that changes the project. Cancelling a request does not stop a command already started, and retrying it may duplicate changes. Jobs remain available across HTTP client reconnects while the server is running, but are lost on restart. Finished jobs expire after 24 hours by default, with at most 128 retained. If their results need more disk space than allowed, the oldest are removed earlier. The temporary files are deleted when the server stops.
 

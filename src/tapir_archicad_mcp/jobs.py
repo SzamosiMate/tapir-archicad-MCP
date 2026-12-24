@@ -49,6 +49,8 @@ class JobSettings:
     # Of all retained results together, on disk.
     max_result_bytes: int = 4 * 1024**3
     max_query_seconds: float = 60
+    # A read of more items than this is sent in parts.
+    read_part_items: int = 5000
     # Only for a server on the same computer as its client.
     allow_files: bool = False
     result_budget: ResultBudget = field(default_factory=ResultBudget)
@@ -100,6 +102,8 @@ class Job:
     # Written before status, so a reader that sees a final status also sees its outcome.
     result: Any = None
     error: dict | None = None
+    # How far a read in parts has come.
+    progress: dict = field(default_factory=dict)
     future: Future = field(init=False, repr=False)
     completion: asyncio.Future | None = field(default=None, init=False, repr=False)
 
@@ -113,6 +117,7 @@ class Job:
             "status": self.status.value,
             "submittedAt": self.submitted_at,
             "completedAt": self.completed_at,
+            **(self.progress if self.status is JobStatus.RUNNING else {}),
             "argumentsPreview": self.arguments_preview,
         }
 
@@ -169,6 +174,9 @@ class JobStore:
             error = _failure_details(exc)
         self._complete(job, result, error)
         log.info("[%s] Execution end: %s", job.handle, job.status)
+
+    def report(self, handle: str, done: int, total: int) -> None:
+        self._jobs[handle].progress = {"progress": {"itemsDone": done, "itemsTotal": total}}
 
     @locked
     def _complete(self, job: Job, result: Any, error: dict | None) -> None:

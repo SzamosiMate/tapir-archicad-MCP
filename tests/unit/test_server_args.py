@@ -32,6 +32,7 @@ def _clear_http_env(monkeypatch):
         "TAPIR_MCP_RESULT_INLINE_MAX_BYTES",
         "TAPIR_MCP_RESULT_STORE_MAX_BYTES",
         "TAPIR_MCP_QUERY_MAX_SECONDS",
+        "TAPIR_MCP_READ_PART_ITEMS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -193,6 +194,7 @@ def test_job_configuration_defaults_and_environment_cli_precedence(monkeypatch):
         ("--result-store-max-bytes", "1000000"),
         ("--result-store-max-bytes", "4GB"),
         ("--query-max-seconds", "0"),
+        ("--read-part-items", "0"),
     ],
 )
 def test_invalid_job_configuration_fails_at_startup(monkeypatch, flag, value):
@@ -226,8 +228,9 @@ def test_store_and_query_limits_reach_the_job_settings(monkeypatch, mock_server_
     main()
     assert (app_module.job_settings.max_result_bytes, app_module.job_settings.max_query_seconds) == (4 * 1024**3, 60)
     monkeypatch.setenv("TAPIR_MCP_RESULT_STORE_MAX_BYTES", "100000000")
-    monkeypatch.setattr(sys, "argv", ["server.py", "--query-max-seconds", "300"])
+    monkeypatch.setattr(sys, "argv", ["server.py", "--query-max-seconds", "300", "--read-part-items", "2000"])
     main()
+    assert app_module.job_settings.read_part_items == 2000
     assert (app_module.job_settings.max_result_bytes, app_module.job_settings.max_query_seconds) == (100_000_000, 300)
 
 

@@ -114,10 +114,10 @@ def run_query(
     first: list = []
     incomplete = 0
 
-    def rows() -> Iterator[tuple[bool, None, Any]]:
+    def rows() -> Iterator[tuple[int, bool, None, Any]]:
         nonlocal incomplete
         build = item_builder(names)
-        for row in answer:
+        for position, row in enumerate(answer):
             item = build(row)
             complete = None not in row
             if not complete:
@@ -125,7 +125,7 @@ def run_query(
                 nulls.update(name for name, value in zip(names, row, strict=True) if value is None)
             if len(first) < PREVIEW_ROWS:
                 first.append(item)
-            yield complete, None, item
+            yield position, complete, None, item
 
     try:
         files: dict[Path, str] = {}

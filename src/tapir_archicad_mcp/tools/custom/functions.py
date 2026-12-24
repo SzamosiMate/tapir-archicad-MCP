@@ -2,6 +2,9 @@ import asyncio
 import inspect
 import json
 import logging
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from typing import Annotated, Any
 
@@ -20,10 +23,13 @@ from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import get_header, job_store_instance, multi_conn_instance
 from tapir_archicad_mcp.jobs import Job, JobStatus, JobStore
-from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle
+from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle, archicad_gate
 from tapir_archicad_mcp.results.delivery import ResultMode, complete, deliver
+from tapir_archicad_mcp.results.model import StoredResult
 from tapir_archicad_mcp.results.normalize import normalize, skipped_response
+from tapir_archicad_mcp.results.parts import Part, split, store_parts
 from tapir_archicad_mcp.results.references import PreparedCall, prepare_call
+from tapir_archicad_mcp.results.storage import ResultTooLarge, keep
 from tapir_archicad_mcp.results.tables import expected_columns
 from tapir_archicad_mcp.tool_results import build_result
 from tapir_archicad_mcp.tools.custom.command_discovery import archicad_list_commands, command_groups
@@ -243,7 +249,9 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
         'whose summary counts the outcomes; positions that were not sent read as {"skipped": ...}. '
         "Long executions return status='running' and a jobHandle; retrieve them with archicad_get_job. "
         "If a response is lost or cancelled, list jobs with archicad_get_job() before retrying a write. "
-        "Cancelling this request does not cancel an admitted execution."
+        "Cancelling this request does not cancel an admitted execution. "
+        "A read of many items is sent in parts and shows its progress in archicad_get_job. Until it ends, it cannot be "
+        "stopped and Archicad does nothing else, so ask the user before reading a very large project."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=False,
@@ -265,11 +273,10 @@ async def archicad_call_tool(
         prepared.arguments.port,
         arguments,
         lambda handle: complete(
-            _execute_tool(name, entry, prepared, handle),
+            _execute_tool(name, entry, prepared, store, handle),
             entry.metadata,
             mode,
             store.settings.result_budget,
-            store.settings.max_result_bytes,
             referenced=prepared.referenced,
         ),
     )
@@ -285,6 +292,7 @@ async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
                 "status": job.status.value,
                 "jobHandle": job.handle,
                 "command": job.command,
+                **job.progress,
                 "next": "Poll with archicad_get_job using this jobHandle.",
             }
         )
@@ -293,24 +301,70 @@ async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
     return await asyncio.to_thread(deliver, job.result, job.result_handle)
 
 
-def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCall, job_handle: str):
+def _execute_tool(
+    name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCall, store: JobStore, job_handle: str
+) -> StoredResult:
+    """Send the command, and keep its result on disk."""
     arguments = prepared.arguments
     port = arguments.port
     axis = prepared.axis
     schemas = get_list_schemas(name)
+    max_bytes = store.settings.max_result_bytes
     if axis is not None and axis.outcomes.slots and not any(slot.is_success for slot in axis.outcomes.slots):
         # Items were given, but none can be sent. A list that was empty from the start is for Tapir to answer.
-        return normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis, schemas)
+        return keep(normalize(tool_entry, skipped_response(tool_entry, arguments.params), axis, schemas), max_bytes)
 
     call_args: dict[str, Any] = {"conn_header": get_header(port)}
     if tool_entry.params_model:
         call_args["params"] = arguments.params
-    with DispatchLifecycle(name, port, job_handle):
-        raw = _dispatch_command(name, tool_entry, call_args, port)
-    result = normalize(tool_entry, raw, axis, schemas)
+    if parts := split(tool_entry, call_args.get("params"), axis, store.settings.read_part_items):
+        with (
+            archicad_gate.alone(port),
+            DispatchLifecycle(name, port, job_handle),
+            _answer_can_be_lost(),
+            closing(_send_parts(name, tool_entry, call_args, port, parts)) as answers,
+        ):
+            result = store_parts(
+                tool_entry, parts, answers, schemas, max_bytes, lambda *done: store.report(job_handle, *done)
+            )
+    else:
+        with archicad_gate.shared(port), DispatchLifecycle(name, port, job_handle):
+            raw = _dispatch_command(name, tool_entry, call_args, port)
+        result = normalize(tool_entry, raw, axis, schemas)
+        with _answer_can_be_lost():
+            result = keep(result, max_bytes)
     if prepared.not_sent:
         result = replace(result, summary={**result.summary, "notSent": prepared.not_sent})
     return result
+
+
+@contextmanager
+def _answer_can_be_lost() -> Iterator[None]:
+    try:
+        yield
+    except ResultTooLarge as exc:
+        # The command has already run, so do not suggest that nothing happened.
+        raise ToolError(f"The command has finished in Archicad, but its answer is lost. {exc}") from None
+
+
+def _send_parts(
+    name: str, tool_entry: ToolRegistryEntry, call_args: dict, port: int, parts: list[Part]
+) -> Iterator[tuple[Part, Any]]:
+    """Send all parts at once, and yield each with its answer as soon as it arrives.
+
+    Archicad runs one command at a time and lets the others wait, so no other command can run between them.
+    """
+
+    def send(part: Part) -> tuple[Part, Any]:
+        try:
+            return part, _dispatch_command(name, tool_entry, {**call_args, "params": part.params}, port)
+        except ToolError as exc:
+            return part, exc
+
+    with ThreadPoolExecutor(len(parts), thread_name_prefix="TapirPart") as pool:
+        # Nothing here keeps an answer after it was stored.
+        for future in as_completed([pool.submit(send, part) for part in parts]):
+            yield future.result()
 
 
 def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict, port: int) -> Any:
@@ -355,7 +409,7 @@ async def archicad_get_job(job_handle: str | None = None) -> Annotated[CallToolR
     job = store.get(job_handle)
     await store.wait(job)
     if job.status is JobStatus.RUNNING:
-        return build_result({"jobHandle": job.handle, "status": job.status.value})
+        return build_result({"jobHandle": job.handle, "status": job.status.value, **job.progress})
     if job.status is JobStatus.FAILED:
         return build_result({"jobHandle": job.handle, "status": job.status.value, "error": dict(job.error)})
     return await asyncio.to_thread(deliver, job.result, job.result_handle, job_handle=job.handle)
