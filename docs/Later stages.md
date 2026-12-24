@@ -1,11 +1,11 @@
 # Later stages
 
-The plan once listed a P1 and a P2 stage. This is the reassessment after results became tables for SQL. The accepted additions are Steps 13 to 17 of the [implementation plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md). The rest is dropped. Step 13 is built, the others are not.
+The plan once listed a P1 and a P2 stage. This is the reassessment after results became tables for SQL. The accepted additions are Steps 13 to 17 of the [implementation plan](Implementation%20plan%20for%20reusable%20MCP%20job%20handles.md). The rest is dropped. Steps 13 and 14 are built, the others are not.
 
 | | Decision |
 |---|---|
 | Results on disk, with limits in bytes and time | **Built**, Step 13 |
-| Save and load tables: SQLite, Excel, CSV | **Accepted**, Step 14 |
+| Save and load tables: SQLite, Excel, CSV | **Built**, Step 14 |
 | Split large reads | **Accepted**, Step 15 |
 | Text patterns in SQL | **Accepted**, Step 16 |
 | Polygon functions in SQL | **Accepted**, Step 17 |
@@ -65,7 +65,10 @@ Measured with `GetPropertyValuesOfElements` on a small demo project, the same wa
 | 20,000 × 20 | 78,000 |
 
 - **Parts of 5,000 cost no speed.** Asking for many properties at once matters more.
-- **Two calls at a time are 1.5 times faster** than one (1.4 s instead of 2.1 s, four runs). Four bring nothing more.
+- **Waiting commands are faster than single ones** (1.4 s instead of 2.1 s for two). Archicad runs one command at a time, but it starts the next one while it still packs and sends the previous answer.
+- **The queue is long enough for all parts.** 50 large reads and 1,000 small commands were sent at once. About 1,035 of them were waiting at the same time, for up to 37 seconds, and all were answered.
+- **The order is the order of arrival.** A write sent 10 to 20 milliseconds after twelve large reads ran before the last two of them, because a large request takes longer to arrive.
+- **A waiting command cannot be taken back.** A write still ran after its sender had disconnected.
 - **187 commands can be split** by the rule in Step 15, among them property values, details, classifications and GDL parameters.
 
 The large project was read regularly in about 2 hours on 2 computers, which is roughly 3,500 values per second and computer. That is about twenty times slower than the demo project, so the defaults have to be checked on a large project.

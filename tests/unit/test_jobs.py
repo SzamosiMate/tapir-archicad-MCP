@@ -290,4 +290,6 @@ async def test_shutdown_stops_admission_and_drains_before_clearing(stores):
 
 def test_bundle_declares_job_tool():
     manifest = json.loads((Path(__file__).parents[2] / "manifest.json").read_text())
-    assert {"archicad_get_job", "result_read"} <= {tool["name"] for tool in manifest["tools"]}
+    assert {"archicad_get_job", "result_read", "result_transform", "result_save"} <= {
+        tool["name"] for tool in manifest["tools"]
+    }

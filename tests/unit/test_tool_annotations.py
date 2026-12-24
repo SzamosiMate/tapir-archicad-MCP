@@ -29,6 +29,13 @@ def test_discovery_and_schema_tools_are_read_only():
         assert annotations.open_world_hint is open_world, name
 
 
+def test_saving_can_replace_a_file():
+    annotations = _tools_by_name()["result_save"].annotations
+    assert annotations.read_only_hint is False
+    assert annotations.destructive_hint is True
+    assert annotations.open_world_hint is False
+
+
 def test_call_tool_is_write_delete():
     annotations = _tools_by_name()["archicad_call_tool"].annotations
     assert annotations is not None

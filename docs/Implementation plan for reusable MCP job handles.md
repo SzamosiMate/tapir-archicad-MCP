@@ -308,7 +308,7 @@ Use the exact installed/released multiconn dependency for implementation and reg
 
 # Next stage
 
-Steps 13 to 17 are accepted. Step 13 is built, the others are not. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). Steps 14 and 15 build on Step 13. Steps 16 and 17 are independent.
+Steps 13 to 17 are accepted. Steps 13 and 14 are built, the others are not. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). Steps 14 and 15 build on Step 13. Steps 16 and 17 are independent.
 
 ## Step 13 Store results on disk
 
@@ -339,7 +339,7 @@ Measured with 200,000 elements and five properties, one million values:
 
 ## Step 14 Save and load tables
 
-Add one tool, `result_save(table, file)`, that writes a table of a retained result to a file and returns the path and the number of rows. Let a table of `result_transform` be a file, `{"file": …}`, instead of a handle. The file ending decides the format:
+**Built** (`results/files.py`, `results/database.py`). The tool `result_save(table, to, overwrite)` writes a table of a retained result to a file. It returns the path, the number of rows and the columns. A table of `result_transform` can be a file instead of a handle. Both name a file in the same way: `{"file": "C:/…/rooms.xlsx", "table": "Rooms"}`, where `table` is a table of a `.db` file or a sheet. The file ending decides the format:
 
 | Format | For | Rules |
 |---|---|---|
@@ -348,14 +348,26 @@ Add one tool, `result_save(table, file)`, that writes a table of a retained resu
 | `.csv` | other programs | UTF-8, readable by Excel. All values arrive as text. |
 
 - The column names are written as they are, such as `elementId.guid`, so a loaded table can be passed to a command.
-- An empty cell is null, so a row with one is not written to Archicad.
+- All columns except `row` are written, and `error` only if there is one.
+- An empty cell is null, so a row with one is not written to Archicad. An Excel error, such as `#N/A` of a lookup without a match, is null too.
+- Dates in Excel become text such as `2026-12-24`.
 - Text stays text: a code like `001` keeps its zeros in Excel, and a text starting with `=` does not become a formula.
 - A formula without a calculated value is an error that names the cell. It means that the file was never opened and saved in Excel.
-- An existing file or table is only replaced with `overwrite: true`.
+- A text that Excel would cut off or cannot store is an error, instead of a changed value.
+- An existing file or table is only replaced with `overwrite: true`. If saving fails, the old one stays as it was.
+- The GUID columns of a saved `.db` file ignore upper and lower case. Large joins are fast only with this. A `.db` file of another program works too, but a large `left join` to its GUIDs can run into the time limit.
 
 Files are allowed for local (stdio) servers. Over HTTP they are refused with an error that says why, because a remote client would otherwise read and write files on the server's computer. Everything else keeps working there. An option that allows one folder can be added when someone needs it.
 
-Acceptance: a query result and a property read come back unchanged from each format, apart from the types CSV cannot hold; an Excel file with formulas, changed and saved by a person, is joined with a result and written to elements; a `.db` file of several million rows is queried without loading it; a missing, unreadable or locked file gives a clear error; file access is refused over HTTP.
+Tested with real Excel and Archicad: walls were saved to Excel, a formula column was added there, and the values were joined and written back. Rows where the formula gave `#N/A` were skipped and reported.
+
+| | Time |
+|---|---|
+| Totals over a `.db` file with 3 million rows | 1.3 s |
+| Join of 100,000 elements with that file | 2 s |
+| Save and read 100,000 rows with 5 columns: `.db` | 0.2 s, under 0.1 s |
+| The same: `.csv` | 0.4 s, 0.5 s |
+| The same: `.xlsx` | 7 s, 9 s |
 
 ## Step 15 Split large reads
 
@@ -363,11 +375,15 @@ Archicad answers a call in one piece, so the server sends a long input list in p
 
 Split only commands that read (`Get…`), answer in input order and return nothing but that list, apart from the `cancelled` flag. The existing metadata and the output schema decide this. Never split a write, because every call is one undo step.
 
-Send two parts at a time and 5,000 items per part, as a setting. Report the progress in `archicad_get_job`. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again. If Archicad can no longer be reached, stop.
+**Send all parts at once.** Archicad runs one command at a time, in the order in which they arrive, and lets the others wait. While it works, nobody can edit the project by hand. So if all parts are waiting before the first one is done, only a command that arrives between them can change the model.
 
-The parts are read at different moments, so a change made to the model during a long read can appear in some of them. A long read could always be outdated by its end, so this is documented, not prevented.
+- Commands of this server to the same Archicad are held back until the last part is answered. They would have to wait in Archicad's queue anyway, and there a small command can overtake a large one that is still being sent.
+- Commands of other programs can only slip in during the moment the parts are being sent. This is documented, not prevented.
+- A waiting command cannot be taken back. It runs even if its sender disconnects. So a long read cannot be cancelled, and Archicad is blocked until it ends. The tool description has to say so.
 
-Acceptance: a split read gives the same result as a single one, including rows that were never sent; a failed part does not lose the others; the memory does not grow with the length of the list; the size and number of parts are checked once on a large real project before the defaults are fixed.
+Use 5,000 items per part, as a setting, but never more than 1,000 parts, because that is the longest queue that was tested. Each part is read and stored as soon as it arrives. Report the progress in `archicad_get_job`. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again.
+
+Acceptance: a split read gives the same result as a single one, including rows that were never sent; a write sent during a split read is visible in none of its parts; a failed part does not lose the others; the memory does not grow with the length of the list; parts that wait for many minutes are still answered; the size of the parts is checked once on a large real project before the default is fixed.
 
 ## Step 16 Text patterns
 

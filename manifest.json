@@ -69,7 +69,11 @@
     },
     {
       "name": "result_transform",
-      "description": "Filters, joins, reshapes and totals retained Archicad results with a read-only SQL query."
+      "description": "Filters, joins, reshapes and totals retained Archicad results with a read-only SQL query. A table can also be a SQLite, Excel or CSV file."
+    },
+    {
+      "name": "result_save",
+      "description": "Saves a table of a retained Archicad result to a SQLite, Excel or CSV file."
     }
   ],
   "compatibility": {

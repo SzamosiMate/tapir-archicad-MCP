@@ -27,7 +27,7 @@ _IMAGE = "$image"
 
 def open_database(max_bytes: int) -> sqlite3.Connection:
     """An empty name makes the database temporary. It may be read by several threads at once."""
-    db = sqlite3.connect("", check_same_thread=False, isolation_level=None)
+    db = sqlite3.connect("", check_same_thread=False, isolation_level=None, uri=True)
     db.execute("pragma journal_mode = off")
     (page_size,) = db.execute("pragma page_size").fetchone()
     db.execute(f"pragma max_page_count = {max(1, max_bytes // page_size)}")

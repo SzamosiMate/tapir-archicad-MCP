@@ -170,7 +170,7 @@ Every query gets its own temporary database, which is dropped afterwards. SQLite
 
 - `num` returns null for anything that is not a finite number. SQLite's own `cast` would turn `SW-1` into 0. `median` and `stddev` read their values the same way.
 - Sorting with `collate nocase` compares base letters first, so `Épület` comes before `Zóna`. `É` and `é` are equal, `E` and `É` are not.
-- GUID columns ignore upper and lower case when compared. Archicad's answers and the sent inputs can write the same GUID differently, and a join would silently find nothing. The stored text is unchanged. The live test exposed this.
+- GUID columns ignore upper and lower case when compared. Archicad's answers and the sent inputs can write the same GUID differently, and a join would silently find nothing. The stored text is unchanged. The live test exposed this. The rule is SQLite's built-in `nocase`, because a Python function is too slow for millions of rows. The `collate nocase` of the agent's SQL is therefore run under another name.
 - Limits: 60 seconds and 4 GiB by default, both settings, and 10 MB per value. Rows are not limited, because they say little about the size.
 - **No `regexp`.** Python's regular expressions can hang on some patterns, and neither the time limit nor another thread can stop them. `like` and `glob` are available.
 
