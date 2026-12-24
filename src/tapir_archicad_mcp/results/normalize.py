@@ -34,46 +34,31 @@ _UNANSWERED = {
 def normalize(
     entry: ToolRegistryEntry, raw: Any, axis: Batch | None, schemas: Mapping[str, ListSchema]
 ) -> StoredResult:
-    data = json_value(raw) if raw is not None else {}
-    if not isinstance(data, dict):
-        raise TypeError("Expected an object as the command result.")
-    data = retain_images(entry, data)
-    for field, schema in schemas.items():
-        # Only items that report success must say something. A read may have nothing to say about an element.
-        if "success" in schema.returned and isinstance(data.get(field), list):
-            data[field] = [_UNANSWERED if item == {} else item for item in data[field]]
-
+    data = clean(entry, raw, schemas)
     batches = {}
     summary = OutcomeSummary()
     for declaration in entry.metadata.outcome_lists:
         if (values := data.get(declaration.field)) is not None:
             batch = Batch(BatchResult.from_items(_outcomes(declaration.field, values)))
             batches[declaration.field] = batch
-            _count(summary, batch, declaration.unit)
+            count_outcomes(summary, batch, declaration.unit)
 
     contract = entry.metadata.positional
     # The list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
     if contract and (raw := data.get(contract.output_field)) is not None:
-        values = _outcomes(contract.output_field, raw)
         notice = {}
-        if axis is not None and len(values) != (sent := axis.outcomes.count(SlotState.SUCCESS)):
+        if axis is not None and isinstance(raw, list) and len(raw) != (sent := axis.outcomes.count(SlotState.SUCCESS)):
             # The command has already run, so its answer is kept without matching it to the inputs.
-            notice["warning"] = f"Archicad returned {len(values)} results for {sent} items; they may not line up."
+            notice["warning"] = f"Archicad returned {len(raw)} results for {sent} items; they may not line up."
             axis = None
-        if axis is None:
-            outcomes, items = BatchResult.from_items(values), raw
-        else:
-            # Archicad answered the sent positions only; the others become gaps in Tapir's own list.
-            outcomes = axis.outcomes.project_successes(values)
-            answers = iter(raw)
-            items = [next(answers) if sent.is_success else GAP for sent in axis.outcomes.slots]
-        batches[contract.output_field] = Batch(outcomes, axis.inputs if axis is not None else None)
+        batch, items = align(contract.output_field, raw, axis)
+        batches[contract.output_field] = batch
         # The positional summary covers its aligned list only.
         summary = OutcomeSummary()
-        _count(summary, batches[contract.output_field], "item")
+        count_outcomes(summary, batch, "item")
         return StoredResult(
             {**data, contract.output_field: items},
-            {"kind": "positional", "itemCount": len(outcomes.slots), "outcomeUnit": "item", **summary.data(), **notice},
+            {**positional_summary(len(items), summary), **notice},
             batches,
             schemas,
         )
@@ -86,6 +71,34 @@ def normalize(
             **summary.data(),
         }
     return StoredResult(data, ordinary, batches, schemas)
+
+
+def clean(entry: ToolRegistryEntry, raw: Any, schemas: Mapping[str, ListSchema]) -> dict[str, Any]:
+    """The answer as JSON data, with its images kept apart and an error where Tapir said nothing."""
+    data = json_value(raw) if raw is not None else {}
+    if not isinstance(data, dict):
+        raise TypeError("Expected an object as the command result.")
+    data = retain_images(entry, data)
+    for field, schema in schemas.items():
+        # Only items that report success must say something. A read may have nothing to say about an element.
+        if "success" in schema.returned and isinstance(data.get(field), list):
+            data[field] = [_UNANSWERED if item == {} else item for item in data[field]]
+    return data
+
+
+def align(field: str, raw: Any, axis: Batch | None) -> tuple[Batch, list]:
+    """The outcomes and items at the positions of the inputs, if these are known."""
+    values = _outcomes(field, raw)
+    if axis is None:
+        return Batch(BatchResult.from_items(values)), raw
+    # Archicad answered the sent positions only; the others become gaps in Tapir's own list.
+    answers = iter(raw)
+    items = [next(answers) if sent.is_success else GAP for sent in axis.outcomes.slots]
+    return Batch(axis.outcomes.project_successes(values), axis.inputs), items
+
+
+def positional_summary(count: int, summary: OutcomeSummary) -> dict[str, Any]:
+    return {"kind": "positional", "itemCount": count, "outcomeUnit": "item", **summary.data()}
 
 
 def skipped_response(entry: ToolRegistryEntry, params: BaseModel) -> dict:
@@ -121,7 +134,7 @@ def _batch_error(error: Mapping) -> BatchError:
     return BatchError.from_message(error["message"], code=error.get("code", 0))
 
 
-def _count(summary: OutcomeSummary, batch: Batch, unit: str) -> None:
+def count_outcomes(summary: OutcomeSummary, batch: Batch, unit: str) -> None:
     for slot in batch.outcomes.slots:
         summary.add(slot, unit)
         if slot.is_success and (error := item_error(slot.value)) is not None:

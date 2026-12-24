@@ -21,6 +21,7 @@ Every exposed command needs an entry, and its `reviewed` fingerprint (a hash of 
 
 The server derives these from the shape of the result, for every command. Do not add fields for them.
 
+- **Splitting long reads.** A positional `Get…` command that returns only its aligned list is sent in parts (`can_split` in `results/parts.py`). This is wrong if the result of an item depends on the other items of the call. No command does this so far; report one that does, because it needs an exception there.
 - **Row counts and columns.** A response with a handle lists every returned list under `summary.tables`.
 - **Status, counts and warnings.** Everything in the result that is not a table is shown under `notices`, shortened when it is long. A list of plain texts counts as warnings, not as a table.
 - **Results without a list.** A handle-preferred command that answers with only a number, a status or an error is delivered by size. The same goes for one that returns only empty lists.

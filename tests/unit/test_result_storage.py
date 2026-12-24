@@ -72,6 +72,15 @@ def test_a_column_that_starts_late_keeps_its_place_and_its_guid_rule():
     assert result.summary["sources"] == {"t": 2501, "u": 1}
 
 
+def test_looking_for_a_list_does_not_load_it(monkeypatch):
+    outcomes = BatchResult((BatchSlot.success(1),))
+    result = keep(StoredResult({"r": [{"n": 1}], "n": 1}, {}, {"r": Batch(outcomes)}), LIMIT)
+    monkeypatch.setattr("tapir_archicad_mcp.results.storage.StoredList.batch", None)
+    monkeypatch.setattr("tapir_archicad_mcp.results.storage.Storage.read", None)
+    assert "r" in result.batches and "n" not in result.batches
+    assert "n" in result.data and "x" not in result.data
+
+
 def test_several_queries_can_read_one_result_at_the_same_time():
     source = keep(StoredResult({"e": elements(5000)}, {}, schemas={"e": ListSchema()}), LIMIT)
 

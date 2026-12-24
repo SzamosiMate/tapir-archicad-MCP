@@ -38,8 +38,12 @@ def is_full(exc: Exception) -> bool:
     return getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL
 
 
-def too_large(max_bytes: int) -> ToolError:
-    return ToolError(
+class ResultTooLarge(ToolError):
+    pass
+
+
+def too_large(max_bytes: int) -> ResultTooLarge:
+    return ResultTooLarge(
         f"The data does not fit: results may take {max_bytes / 1e6:,.0f} MB, or the disk is full. "
         "Use fewer items or columns at a time."
     )
@@ -62,13 +66,13 @@ class Storage:
     def add_list(
         self,
         name: str,
-        rows: Iterable[tuple[bool, Any, Any]],
+        rows: Iterable[tuple[int, bool, Any, Any]],
         schema: ListSchema,
         *,
         has_inputs: bool = False,
         own_inputs: bool = False,
     ) -> None:
-        """Store rows of (is it a success, the input that was sent, the item)."""
+        """Store rows of (position, is it a success, the input that was sent, the item), in any order."""
         table = f"list{len(self.fields)}"
         self._db.execute(f"create table {table} (position integer primary key, success, sent text, item text)")
         encode = self._encoder(name).encode
@@ -77,10 +81,10 @@ class Storage:
 
         def encoded() -> Iterator[tuple]:
             nonlocal length
-            for success, sent, item in rows:
+            for position, success, sent, item in rows:
                 columns.add(leaves(item) if own_inputs else make_record(sent, item, schema))
                 yield (
-                    length,
+                    position,
                     success,
                     None if sent is None else encode(sent),
                     None if isinstance(item, Gap) else encode(item),
@@ -185,6 +189,9 @@ class _Fields(Mapping):
         (text,) = self._storage.read("select value from field where name = ?", name).fetchone()
         return self._storage.decode(name, text)
 
+    def __contains__(self, name: object) -> bool:
+        return name in self._storage.fields
+
     def __iter__(self) -> Iterator[str]:
         return iter(self._storage.fields)
 
@@ -204,6 +211,10 @@ class _Batches(Mapping):
             raise KeyError(name)
         return self._storage.fields[name].batch()
 
+    def __contains__(self, name: object) -> bool:
+        # Without this, looking for a name would load the whole list.
+        return name in self._names
+
     def __iter__(self) -> Iterator[str]:
         return iter(self._names)
 
@@ -220,11 +231,11 @@ def keep(result: StoredResult, max_bytes: int) -> StoredResult:
             continue
         schema = result.schemas.get(name) or ListSchema()
         if (batch := result.batches.get(name)) is None:
-            storage.add_list(name, ((True, None, item) for item in value), schema)
+            storage.add_list(name, ((index, True, None, item) for index, item in enumerate(value)), schema)
         else:
             success = (slot.is_success for slot in batch.outcomes.slots)
             inputs = repeat(None, len(value)) if batch.inputs is None else batch.inputs
-            rows = zip(success, inputs, value, strict=True)
+            rows = zip(range(len(value)), success, inputs, value, strict=True)
             storage.add_list(name, rows, schema, has_inputs=batch.inputs is not None)
     return stored(result, storage, tuple(result.batches))
 
