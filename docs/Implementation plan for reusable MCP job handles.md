@@ -1,6 +1,6 @@
-Implementation plan for the Tapir Archicad MCP handle architecture. P0 delivers reusable stored results, automatic batch outcome propagation, SQL queries over stored results, semantic and size-based output selection, and actionable error summaries. Alignment, extraction, and presentation are maintained together as Python command metadata. P1 and P2 remain future directions to refine after P0 is working.
+Implementation plan for the Tapir Archicad MCP handle architecture. P0 delivers reusable stored results, automatic batch outcome propagation, SQL queries over stored results, semantic and size-based output selection, and actionable error summaries. Alignment and presentation are maintained together as Python command metadata. The next stage adds export and import, text patterns and polygon functions.
 
-Status: finalized for implementation following the design discussion. Implement P0 in the ordered steps below. This plan update does not itself start implementation, regenerate wrappers, modify dependencies, or execute Archicad commands.
+Status: P0 (Steps 1 to 12) is implemented; its steps describe what was built and serve as reference. Steps 13 to 15 are accepted and not built yet.
 
 # Revisions after the first implementation review
 
@@ -11,6 +11,9 @@ The first implementation was reviewed against this plan. These decisions replace
 - References are explained in the execution tool description and in the handle response, not added to every input schema. A reference can replace any value inside `params`.
 - The handwritten property grid tools (`properties_read_grid`, `properties_write_grid`) are removed. Property values are read and written with the generated commands.
 - Results are transformed by one separate tool, `result_transform`, which runs read-only SQL in SQLite and returns a new handle (Step 7). It replaces the two-dimensional handle design, and moves the planned P1 `result_transform` into P0. Commands never transform data while resolving a reference: a reference is only `$handle` and `path`, and inserts the stored items unchanged.
+- Descriptions of results follow from their shape, not from metadata. A handle response lists every returned list with its rows and columns under `summary.tables`, and shows everything else (status, counts, warnings) under `notices`. The metadata has no field for either.
+- Incomplete rows are never dropped silently. A command whose results do not follow the list counts them under `summary.notSent`. A command that matches two lists by position refuses them; the metadata names such lists as `paired_inputs`.
+- Every command schema lists the columns of the returned lists under `returns`. An output schema over 20 KB is replaced by a short note.
 - `result_read` takes only a path and a continuation. Listing errors, filtering and ranges are queries. The filtered state is gone, because a query returns a new, shorter list.
 
 # Agreed scope and baseline
@@ -21,9 +24,9 @@ Retain the existing 45-second execution/poll threshold, request-independent exec
 
 The current repository already provides these jobs, job-owned pagination snapshots, command discovery and input-schema retrieval, generated raw API wrappers, and handwritten element queries. It does not yet provide reusable references, per-command batch contracts, output-schema retrieval, size-based delivery policy, or result inspection.
 
-The four long-term result tool areas are read, transform, and export. P0 implements bounded result_read and result_transform plus the existing command schema getter extended with optional output schemas.
+The long-term result tool areas are read, transform, and export. P0 implements bounded result_read and result_transform plus the existing command schema getter extended with optional output schemas.
 
-Querying results with SQL is included in P0 because most real workflows need it: copying property values, matching elements by a shared value, numbering, checking and totalling. Spatial relations and arbitrary code execution are excluded; Archicad commands answer the first, and agents that can run code already have their own tools.
+Querying results with SQL is included in P0 because most real workflows need it: copying property values, matching elements by a shared value, numbering, checking and totalling. Spatial relations between elements and arbitrary code execution are excluded; Archicad commands answer the first, and agents that can run code already have their own tools.
 
 # P0 implementation checkpoints
 
@@ -39,9 +42,9 @@ The following checkpoints belong to the planned implementation. Complete and ver
 
 5. Snapshot reading works while retained, even after the original instance disappears. Resolved arguments follow the destination command's usual validation. Project identity tracking, project-based binding checks, and identifier translation are outside P0.
 
-6. Include `result_transform` in P0 (Step 7). Its only addition to the command contracts is the name of the field that holds the values of a property read.
+6. Include `result_transform` in P0 (Step 7). It needs nothing in the command contracts: tables follow from the shape of the results.
 
-The initial metadata pass reviews alignment, extraction, and automatic presentation together for every exposed command. Later codegen updates review only added or affected entries. P1/P2 decisions remain deferred until P0 is working.
+The initial metadata pass reviews alignment, extraction, and automatic presentation together for every exposed command. Later codegen updates review only added or affected entries. Steps 13 to 15 come after it.
 
 # P0 target behavior
 
@@ -65,7 +68,7 @@ Deliver a small typed internal model for stored command results, references, pre
 
 Separate execution status from item outcomes. A completed job may contain failed items. A transport or whole-command exception is a failed job and must not be fabricated into one error per item.
 
-Represent ordinary outputs and positional batches. Keep the command's own items and field names in the stored data; slots are an internal index over them. For positional results, retain the originating inputs, so queries can join each result with its input. For property reads, also retain the submitted properties.
+Represent ordinary outputs and positional batches. Keep the command's own items and field names in the stored data; slots are an internal index over them. For positional results, retain the originating inputs, so queries can join each result with its input.
 
 Store one authoritative result graph in the job record. Represent job handles and result handles as distinct public types that resolve to that record through their respective lookup paths. Avoid independent full JSON copies and a second raw-result cache. Serialized projections may be cached only where they provide a demonstrated benefit.
 
@@ -75,9 +78,9 @@ Acceptance: agent-facing JSON and schemas of ordinary and positional results equ
 
 # Step 2 Establish explicit contracts for every command
 
-Add one maintained Python mapping keyed by stable upstream source and command identity. Each entry is a typed CommandMetadata object containing batch alignment, input/output extraction paths, adapter identity where needed, and the automatic presentation preference. Every exposed generated or handwritten command has an explicit entry, including no automatic alignment. Use no YAML format and no separate alignment/presentation maps.
+Add one maintained Python mapping keyed by stable upstream source and command identity. Each entry is a typed CommandMetadata object containing batch alignment, input lists that are matched with each other by position, and the automatic presentation preference. Every exposed generated or handwritten command has an explicit entry, including no automatic alignment. Use no YAML format and no separate alignment/presentation maps.
 
-A positional contract declares the controlling input list, corresponding output list, ordered one-outcome-per-submitted-item guarantee, and known error item types. Other lists are shared parameters or separate axes, not automatically zipped.
+A positional contract declares the controlling input list, corresponding output list, ordered one-outcome-per-submitted-item guarantee. Other lists are shared parameters or separate axes, not automatically zipped.
 
 Input order is the general rule for Tapir commands, so alignment is the default. Commands that return subsets, reorder outputs or answer several lists at once are exceptions: they have no positional projection and state the reason.
 
@@ -85,7 +88,7 @@ If a command returns the wrong number of results, its answer is kept with a warn
 
 Schema shapes help identify candidate mappings and presentation preferences but do not prove them. In one review of the input/output models, use exact-release descriptions and narrowly scoped implementation evidence to decide extraction paths, alignment guarantees, and informational value. Record concise reasons for non-obvious decisions. This is development-time LLM/human review, never runtime semantic inference.
 
-Validate combined metadata coverage, duplicate identities, parameter/result paths, list types, column lists, and presentation values deterministically. Declared positional contracts rely on Archicad's one-outcome-per-submitted-item guarantee. If an upstream response violates that contract, the existing multiconn projection check raises and normal job failure handling applies.
+Validate combined metadata coverage, duplicate identities, parameter/result paths, list types, and presentation values deterministically. Declared positional contracts rely on Archicad's one-outcome-per-submitted-item guarantee.
 
 Acceptance: all registered commands have explicit combined metadata; GetDetailsOfElements with supplied elements is distinguishable from subset-returning FilterElements; independent element/property axes cannot be mistaken for parallel lists; acknowledgements and bare identifier collections receive reviewed presentation preferences.
 
@@ -97,7 +100,7 @@ Use exact pinned multiconn metadata and the existing preflight's added, removed,
 
 The skill updates the single Python metadata mapping, recording supported mappings, explicit unsupported cases, and presentation decisions together. Runtime behavior is deterministic and does not ask a model to infer alignment or informational value.
 
-Update generator/config sources and regenerate wrappers; do not hand-edit generated modules. Place the maintained mapping in the runtime package, for example tools/command_metadata.py, with lightweight typed metadata definitions. Keep it free of development-time version checks, network access, and eager command-model imports that could disrupt model configuration. Do not import scripts/generator_config.py from the running server.
+Update generator/config sources and regenerate wrappers; do not hand-edit generated modules. Place the maintained mapping in the runtime package, `src/tapir_archicad_mcp/command_metadata.py`, with lightweight typed metadata definitions. Keep it free of development-time version checks, network access, and eager command-model imports that could disrupt model configuration. Do not import scripts/generator_config.py from the running server.
 
 At registration, attach the matching shared CommandMetadata object to ToolRegistryEntry.metadata in TOOL_CALLABLE_REGISTRY. Generated wrappers reference the maintained entry rather than duplicating its contents. Register output model/schema information alongside it. TOOL_DISCOVERY_CATALOG remains a lightweight name/title/description view; schema retrieval and execution access the authoritative registry entry. Do not store the complete metadata in every discovery response.
 
@@ -109,7 +112,7 @@ Acceptance: tests cover an added command, removed command, changed referenced re
 
 Extend archicad_get_command_schema with an optional output-schema request, defaulting to input-only retrieval. Preserve existing callers and the input_schema field.
 
-When requested, return the command's output schema. Because inline data keeps the command's own shape, this is the upstream result schema, corrected only where the upstream schema is wrong for real responses. Distinguish the result-data schema from job delivery envelopes and the ordinary running/completed/failed job states.
+When requested, return the command's output schema. Because inline data keeps the command's own shape, this is the upstream result schema, corrected only where the upstream schema is wrong for real responses. A schema over 20 KB is replaced by a short note, because `returns` already lists the columns. Distinguish the result-data schema from job delivery envelopes and the ordinary running/completed/failed job states.
 
 Do not add reference alternatives to incoming argument schemas; they would enlarge every schema and suggest references are allowed only at marked spots. Explain references once in the execution tool description and in the handle response. Keep the existing ForbidExtrasMixin configuration. Reference resolution is explicit, so a stateful validator/serializer mixin is not required.
 
@@ -141,7 +144,9 @@ Integrate preparation bindings with the existing worker-owned execution path. Ke
 
 Apply the success mask of the forwarded batch to the declared controlling list only. Do not infer identity from equal list lengths, especially where duplicates or different orderings are possible.
 
-Dispatch exactly once using concrete validated parameters. Normalize known upstream item errors using multiconn's result machinery and project with BatchResult.project_successes or the corresponding declared adapter. Rely on multiconn's existing cardinality check for projection. Projection exceptions follow the ordinary failed-job path.
+Rows left out of any other list cannot appear in the results, so they are counted by argument under `summary.notSent`. If no row of such a list is complete, the command is not called. Lists that the command matches with each other by position accept complete rows only.
+
+Dispatch exactly once using concrete validated parameters. Recognize item errors by their shape: an item with nothing but an `error` and flags failed, and an item with data next to its error is kept and reported as `partial`. Use multiconn's result machinery and project with BatchResult.project_successes. The number of results is checked first: if it is wrong, the command has already run, so its answer is kept with a warning and not matched to the inputs.
 
 When no item is eligible, do not call Archicad. Produce the corresponding skipped result with full alignment. Handle empty literal inputs according to the declared command semantics; never turn an empty selection into an omitted argument that means all elements.
 
@@ -185,7 +190,7 @@ Completed responses have mutually exclusive delivery forms. Inline delivery cont
 
 Classify acknowledgement batches and bare identifier collections as handle-preferred where the reviewed contract supports that choice. Descriptive records, such as names paired with IDs, remain size-based when their contents help the agent choose its next action. Newly created objects are classified by their actual content, not their origin. Add a narrow result-variant override only where genuinely needed; do not build a general policy language.
 
-Preserve meaningful warnings and status information in the compact response when the main payload is represented by a handle. Use declared output/summary semantics, not heuristics based on field names or GUID-looking strings. Review these decisions in the same metadata pass as alignment and extraction.
+Preserve meaningful warnings and status information in the compact response when the main payload is represented by a handle. Everything in the result that is not a table is shown under `notices`, shortened when it is long. This follows from the shape of the result, not from field names.
 
 Stop measuring as soon as the limit is crossed; a large result is never fully serialized just to decide its delivery. Above the inline limit, explicit inline falls back to a result handle with a concise reason. Never silently truncate a complete command result.
 
@@ -197,7 +202,7 @@ Acceptance: tiny acknowledgement/identifier batches become result handles in aut
 
 # Step 9 Return useful handle information and grouped errors
 
-Return basic information at the point it is needed. A new running job response includes `jobHandle`, command identity, and short polling guidance. Repeated running polls remain minimal. A completed response delivered by handle includes `resultHandle`, result kind, item count, outcome totals, grouped errors, and brief reference and `result_read` guidance.
+Return basic information at the point it is needed. A new running job response includes `jobHandle`, command identity, and short polling guidance. Repeated running polls remain minimal. A completed response delivered by handle includes `resultHandle`, result kind, item count, outcome totals, grouped errors, and the rows and columns of its tables. References and `result_read` are explained once, in the tool descriptions.
 
 Do not include a full return schema, automatically suggested accessor paths, or arbitrary examples in every handle response. Schemas are obtained through the existing schema getter when requested.
 
@@ -207,7 +212,7 @@ Separate new failures from `upstream_failed` slots and group known causes when t
 
 Bound the number and text size of groups. Report omitted group/error counts explicitly; do not imply the displayed groups cover everything when they do not. Compute counts/grouping while normalizing results so ordinary handle output does not trigger a fresh expensive traversal.
 
-Use semantic summaries for adapters with known result types. For unclassified ordinary results, return known type/count information without claiming generic success or recursively treating every field named error as a failure.
+Use semantic summaries for adapters with known result types. For unclassified ordinary results, return the tables and notices without claiming generic success or recursively treating every field named error as a failure.
 
 Acceptance: repeated errors collapse; distinct errors remain meaningful; blocked slots remain visible when the projected result carries no cause; grouping is bounded; unexpected exception details remain hidden.
 
@@ -277,7 +282,7 @@ Primary existing integration points:
 
 - src/tapir_archicad_mcp/tools/tool_registry.py and scripts/generate_tools.py: result models, schema metadata, execution contracts, accepted reference schemas.
 
-- src/tapir_archicad_mcp/tools/command_metadata.py and lightweight metadata types: the single maintained Python mapping for extraction, alignment and semantic presentation. scripts/generator_config.py remains development-time generator configuration.
+- src/tapir_archicad_mcp/command_metadata.py and lightweight metadata types: the single maintained Python mapping for alignment and semantic presentation. scripts/generator_config.py remains development-time generator configuration.
 
 - src/tapir_archicad_mcp/jobs.py: one retained-result owner, distinct job and result lookups, delivery policy, result bindings and summaries.
 
@@ -299,32 +304,30 @@ Multiconn sources to reuse:
 
 Use the exact installed/released multiconn dependency for implementation and regeneration. The sibling checkout supplies design evidence but must not silently replace the pinned distribution.
 
-# Future P1 work
+# Next stage
 
-Refine these after P0 is ready; no detailed syntax or framework choices are required now.
+Steps 13 to 15 are accepted but not built. Their reasoning, test results and the ideas that were dropped are in [Later stages](Later%20stages.md). They are independent of each other.
 
-1. Typed property reads as query tables, so numbers need no conversion. Reconsider DuckDB only if agents keep needing features SQLite lacks.
+## Step 13 Export and import tables
 
-2. Richer provenance and optional chain reports using the coordinates retained by P0 and any upstream causes supplied by multiconn.
+Add one tool, `result_export(table, file)`, that writes a table of a retained result to a `.csv` or `.json` file and returns the path and the number of rows. Let a table of `result_transform` be a CSV file, `{"file": …}`, instead of a handle. Use the existing table code and Python's standard library.
 
-Keep the directly exposed tool set small. Simple accessor reuse and automatic failure exclusion remain execution features, not query round trips.
+Confirm first which servers may use files. Proposal: local (stdio) servers only, unless an HTTP server is started with an option that allows it.
 
-# Future P2 work
+Acceptance: a query result and a property read are exported completely, with accented letters readable in Excel; an existing file is kept unless overwriting is requested; an exported file can be read back as a table and joined with a result; a missing, unreadable or oversized file gives a clear error; file access is refused where it is not allowed.
 
-Refine only after P0 experience identifies concrete needs.
+## Step 14 Text patterns
 
-- result_export: JSON/JSON Lines and tabular CSV/Parquet, preserving identifiers, outcome states, units and schema information where supported.
+Add `regexp`, `regexp_extract` and `regexp_replace` to the SQL functions, using the `regex` package with a time limit.
 
-- Python interoperability adapters such as Polars conversion.
+Acceptance: numbers and codes are extracted and replaced; null stays null; no match gives null; an invalid pattern is named in the error; a pattern that would run forever is stopped and the server stays responsive; the tool description lists the functions from the code that registers them.
 
-- More complete execution lineage.
+## Step 15 Polygon functions
 
-- Optional lifecycle conveniences such as labels, retention extension, explicit release and import, if justified.
+Add `polygon_area` and `polygon_contains` for the point lists that Archicad returns, with the arcs beside them as an optional argument.
 
-Do not add persistence, automatic retries, agent wake-up, heartbeat timeout workarounds, native task scheduling, or an arbitrary code execution runtime to P0.
+Acceptance: areas of straight and curved outlines match the values Archicad reports; points are assigned to the right zone; a list that is not a polygon gives a clear error or null; 2,000 points in 200 zones stay well within the time limit of a query.
 
-# Implementation readiness
+## Limits
 
-The P0 direction is finalized. Begin with typed representations and the combined metadata baseline, then follow the ordered steps. Resolve routine public spelling and internal representation details through focused schemas, examples and behavioral tests. Revisit the design only if implementation demonstrates a material incompatibility.
-
-P1/P2 remain future scope and should be refined after P0 is ready. Finalizing this document completes planning; implementation is a separate next task.
+Keep the directly exposed tool set small. Add no persistence, automatic retries, agent wake-up, native task scheduling, or arbitrary code execution.

@@ -51,7 +51,7 @@ A dot means "inside". The backticks are needed because of the dot.
 
 1. **Null means "no value".** A row containing a null is not sent to a command. It is counted as `upstream_failed`.
 2. **Select only what the command needs.** Extra columns are refused, and `error` is null on good rows, so `select *` would skip all of them.
-3. **Property values are text.** Use `num(x)` to calculate, and read with `useSIUnits: true`.
+3. **Property values are text.** To calculate, read them with `properties_get_typed_property_values_of_elements`, which gives exact numbers in `name.propertyValue.value`. Or read with `useSIUnits: true` and use `num(x)`.
 4. **A handle is a snapshot.** After the model changes, read again.
 
 ## 2. The four tasks you asked for
@@ -370,6 +370,7 @@ select guid as `elementId.guid` from ranked where copy > 1
 ## 5. What it cannot do
 
 - **Real geometry.** SQL compares boxes and coordinates. For true overlap, Archicad has to calculate the pairs.
+- **Text patterns.** `like`, `glob`, `instr` and `substr` work, but there are no regular expressions.
 - **Loops over Archicad calls.** Showing four stages is four rounds of calls, made by the agent.
 - **Guess meaning.** Matching `Conc. C25` with `Beton C25/30` is a decision for the agent, passed in as a small `values` table.
 
