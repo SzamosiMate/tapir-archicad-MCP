@@ -23,6 +23,7 @@ from tapir_archicad_mcp.tools.custom.search_entry import RankedCommand, SearchEn
 from tapir_archicad_mcp.tools.tool_registry import TOOL_DISCOVERY_CATALOG
 
 PAGE_BYTES = 28 * 1024
+# Matches per response, taken from the phrases in turn. With as many phrases, each can still contribute one.
 ROUND_ROBIN_LIMIT = 12
 QUERY_TTL_SECONDS = 30 * 60
 MAX_QUERY_STATES = 1024
@@ -78,7 +79,11 @@ def archicad_list_commands(
     groups: Annotated[list[str] | None, Field(description="Group IDs to search or browse together.")] = None,
     keywords: Annotated[
         list[Annotated[str, Field(max_length=256)]] | None,
-        Field(max_length=8, description="Independent phrases or exact command names. Batch distinct workflow steps."),
+        Field(
+            max_length=ROUND_ROBIN_LIMIT,
+            description=f"Up to {ROUND_ROBIN_LIMIT} independent phrases or exact command names. "
+            "Batch distinct workflow steps.",
+        ),
     ] = None,
     query_id: Annotated[
         str, Field(description="Latest query_id from the previous response. Reuse it on every follow-up for this task.")

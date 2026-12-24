@@ -1,5 +1,6 @@
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import ValidationError, validate_call
 
 from tapir_archicad_mcp.tools.custom import command_discovery, search_entry
 from tapir_archicad_mcp.tools.custom.command_discovery import archicad_list_commands, command_groups
@@ -55,6 +56,19 @@ def test_round_robin_interleaves_before_applying_the_page_limit(monkeypatch):
         assert page.remaining == max(len(expected) - start - 12, 0)
         if page.remaining:
             page = archicad_list_commands(keywords=phrases, query_id=page.query_id).result
+
+
+def test_as_many_phrases_as_matches_are_accepted_and_each_finds_one(monkeypatch):
+    phrases = [f"intent{index}" for index in range(command_discovery.ROUND_ROBIN_LIMIT)]
+    catalogue = {
+        f"actions_{phrase}_{n}": {"description": f"Command for {phrase}."} for phrase in phrases for n in (0, 1)
+    }
+    monkeypatch.setattr(command_discovery, "TOOL_DISCOVERY_CATALOG", catalogue)
+    search = validate_call(archicad_list_commands)
+    page = search(keywords=phrases).result
+    assert [match.name for match in page.matches] == [f"actions_{phrase}_0" for phrase in phrases]
+    with pytest.raises(ValidationError, match="at most 12 items"):
+        search(keywords=[*phrases, "one more"])
 
 
 def test_chain_browses_multiple_groups():
