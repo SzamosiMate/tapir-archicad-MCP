@@ -56,7 +56,8 @@ class Storage:
         weakref.finalize(self, self._db.close)
         self._db.execute("create table field (name text primary key, value text)")
         # In the order of the command's own result. A field that is not a list is read when it is needed.
-        self.fields: dict[str, StoredList | None] = {}
+        # No StoredList in here: it refers to this object, and the circle would delay closing the database.
+        self.fields: dict[str, _ListInfo | None] = {}
         self._with_images: set[str] = set()
 
     def add_value(self, name: str, value: Any) -> None:
@@ -92,7 +93,7 @@ class Storage:
                 length += 1
 
         self._write(f"insert into {table} values (?, ?, ?, ?)", encoded())
-        self.fields[name] = StoredList(self, name, table, length, columns, schema, has_inputs, own_inputs)
+        self.fields[name] = _ListInfo(table, length, columns, schema, has_inputs, own_inputs)
 
     def _write(self, sql: str, rows: Iterable[tuple]) -> None:
         try:
@@ -128,48 +129,61 @@ def _image(value: dict) -> Any:
     return ImageContent(type="image", data=value[_IMAGE], mime_type=value["type"]) if _IMAGE in value else value
 
 
+@dataclass(frozen=True)
+class _ListInfo:
+    table: str
+    length: int
+    columns: Columns
+    schema: ListSchema
+    has_inputs: bool
+    # The rows of a query are their own inputs, so a later command can say which row it skipped.
+    own_inputs: bool
+
+
 @dataclass(frozen=True, eq=False)
 class StoredList(Sequence):
     _storage: Storage
     _name: str
-    _table: str
-    _length: int
-    columns: Columns
-    schema: ListSchema
-    _has_inputs: bool
-    # The rows of a query are their own inputs, so a later command can say which row it skipped.
-    _own_inputs: bool
+    _info: _ListInfo
+
+    @property
+    def columns(self) -> Columns:
+        return self._info.columns
+
+    @property
+    def schema(self) -> ListSchema:
+        return self._info.schema
 
     def __len__(self) -> int:
-        return self._length
+        return self._info.length
 
     def __getitem__(self, index: int) -> Any:
-        row = self._storage.read(f"select item from {self._table} where position = ?", index).fetchone()
+        row = self._storage.read(f"select item from {self._info.table} where position = ?", index).fetchone()
         if row is None:
             raise IndexError(index)
         return self._item(row[0])
 
     def __iter__(self) -> Iterator[Any]:
-        for (text,) in self._storage.read(f"select item from {self._table} order by position"):
+        for (text,) in self._storage.read(f"select item from {self._info.table} order by position"):
             yield self._item(text)
 
     def records(self) -> Iterator[dict[str, Any]]:
         for _, sent, item in self._rows():
-            yield leaves(item) if self._own_inputs else make_record(sent, item, self.schema)
+            yield leaves(item) if self._info.own_inputs else make_record(sent, item, self.schema)
 
     def batch(self) -> Batch:
         """The outcomes and inputs, loaded for one call. Every item that is not a success counts as failed earlier."""
         rows = list(self._rows())
         slots = tuple(BatchSlot.success(item) if success else BatchSlot.upstream_failed() for success, _, item in rows)
-        if self._own_inputs:
+        if self._info.own_inputs:
             inputs = tuple(item for *_, item in rows)
         else:
-            inputs = tuple(sent for _, sent, _ in rows) if self._has_inputs else None
+            inputs = tuple(sent for _, sent, _ in rows) if self._info.has_inputs else None
         return Batch(BatchResult(slots), inputs)
 
     def _rows(self) -> Iterator[tuple[bool, Any, Any]]:
         for success, sent, item in self._storage.read(
-            f"select success, sent, item from {self._table} order by position"
+            f"select success, sent, item from {self._info.table} order by position"
         ):
             yield bool(success), None if sent is None else self._storage.decode(self._name, sent), self._item(item)
 
@@ -184,8 +198,8 @@ class _Fields(Mapping):
     _storage: Storage
 
     def __getitem__(self, name: str) -> Any:
-        if (stored := self._storage.fields[name]) is not None:
-            return stored
+        if (info := self._storage.fields[name]) is not None:
+            return StoredList(self._storage, name, info)
         (text,) = self._storage.read("select value from field where name = ?", name).fetchone()
         return self._storage.decode(name, text)
 
@@ -209,7 +223,7 @@ class _Batches(Mapping):
     def __getitem__(self, name: str) -> Batch:
         if name not in self._names:
             raise KeyError(name)
-        return self._storage.fields[name].batch()
+        return StoredList(self._storage, name, self._storage.fields[name]).batch()
 
     def __contains__(self, name: object) -> bool:
         # Without this, looking for a name would load the whole list.

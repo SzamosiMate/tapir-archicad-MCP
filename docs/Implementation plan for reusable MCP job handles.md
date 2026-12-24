@@ -354,7 +354,9 @@ Measured with 200,000 elements and five properties, one million values:
 - Text stays text: a code like `001` keeps its zeros in Excel, and a text starting with `=` does not become a formula.
 - A formula without a calculated value is an error that names the cell. It means that the file was never opened and saved in Excel.
 - A text that Excel would cut off or cannot store is an error, instead of a changed value.
-- An existing file or table is only replaced with `overwrite: true`. If saving fails, the old one stays as it was.
+- An existing file or table is only replaced with `overwrite: true`. This also holds for a file that another save creates in the meantime. If saving fails, the old one stays as it was.
+- `row` counts from 0 in every table. In a `.db` file of another program the rows may have to be counted for this, which takes about 1.5 seconds for 3 million rows.
+- A file with column names but no rows is an empty table with these columns.
 - The GUID columns of a saved `.db` file ignore upper and lower case. Large joins are fast only with this. A `.db` file of another program works too, but a large `left join` to its GUIDs can run into the time limit.
 
 Files are allowed for local (stdio) servers. Over HTTP they are refused with an error that says why, because a remote client would otherwise read and write files on the server's computer. Everything else keeps working there. An option that allows one folder can be added when someone needs it.
@@ -381,7 +383,7 @@ Split only commands that read (`Get…`), answer in input order and return nothi
 - Commands of other programs can only slip in during the moment the parts are being sent. This is documented, not prevented.
 - A waiting command cannot be taken back. It runs even if its sender disconnects. So a long read cannot be cancelled, and Archicad is blocked until it ends. The tool description says so. Listing the open Archicads has to wait too, because it asks each of them.
 
-A part has 5,000 items, which `--read-part-items` changes. There are never more than 1,000 parts, because that is the longest queue that was tested; a longer list gets larger parts. Each part is stored as soon as it arrives, in any order. `archicad_get_job` shows how many items are done. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again. If all parts fail, the call fails.
+A part has 5,000 items, which `--read-part-items` changes. There are never more than 1,000 parts, because that is the longest queue that was tested; a longer list gets larger parts. Each part is stored as soon as it arrives, in any order. Answers that arrive faster than they are stored wait in temporary files. `archicad_get_job` shows how many items are done. If a part fails, its items are failed items and the other parts are kept, so only the failed rows have to be read again. If all parts fail, the call fails.
 
 Tested on a small demo project, with the same walls repeated:
 

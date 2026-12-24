@@ -93,17 +93,20 @@ def test_several_queries_can_read_one_result_at_the_same_time():
         assert list(pool.map(count, range(8))) == [5000] * 8
 
 
-def test_the_database_is_closed_when_nothing_uses_the_result():
-    result = keep(StoredResult({"e": elements(3)}, {}), LIMIT)
-    items = result.data["e"]
-    database = items._storage._db
-    del result
-    gc.collect()
-    assert len(list(items)) == 3
-    del items
-    gc.collect()
-    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
-        database.execute("select 1")
+def test_the_database_is_closed_as_soon_as_nothing_uses_the_result():
+    # Without the garbage collector, which runs late.
+    gc.disable()
+    try:
+        result = keep(StoredResult({"e": elements(3)}, {}), LIMIT)
+        items = result.data["e"]
+        database = items._storage._db
+        del result
+        assert len(list(items)) == 3
+        del items
+        with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+            database.execute("select 1")
+    finally:
+        gc.enable()
 
 
 @pytest.mark.asyncio

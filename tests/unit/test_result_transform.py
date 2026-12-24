@@ -353,6 +353,10 @@ async def test_accented_letters_sort_next_to_their_base_letter():
     assert ordered == ("Ablak", "épület", "Épület", "Eresz", "Zóna")
     assert rows("select count(*) as value from t where n = 'ÉPÜLET' collate nocase", t=names) == (2,)
     assert rows("select count(*) as value from t where n = 'EPULET' collate nocase", t=names) == (0,)
+    # Quoted text stays as it is, and an apostrophe in a comment does not start one.
+    assert rows("select 'it''s collate nocase' as value from t limit 1", t=names) == ("it's collate nocase",)
+    for comment in ("-- don't\n", "/* don't */"):
+        assert rows(f"select count(*) as value from t where {comment} n = 'ÉPÜLET' COLLATE  nocase", t=names) == (2,)
 
 
 @pytest.mark.parametrize(

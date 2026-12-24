@@ -26,18 +26,25 @@ class DatabaseTable:
 
 
 @dataclass(frozen=True)
-class SheetRows:
-    """The rows of an Excel sheet."""
+class FileRows:
+    """The rows of an Excel sheet or a CSV file. The columns are known even if there is no row."""
 
+    columns: list[str]
     records: Iterable[dict[str, Any]]
 
 
 # What a table of a query can be filled from.
-Source = DatabaseTable | SheetRows | Iterable[dict[str, Any]]
+Source = DatabaseTable | FileRows | Iterable[dict[str, Any]]
 
 
 def quote(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
+
+
+def read_only(path: Path) -> str:
+    """The address that opens a SQLite file without a way to change it."""
+    text = path.as_posix()
+    return f"file://{'' if text.startswith('/') else '/'}{quote_url(text)}?mode=ro"
 
 
 def _guid_rule(value: Any) -> str:
@@ -98,12 +105,12 @@ def _ignores_case(db: sqlite3.Connection, source: str, field: str) -> bool:
     return bool(db.execute(f"{test} limit 1").fetchone()[0])
 
 
-def attach_table(db: sqlite3.Connection, name: str, table: DatabaseTable, files: dict[Path, str]) -> list[str]:
+def attach_table(
+    db: sqlite3.Connection, name: str, table: DatabaseTable, files: dict[Path, str]
+) -> tuple[list[str], int]:
     """Make a table of a SQLite file available for reading. `files` holds the names of the files attached so far."""
     if table.path not in files:
-        path = table.path.as_posix()
-        url = f"file://{'' if path.startswith('/') else '/'}{quote_url(path)}?mode=ro"
-        db.execute("attach ? as ?", (url, f"file{len(files)}"))
+        db.execute("attach ? as ?", (read_only(table.path), f"file{len(files)}"))
         files[table.path] = f"file{len(files)}"
     source = f"{files[table.path]}.{quote(table.name)}"
     fields = [column[0] for column in db.execute(f"select * from {source} limit 0").description]
@@ -113,12 +120,14 @@ def attach_table(db: sqlite3.Connection, name: str, table: DatabaseTable, files:
         # Files saved here have the rule already. As part of the view it works too, but large left joins are slow.
         values[field] = quote(field) + ("" if rule and _ignores_case(db, source, field) else rule)
     try:
-        db.execute(f"select rowid from {source} limit 0")
-        position = "rowid - 1"
+        # Files saved here number the rows without gaps. Others have to be counted, which is slower.
+        dense = f"select min(rowid) = 1 and max(rowid) = count(*) from {source}"
+        position = "rowid - 1" if db.execute(dense).fetchone()[0] else "row_number() over (order by rowid) - 1"
     except sqlite3.Error:
         # A view, for example, has no row numbers.
         position = "null"
-    return _add_view(db, name, source, position, values)
+    (count,) = db.execute(f"select count(*) from {source}").fetchone()
+    return _add_view(db, name, source, position, values), count
 
 
 def _add_view(db: sqlite3.Connection, name: str, source: str, position: str, values: Mapping[str, str]) -> list[str]:

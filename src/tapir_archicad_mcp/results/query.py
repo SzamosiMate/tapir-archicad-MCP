@@ -15,11 +15,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from tapir_archicad_mcp.results.database import (
     DatabaseTable,
-    SheetRows,
+    FileRows,
     Source,
     attach_table,
     fill_table,
-    quote,
     use_one_kind_of_number,
 )
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
@@ -88,6 +87,10 @@ class Stddev(_Statistic):
 
 FUNCTIONS = {"num": _number, "lower": _text(str.lower), "upper": _text(str.upper)}
 AGGREGATES = {"median": Median, "stddev": Stddev}
+# Quoted text and comments are found too, so that nothing inside them is taken for the real thing.
+_NOCASE = re.compile(
+    r"""'[^']*'|"[^"]*"|`[^`]*`|\[[^]]*]|--[^\n]*|/\*(?s:.*?)\*/|(\bcollate\s+nocase\b)""", re.IGNORECASE
+)
 _ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 
 
@@ -131,15 +134,15 @@ def run_query(
         files: dict[Path, str] = {}
         for name, source in tables.items():
             if isinstance(source, DatabaseTable):
-                columns[name] = attach_table(db, name, source, files)
-                (sources[name],) = db.execute(f"select count(*) from {quote(name)}").fetchone()
+                columns[name], sources[name] = attach_table(db, name, source, files)
+                continue
+            if isinstance(source, FileRows):
+                columns[name], sources[name] = fill_table(db, name, source.records, source.columns)
+                use_one_kind_of_number(db, name)
                 continue
             expected = (possible or {}).get(name, [])
             mentioned = [column for column in expected if _mentions(sql, column)]
-            records = source.records if isinstance(source, SheetRows) else source
-            columns[name], sources[name] = fill_table(db, name, records, mentioned)
-            if isinstance(source, SheetRows):
-                use_one_kind_of_number(db, name)
+            columns[name], sources[name] = fill_table(db, name, source, mentioned)
             if not sources[name]:
                 # An error message for an empty table lists what it could have.
                 columns[name] = column_names(dict.fromkeys(expected))
@@ -154,7 +157,7 @@ def run_query(
     finally:
         db.close()
 
-    count = len(storage.fields["rows"])
+    count = storage.fields["rows"].length
     summary = {
         "kind": "query",
         # Every handle describes what it offers under tables. What the query read is under sources.
@@ -191,7 +194,7 @@ def _lock(db: sqlite3.Connection, max_seconds: float) -> None:
 
 def _fetch(db: sqlite3.Connection, sql: str) -> tuple[list[str], Iterator[tuple]]:
     # SQLite's own nocase only knows A to Z. It is still needed for GUIDs, where a Python function would be too slow.
-    cursor = db.execute(re.sub(r"\bcollate\s+nocase\b", "collate accents", sql, flags=re.IGNORECASE))
+    cursor = db.execute(_NOCASE.sub(lambda found: "collate accents" if found[1] else found[0], sql))
     if cursor.description is None:
         raise ToolError("The sql must be one select statement.")
     names = [column[0] for column in cursor.description]

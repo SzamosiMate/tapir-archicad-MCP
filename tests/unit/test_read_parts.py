@@ -2,7 +2,10 @@
 
 import asyncio
 import json
+import time
+from contextlib import closing
 from threading import Barrier, Event, Lock
+from weakref import WeakSet
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -14,7 +17,8 @@ from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.jobs import JobSettings
 from tapir_archicad_mcp.request_lifecycle import ArchicadGate
 from tapir_archicad_mcp.results.model import Batch
-from tapir_archicad_mcp.results.parts import MAX_PARTS, can_split, split
+from tapir_archicad_mcp.results.parts import MAX_PARTS, Part, can_split, split
+from tapir_archicad_mcp.tools.custom import functions
 from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
 
 READ = "properties_get_property_values_of_elements"
@@ -167,6 +171,32 @@ async def test_parts_wait_for_the_commands_before_them(archicad):
     release.set()
     await asyncio.gather(reading, writing)
     assert log == ["Set"] + ["Get"] * 5
+
+
+class Answer:
+    pass
+
+
+def test_answers_that_wait_are_not_in_memory(monkeypatch):
+    sent, in_memory = [], WeakSet()
+
+    def dispatch(*_):
+        answer = Answer()
+        in_memory.add(answer)
+        sent.append(1)
+        return answer
+
+    monkeypatch.setattr(functions, "_dispatch_command", dispatch)
+    parts = [Part(None, None, n) for n in range(20)]
+    with closing(functions._send_parts("read", None, {}, 19723, parts)) as answers:
+        received = [next(answers)]
+        end = time.monotonic() + 5
+        while (len(sent) < 20 or in_memory) and time.monotonic() < end:
+            time.sleep(0.01)
+        assert (len(sent), len(in_memory)) == (20, 0)
+        received += answers
+    assert sorted(part.start for part, _ in received) == list(range(20))
+    assert all(isinstance(answer, Answer) for _, answer in received)
 
 
 def test_the_gate_is_per_archicad_and_opens_after_an_error():

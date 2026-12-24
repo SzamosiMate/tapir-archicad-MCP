@@ -2,11 +2,13 @@ import asyncio
 import inspect
 import json
 import logging
+import pickle
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing, contextmanager
 from dataclasses import replace
-from typing import Annotated, Any
+from tempfile import TemporaryFile
+from typing import IO, Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ToolAnnotations
@@ -355,16 +357,25 @@ def _send_parts(
     Archicad runs one command at a time and lets the others wait, so no other command can run between them.
     """
 
-    def send(part: Part) -> tuple[Part, Any]:
+    def send(part: Part) -> tuple[Part, IO[bytes] | ToolError]:
         try:
-            return part, _dispatch_command(name, tool_entry, {**call_args, "params": part.params}, port)
+            answer = _dispatch_command(name, tool_entry, {**call_args, "params": part.params}, port)
         except ToolError as exc:
             return part, exc
+        # Answers can arrive faster than they are stored, so they wait on disk.
+        file = TemporaryFile()  # noqa: SIM115  load closes it
+        pickle.dump(answer, file)
+        return part, file
+
+    def load(file: IO[bytes]) -> Any:
+        with file:
+            file.seek(0)
+            return pickle.load(file)
 
     with ThreadPoolExecutor(len(parts), thread_name_prefix="TapirPart") as pool:
-        # Nothing here keeps an answer after it was stored.
         for future in as_completed([pool.submit(send, part) for part in parts]):
-            yield future.result()
+            part, answer = future.result()
+            yield part, answer if isinstance(answer, ToolError) else load(answer)
 
 
 def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict, port: int) -> Any:
