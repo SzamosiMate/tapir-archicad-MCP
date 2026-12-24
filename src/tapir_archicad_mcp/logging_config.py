@@ -1,10 +1,14 @@
 import logging
+import os
 import sys
+import time
+from contextlib import suppress
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 LOG_DIR = Path.home() / ".tapir_mcp" / "logs"
-LOG_FILE = LOG_DIR / "tapir_mcp_server.log"
+MAX_BYTES = 5 * 1024 * 1024
+KEEP_DAYS = 14
 
 
 def set_debug_lvl_for_modules() -> None:
@@ -13,38 +17,32 @@ def set_debug_lvl_for_modules() -> None:
     logging.getLogger("multiconn_archicad").setLevel(logging.INFO)
 
 
-def setup_logging():
-    """
-    Configures the root logger to output to both the console and a rotating file.
-    This should be called once at the beginning of the application's lifecycle.
+def setup_logging() -> None:
+    """Log to the console and to a file of this process.
+
+    Every client starts a server of its own. They cannot share a file, because Windows does not let one server
+    rename a full log that another one has open.
     """
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-
-    log_formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(name)s - %(message)s'
+    _delete_old_logs()
+    log_file = LOG_DIR / f"tapir_mcp_server-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
+        handlers=[
+            RotatingFileHandler(log_file, maxBytes=MAX_BYTES, backupCount=5, encoding="utf-8"),
+            logging.StreamHandler(sys.stderr),
+        ],
+        force=True,
     )
-
-    root_logger = logging.getLogger()
-    root_logger.setLevel(logging.INFO)
     set_debug_lvl_for_modules()
+    logging.getLogger(__name__).info(f"Logging initialized. Persistent logs will be stored in: {log_file}")
 
-    # --- File Handler ---
-    file_handler = RotatingFileHandler(
-        LOG_FILE,
-        maxBytes=5 * 1024 * 1024,  # 5 MB
-        backupCount=5,
-        encoding='utf-8'
-    )
-    file_handler.setFormatter(log_formatter)
 
-    # --- Console Handler ---
-    console_handler = logging.StreamHandler(sys.stderr)
-    console_handler.setFormatter(log_formatter)
-
-    if root_logger.hasHandlers():
-        root_logger.handlers.clear()
-
-    root_logger.addHandler(file_handler)
-    root_logger.addHandler(console_handler)
-
-    logging.info(f"Logging initialized. Persistent logs will be stored in: {LOG_FILE}")
+def _delete_old_logs() -> None:
+    oldest = time.time() - KEEP_DAYS * 24 * 60 * 60
+    for file in LOG_DIR.glob("tapir_mcp_server*.log*"):
+        # Another server may be using the file, or deleting it too.
+        with suppress(OSError):
+            if file.stat().st_mtime < oldest:
+                file.unlink()
