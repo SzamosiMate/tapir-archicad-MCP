@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Literal
 from unittest.mock import Mock
 
 import pytest
@@ -148,10 +148,10 @@ def test_reregistered_command_keeps_discovery_and_runtime_models_in_sync():
     register_tool_for_dispatch(without_params, name=name, title="Before", description="Before")
     register_tool_for_dispatch(with_params, name=name, title="After", description="After", params_model=Params)
 
-    runtime_schema = get_tool_entry(name).arguments_model.model_json_schema()
+    assert get_tool_entry(name).params_model is Params
     discovery_schema = archicad_get_command_schema(name).input_schema
 
-    assert discovery_schema == runtime_schema
+    assert discovery_schema["$defs"].keys() == {"Params"}
     assert set(discovery_schema["required"]) == {"port", "params"}
 
 
@@ -182,7 +182,6 @@ async def test_union_parameter_models_validate_and_dispatch(fake_archicad):
 
     assert result == {}
     assert isinstance(received[0], SecondParams)
-    assert schema == get_tool_entry(name).arguments_model.model_json_schema()
     assert len(schema["properties"]["params"]["anyOf"]) == 2
 
 
@@ -288,3 +287,27 @@ async def test_call_tool_intercepts_addon_unavailable(set_multi_conn):
 
     with pytest.raises(ToolError, match="not available in the installed Tapir Add-On"):
         await archicad_call_tool("test_cmd", {"port": 19723})
+
+
+def test_command_schemas_leave_out_titles_and_the_null_of_optional_fields(fake_archicad):
+    class Settings(BaseModel):
+        title: str | None = None
+        height: float | None
+        mode: Literal["a", "b"] = "a"
+
+    def command(conn_header, params: Settings) -> None:
+        pass
+
+    register_tool_for_dispatch(command, name="test_compact", title="T", description="D", params_model=Settings)
+    schema = archicad_get_command_schema("test_compact").input_schema
+    assert schema["$defs"]["Settings"] == {
+        "type": "object",
+        "properties": {
+            "title": {"type": "string"},
+            "height": {"anyOf": [{"type": "number"}, {"type": "null"}]},
+            "mode": {"type": "string", "enum": ["a", "b"], "default": "a"},
+        },
+        "required": ["height"],
+    }
+    # An agent that sends the null anyway is still understood.
+    assert Settings.model_validate({"title": None, "height": None}).title is None

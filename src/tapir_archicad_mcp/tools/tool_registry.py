@@ -9,6 +9,7 @@ from typing import Any, Union
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.constants import DEFAULT_PORT_RANGE
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
+from pydantic.json_schema import GenerateJsonSchema
 
 from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
@@ -115,6 +116,30 @@ def register_tool_for_dispatch(
     log.debug(f"Registered tool: {name}")
 
 
+class CompactJsonSchema(GenerateJsonSchema):
+    """Leave out what an agent does not need: titles that repeat a name, and the null of a field it can omit."""
+
+    def field_title_should_be_set(self, schema) -> bool:
+        return False
+
+    def model_schema(self, schema) -> dict[str, Any]:
+        return self._untitled(super().model_schema(schema))
+
+    def enum_schema(self, schema) -> dict[str, Any]:
+        return self._untitled(super().enum_schema(schema))
+
+    def default_schema(self, schema) -> dict[str, Any]:
+        inner = schema["schema"]
+        if inner["type"] == "nullable" and schema.get("default", ...) is None:
+            return self.generate_inner(inner["schema"])
+        return super().default_schema(schema)
+
+    @staticmethod
+    def _untitled(json_schema: dict[str, Any]) -> dict[str, Any]:
+        json_schema.pop("title", None)
+        return json_schema
+
+
 def get_tool_input_schema(name: str) -> dict[str, Any]:
     """
     Returns a tool's argument JSON schema, building it on first request.
@@ -130,7 +155,7 @@ def get_tool_input_schema(name: str) -> dict[str, Any]:
 @cache
 def _input_schema(model: type[BaseModel]) -> dict[str, Any]:
     # Keyed by model: menu identifiers share just two argument models.
-    return model.model_json_schema()
+    return model.model_json_schema(schema_generator=CompactJsonSchema)
 
 
 def get_tool_output_schema(name: str) -> dict[str, Any]:
@@ -143,7 +168,7 @@ def _output_schema(output_model: ModelOrUnion, contract: Positional | None) -> d
     # Upstream wire serializers are annotated Any. Their validation schemas
     # describe the actual raw JSON fields returned by the wrappers.
     schema = (
-        TypeAdapter(output_model).json_schema()
+        TypeAdapter(output_model).json_schema(schema_generator=CompactJsonSchema)
         if output_model
         else {
             "type": "object",
