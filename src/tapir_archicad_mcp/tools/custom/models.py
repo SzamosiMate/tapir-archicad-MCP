@@ -69,7 +69,12 @@ class CommandSchema(BaseModel):
     input_schema: dict[str, Any] = Field(
         description="The JSON schema outlining the required arguments for archicad_call_tool."
     )
-    output_schema: dict[str, Any] | None = Field(
+    returns: dict[str, list[str]] = Field(
+        default_factory=dict,
+        exclude_if=lambda value: not value,
+        description="The lists the command returns, as tables with the columns that result_transform can use.",
+    )
+    output_schema: dict[str, Any] | str | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
         description="Schema for command data, separate from job and result handle delivery.",

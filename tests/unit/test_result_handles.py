@@ -16,7 +16,11 @@ from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery
 from tapir_archicad_mcp.results.model import Batch, StoredResult
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
-from tapir_archicad_mcp.tools.tool_registry import TOOL_CALLABLE_REGISTRY, register_tool_for_dispatch
+from tapir_archicad_mcp.tools.tool_registry import (
+    TOOL_CALLABLE_REGISTRY,
+    get_tool_output_schema,
+    register_tool_for_dispatch,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -349,13 +353,13 @@ async def test_handle_preserves_warning_samples_and_bounds_grouped_errors(fake_a
 
 
 async def test_output_schema_and_references_are_opt_in_and_match_normalized_results():
-    assert archicad_get_command_schema(DETAILS).model_dump().keys() == {"name", "input_schema"}
-    details = archicad_get_command_schema(DETAILS, include_output=True)
+    assert archicad_get_command_schema(DETAILS).model_dump().keys() == {"name", "input_schema", "returns"}
+    details = get_tool_output_schema(DETAILS)
     # The output schema is Tapir's own; only field-selected partial items drop their required keys.
-    assert "TapirResult" not in str(details.output_schema)
-    assert "required" not in details.output_schema["$defs"]["DetailsOfElement"]
+    assert "TapirResult" not in str(details)
+    assert "required" not in details["$defs"]["DetailsOfElement"]
     # References are explained in the tool description, not repeated in every input schema.
-    assert "TapirResultReference" not in str(details.input_schema)
+    assert "TapirResultReference" not in str(archicad_get_command_schema(DETAILS).input_schema)
 
 
 async def test_recursive_output_schema_keeps_upstream_refs_resolvable():

@@ -1,5 +1,6 @@
 import asyncio
 import inspect
+import json
 import logging
 from typing import Annotated, Any
 
@@ -33,6 +34,7 @@ from tapir_archicad_mcp.tools.custom.models import (
 )
 from tapir_archicad_mcp.tools.tool_registry import (
     ToolRegistryEntry,
+    get_expected_tables,
     get_tool_entry,
     get_tool_input_schema,
     get_tool_output_schema,
@@ -173,11 +175,26 @@ mcp.add_tool(
 )
 
 
+MAX_OUTPUT_SCHEMA_CHARS = 20_000
+
+
+def _bounded_output_schema(name: str) -> dict[str, Any] | str:
+    schema = get_tool_output_schema(name)
+    if (size := len(json.dumps(schema))) <= MAX_OUTPUT_SCHEMA_CHARS:
+        return schema
+    return (
+        f"This schema is too large to show ({size // 1000} KB). Run the command for a few items with "
+        "resultMode='handle': summary.tables then lists the columns they really have."
+    )
+
+
 @mcp.tool(
     name="archicad_get_command_schema",
     title="Get Archicad Command Schema",
     description=(
-        "Retrieves the argument schema and optionally the command data schema for an Archicad command. "
+        "Retrieves the argument schema of an Archicad command, and under 'returns' the columns of each list it "
+        "returns, as result_transform sees them. Set include_output for the full schema of the returned data, with "
+        "its types and descriptions. "
         "Provide the exact 'command_name' obtained from 'archicad_list_commands'. "
         "CRITICAL: You MUST call this tool before executing 'archicad_call_tool' to ensure you provide "
         "the correct parameters. Do NOT guess or hallucinate parameters based on the command name."
@@ -202,7 +219,8 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
     return CommandSchema(
         name=command_name,
         input_schema=schema,
-        output_schema=get_tool_output_schema(command_name) if include_output else None,
+        returns=get_expected_tables(command_name),
+        output_schema=_bounded_output_schema(command_name) if include_output else None,
     )
 
 

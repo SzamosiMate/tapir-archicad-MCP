@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping
 from itertools import chain
 from typing import Any
@@ -10,6 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchSlot
 from pydantic import Field
 
+from tapir_archicad_mcp.results.contracts import Positional
 from tapir_archicad_mcp.results.model import StoredResult, as_argument, is_sequence
 from tapir_archicad_mcp.results.references import Path, ResultReference, select
 
@@ -137,6 +139,54 @@ def describe_tables(result: StoredResult) -> dict[str, dict]:
         columns = column_names(_rows(result, [field]))
         tables[field] = {"rows": len(items), "columns": describe_columns(columns)}
     return tables
+
+
+def expected_tables(output: dict[str, Any], inputs: dict[str, Any], contract: Positional | None) -> dict[str, list]:
+    """The same description before a command runs, from its schemas: the columns each returned list can have."""
+    tables = {}
+    for part in _alternatives(output, output):
+        for field, schema in part.get("properties", {}).items():
+            for items in (option["items"] for option in _alternatives(schema, output) if "items" in option):
+                record = {}
+                if contract is not None and field == contract.output_field:
+                    parameters = _alternatives(inputs["properties"]["params"], inputs)
+                    sent = [option["properties"].get(contract.input_field, {}) for option in parameters]
+                    record = _schema_fields([item["items"] for item in sent if "items" in item], inputs)
+                fields = _schema_fields([items], output)
+                record |= {name: None for name in fields if name.split(".")[0] != "error"}
+                tables[field] = _summarize(column_names([record]))
+    return tables
+
+
+def _alternatives(schema: dict[str, Any], document: dict[str, Any]) -> list[dict[str, Any]]:
+    if "$ref" in schema:
+        return _alternatives(document["$defs"][schema["$ref"].rsplit("/", 1)[-1]], document)
+    options = schema.get("anyOf") or schema.get("oneOf")
+    return [part for option in options for part in _alternatives(option, document)] if options else [schema]
+
+
+def _schema_fields(schemas: list[dict], document: dict[str, Any], prefix: str = "", parents: tuple = ()) -> dict:
+    fields = {}
+    for option in chain.from_iterable(_alternatives(schema, document) for schema in schemas):
+        if option.get("type") == "null":
+            continue
+        if option.get("properties") and not any(option is parent for parent in parents):
+            for key, child in option["properties"].items():
+                name = f"{prefix}.{key}" if prefix else key
+                fields |= _schema_fields([child], document, name, (*parents, option))
+        else:
+            fields[f"{prefix or 'value'}[]" if option.get("type") == "array" else prefix or "value"] = None
+    return fields
+
+
+def _summarize(columns: list[str]) -> list[str]:
+    """Element details differ by element type, so thousands of possible columns become a few groups."""
+    if len(columns) <= _LISTED_COLUMNS:
+        return columns
+    groups = Counter(column.split(".")[0] for column in columns)
+    return list(
+        dict.fromkeys(f"{group}.…" if groups[group := column.split(".")[0]] > 10 else column for column in columns)
+    )
 
 
 def _only_list(name: str, result: StoredResult) -> list[str]:
