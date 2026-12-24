@@ -260,7 +260,6 @@ async def archicad_call_tool(
     mode = ResultMode(resultMode)
 
     prepared = await asyncio.to_thread(prepare_call, name, entry, arguments, store)
-    budget = store.settings.result_budget
     job = store.submit(
         name,
         prepared.arguments.port,
@@ -269,7 +268,8 @@ async def archicad_call_tool(
             _execute_tool(name, entry, prepared, handle),
             entry.metadata,
             mode,
-            budget,
+            store.settings.result_budget,
+            store.settings.max_result_bytes,
             referenced=prepared.referenced,
         ),
     )

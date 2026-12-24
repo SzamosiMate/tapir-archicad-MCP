@@ -46,6 +46,9 @@ class JobSettings:
     async_threshold_seconds: float = 45
     job_ttl_seconds: float = 86400
     max_completed_jobs: int = 128
+    # Of all retained results together, on disk.
+    max_result_bytes: int = 4 * 1024**3
+    max_query_seconds: float = 60
     result_budget: ResultBudget = field(default_factory=ResultBudget)
 
 
@@ -128,7 +131,8 @@ class JobStore:
         self._clock = clock or time.monotonic
         self._lock = RLock()
         self._jobs: dict[str, Job] = {}
-        self._completed: OrderedDict[str, float] = OrderedDict()
+        # When a job finished, and the size of its result on disk.
+        self._completed: OrderedDict[str, tuple[float, int]] = OrderedDict()
         self._accepting = True
         self._max_workers = max_workers
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="TapirJob")
@@ -170,7 +174,7 @@ class JobStore:
         job.error = error
         job.status = JobStatus.FAILED if error is not None else JobStatus.COMPLETED
         job.completed_at = datetime.now(UTC).isoformat()
-        self._completed[job.handle] = self._clock()
+        self._completed[job.handle] = (self._clock(), getattr(result, "size", 0))
         self.prune()
 
     async def wait(self, job: Job) -> None:
@@ -208,14 +212,19 @@ class JobStore:
 
     @locked
     def prune(self) -> None:
-        """Evict oldest finished jobs that exceed the age or capacity limits."""
+        """Evict oldest finished jobs that exceed the limits on age, number or size."""
         now = self._clock()
         ttl = self.settings.job_ttl_seconds
+        total = sum(size for _, size in self._completed.values())
         while self._completed:
-            handle, completed_at = next(iter(self._completed.items()))
+            handle, (completed_at, size) = next(iter(self._completed.items()))
             expired = ttl > 0 and now - completed_at >= ttl
-            if not expired and len(self._completed) <= self.settings.max_completed_jobs:
+            too_many = len(self._completed) > self.settings.max_completed_jobs
+            # A single result always fits, because it was stored with the same limit.
+            too_large = total > self.settings.max_result_bytes and len(self._completed) > 1
+            if not (expired or too_many or too_large):
                 break
+            total -= size
             self._completed.popitem(last=False)
             del self._jobs[handle]
 

@@ -144,7 +144,7 @@ The last row is why undefined values become null when the table is built. They c
 | Attaching a file, changing data, creating tables, `pragma`, loading extensions | Refused |
 | Endless recursive query | Stopped at the time limit |
 | 900 MB value | Refused by the size limit |
-| Accidental cross join | Refused by the row limit |
+| Accidental cross join | Stopped by the time or size limit |
 | Mistyped column | Error; not silently read as text once the setting in 5.3 is off |
 
 **Name clashes:** 10 of the 73 positional commands have a field in both input and output. DuplicateAttributes shows why both must stay: its input `attributeId` is the original and its output `attributeId` is the copy.
@@ -157,7 +157,7 @@ The last row is why undefined values become null when the table is built. They c
 
 ### 5.2 Tables (`results/tables.py`)
 
-- `flatten` turns an item into a table row and `item_builder` does the reverse. Only plain field names nest, so an unnamed `max(w.fire)` stays one column.
+- `leaves` in `results/records.py` turns an item into a table row and `item_builder` does the reverse. Only plain field names nest, so an unnamed `max(w.fire)` stays one column.
 - `<Undefined>` becomes null everywhere, so it can never be written as text by accident.
 - An outcome list gives rows with inputs and errors. Any other list is flattened as it is, and an object becomes one row.
 - `path` may be omitted when the result has exactly one list. Otherwise the error names the lists.
@@ -166,12 +166,12 @@ The last row is why undefined values become null when the table is built. They c
 
 ### 5.3 Engine (`results/query.py`)
 
-Every query gets its own in-memory database, which is dropped afterwards. The tables are created first; only then is the connection locked to reading.
+Every query gets its own temporary database, which is dropped afterwards. SQLite moves it to disk when it grows. The results themselves are on disk too (`results/storage.py`), and their rows are read one by one. The tables are created first; only then is the connection locked to reading.
 
 - `num` returns null for anything that is not a finite number. SQLite's own `cast` would turn `SW-1` into 0. `median` and `stddev` read their values the same way.
 - Sorting with `collate nocase` compares base letters first, so `Épület` comes before `Zóna`. `É` and `é` are equal, `E` and `É` are not.
 - GUID columns ignore upper and lower case when compared. Archicad's answers and the sent inputs can write the same GUID differently, and a join would silently find nothing. The stored text is unchanged. The live test exposed this.
-- Limits: 5 seconds, 200,000 output rows, 10 MB per value, 100 million characters in total. They are constants until someone needs to change them.
+- Limits: 60 seconds and 4 GiB by default, both settings, and 10 MB per value. Rows are not limited, because they say little about the size.
 - **No `regexp`.** Python's regular expressions can hang on some patterns, and neither the time limit nor another thread can stop them. `like` and `glob` are available.
 
 ### 5.4 The result

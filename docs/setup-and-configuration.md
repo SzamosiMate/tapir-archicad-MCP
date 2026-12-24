@@ -77,6 +77,8 @@ Pass flags to `archicad-server` after its name, or set the corresponding environ
 | `--async-threshold-seconds` | `TAPIR_MCP_ASYNC_THRESHOLD_SECONDS` | `45` | Maximum wait before returning a running job handle |
 | `--job-ttl-seconds` | `TAPIR_MCP_JOB_TTL_SECONDS` | `86400` | Lifetime of finished jobs and their results. Set to `0` to disable age expiry. |
 | `--max-completed-jobs` | `TAPIR_MCP_MAX_COMPLETED_JOBS` | `128` | Maximum retained finished jobs |
+| `--result-store-max-bytes` | `TAPIR_MCP_RESULT_STORE_MAX_BYTES` | `4294967296` | Disk space for all retained results, in the temporary folder. At least 64 MiB. |
+| `--query-max-seconds` | `TAPIR_MCP_QUERY_MAX_SECONDS` | `60` | Longest time an SQL query may run |
 | `--result-auto-max-bytes` | `TAPIR_MCP_RESULT_AUTO_MAX_BYTES` | `32768` | UTF-8 JSON limit for automatic inline delivery and result reads |
 | `--result-inline-max-bytes` | `TAPIR_MCP_RESULT_INLINE_MAX_BYTES` | `131072` | UTF-8 JSON limit for explicit inline delivery |
 
@@ -118,7 +120,7 @@ Commands normally return their result directly. If a command takes longer than 4
 
 Call `archicad_get_job(job_handle="job:83af21...")` to check it; repeat while the status is `running`. The final status is `completed` or `failed`. If your client times out sooner, lower `--async-threshold-seconds`.
 
-If a response is lost, call `archicad_get_job()` to list recent jobs before repeating a command that changes the project. Cancelling a request does not stop a command already started, and retrying it may duplicate changes. Jobs remain available across HTTP client reconnects while the server is running, but are lost on restart. Finished jobs expire after 24 hours by default, with at most 128 retained.
+If a response is lost, call `archicad_get_job()` to list recent jobs before repeating a command that changes the project. Cancelling a request does not stop a command already started, and retrying it may duplicate changes. Jobs remain available across HTTP client reconnects while the server is running, but are lost on restart. Finished jobs expire after 24 hours by default, with at most 128 retained. If their results need more disk space than allowed, the oldest are removed earlier. The temporary files are deleted when the server stops.
 
 ### Reusing and reading results
 
@@ -174,7 +176,7 @@ Pass the new handle to `properties_set_property_values_of_elements` with `{"$han
 - A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
 - The response lists the new table under `summary.tables`, like any other handle, and the number of rows it read under `summary.sources`.
 - `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.
-- A query is stopped after 5 seconds, 200,000 rows or 10 MB in one value.
+- A query is stopped after 60 seconds by default, or when its tables or its answer need more space than all results may take. A single value can have up to 10 MB. There is no limit on rows.
 
 Small results that were returned directly can be used too: `archicad_get_job()` lists the `resultHandle` of every completed command.
 

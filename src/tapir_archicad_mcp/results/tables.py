@@ -3,7 +3,7 @@
 import json
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator
 from itertools import chain
 from typing import Any
 
@@ -11,11 +11,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from tapir_archicad_mcp.results.contracts import Positional
-from tapir_archicad_mcp.results.model import Gap, ListSchema, StoredResult, as_argument, is_sequence, item_error
+from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence, item_error
+from tapir_archicad_mcp.results.records import Columns, cells, column_names, leaves, make_record
 from tapir_archicad_mcp.results.references import Path, ResultReference, select
+from tapir_archicad_mcp.results.storage import StoredList
 
-# Archicad's fixed, language-independent text for a property without a value.
-UNDEFINED = "<Undefined>"
 _LISTED_COLUMNS = 100
 # Only plain field names nest. The name of an unnamed expression, such as max(w.fire), stays as it is.
 _NESTED_NAME = re.compile(r"[^\W\d]\w*(\.[^\W\d]\w*)*(\[\])?")
@@ -35,97 +35,60 @@ class Table(ResultReference):
 # From stored items to table rows.
 
 
-def flatten(item: Any, prefix: str = "") -> dict[str, Any]:
-    """Nested fields become dotted names; lists become JSON text in a column ending in []."""
-    if isinstance(item, Mapping):
-        parts = (flatten(value, f"{prefix}.{key}" if prefix else key).items() for key, value in item.items())
-        return dict(chain.from_iterable(parts))
-    if is_sequence(item):
-        return {f"{prefix or 'value'}[]": json.dumps(_without_undefined(item), ensure_ascii=False)}
-    return {prefix or "value": _without_undefined(item)}
-
-
-def _without_undefined(item: Any) -> Any:
-    if isinstance(item, Mapping):
-        return {key: _without_undefined(value) for key, value in item.items()}
-    if is_sequence(item):
-        return [_without_undefined(value) for value in item]
-    return None if item == UNDEFINED else item
-
-
-def table_rows(name: str, table: Table, result: StoredResult) -> tuple[list[dict[str, Any]], list[str]]:
-    """One record per item: the input that was sent, the fields of its result, and its error. Also returns the columns
-    the table can have, so a query can use one that has no value this time."""
+def table_rows(name: str, table: Table, result: StoredResult) -> tuple[Iterator[dict[str, Any]], list[str]]:
+    """The rows of a table, read one by one, and the columns it can have, so a query can use one without a value."""
     path = table.path or _only_list(name, result)
-    records = _rows(result, path)
-    schema = _list_schema(result, path)
+    value = select(result.data, path)
+    if isinstance(value, StoredList):
+        records, found, schema = value.records(), value.columns, value.schema
+    else:
+        # A value inside an item is small enough to be in memory.
+        schema, found = ListSchema(), Columns()
+        items = [make_record(None, item, schema) for item in (value if is_sequence(value) else [value])]
+        for item in items:
+            found.add(item)
+        records = iter(items)
     if table.columns is None:
-        return records, schema.columns()
-    return _name_entries(name, records, table.columns, schema)
-
-
-def _list_schema(result: StoredResult, path: list) -> ListSchema:
-    return (result.schemas.get(path[0]) if len(path) == 1 else None) or ListSchema()
-
-
-def _rows(result: StoredResult, path: list) -> list[dict[str, Any]]:
-    schema = _list_schema(result, path)
-    batch = result.batches.get(path[0]) if len(path) == 1 else None
-    if batch is None:
-        value = as_argument(select(result.data, path))
-        return [_record(None, item, schema) for item in (value if is_sequence(value) else [value])]
-    items = result.data[path[0]]
-    if batch.inputs is items:
-        # The rows of an earlier query are their own inputs.
-        return [flatten(item) for item in items]
-    inputs = batch.inputs or (None,) * len(items)
-    return [_record(*pair, schema) for pair in zip(inputs, items, strict=True)]
-
-
-def _record(sent: Any, item: Any, schema: ListSchema) -> dict[str, Any]:
-    record = flatten(sent) if sent is not None else {}
-    if isinstance(item, Gap):
-        return record | {"error": "not sent"}
-    error = item_error(item)
-    if error is not None:
-        item = {key: value for key, value in item.items() if key != "error"}
-    record |= {schema.column(field): value for field, value in flatten(as_argument(item)).items()}
-    return record if error is None else record | {"error": error["message"]}
+        return map(cells, records), schema.columns()
+    return _name_entries(name, records, found, table.columns, schema)
 
 
 def _name_entries(
-    name: str, records: list[dict[str, Any]], columns: list[str], schema: ListSchema
-) -> tuple[list[dict[str, Any]], list[str]]:
+    name: str, records: Iterator[dict[str, Any]], found: Columns, columns: list[str], schema: ListSchema
+) -> tuple[Iterator[dict[str, Any]], list[str]]:
     """Give each entry of the one list inside the items a column of its own."""
     if len({column.lower() for column in columns} - {"row", "error"}) != len(columns):
         raise ToolError(f"Table {name!r}: columns must be different from each other and from 'row' and 'error'.")
-    good = [record for record in records if record.get("error") is None]
-    lists = list(dict.fromkeys(field for record in good for field in record if field.endswith("[]")))
-    if good and len(lists) != 1:
+    lists = list(found.lists)
+    if found.good and len(lists) != 1:
         raise ToolError(f"Table {name!r}: columns name the entries of one list inside each item. Lists here: {lists}.")
-    if clash := {field for record in records for field in record} & set(columns):
+    if clash := found.names.keys() & set(columns):
         raise ToolError(f"Table {name!r}: the column names {sorted(clash)} are already used by the items.")
-    parsed = [json.loads(record.pop(lists[0], None) or "[]") for record in good]
-    for entries in parsed:
-        if len(entries) != len(columns):
-            raise ToolError(f"Table {name!r}: {lists[0]} has {len(entries)} entries, but {len(columns)} are named.")
     # Entries with a single field are plain columns. If any entry has more, all of them become groups.
-    grouped = any(item_error(entry) is None and len(flatten(entry)) > 1 for entries in parsed for entry in entries)
-    for record, entries in zip(good, parsed, strict=True):
-        record |= _entry_columns(columns, entries, grouped)
-    # A column without any value still exists, so a query can use it.
-    found = {field for record in records for field in record}
-    empty = [column for column in columns if not any(f"{field}.".startswith(f"{column}.") for field in found)]
+    grouped = any(found.lists.values())
+
+    def named() -> Iterator[dict[str, Any]]:
+        for record in records:
+            values = {}
+            if record.get("error") is None:
+                entries = record.pop(lists[0], None) or []
+                if len(entries) != len(columns):
+                    raise ToolError(
+                        f"Table {name!r}: {lists[0]} has {len(entries)} entries, but {len(columns)} are named."
+                    )
+                values = _entry_columns(columns, entries, grouped)
+            # A column without any value still exists, so a query can use it.
+            yield cells(record | ({} if grouped else dict.fromkeys(columns)) | values)
+
     fields = [
         f"{column}.{field}"
         for column in columns
-        if grouped or column in empty
-        for name, entry_fields in schema.entries.items()
-        if not lists or schema.column(name) == lists[0]
+        for list_name, entry_fields in schema.entries.items()
+        if not lists or schema.column(list_name) == lists[0]
         for field in entry_fields
     ]
     others = [column for column in schema.columns() if not column.endswith("[]")]
-    return [dict.fromkeys(empty) | record for record in records], [*others, *empty, *fields]
+    return named(), [*others, *columns, *(fields if grouped or not lists else ())]
 
 
 def _entry_columns(columns: list[str], entries: list, grouped: bool) -> dict[str, Any]:
@@ -134,7 +97,7 @@ def _entry_columns(columns: list[str], entries: list, grouped: bool) -> dict[str
         if (error := item_error(entry)) is not None:
             problems.append(f"{column}: {error['message']}")
             continue
-        fields = flatten(entry)
+        fields = leaves(entry)
         if grouped and fields:
             values |= {f"{column}.{field}": value for field, value in fields.items()}
         elif (value := next(iter(fields.values()), None)) is None:
@@ -142,12 +105,6 @@ def _entry_columns(columns: list[str], entries: list, grouped: bool) -> dict[str
         else:
             values[column] = value
     return values | {"error": "; ".join(problems) or None}
-
-
-def column_names(records: list[dict[str, Any]]) -> list[str]:
-    """Every table has its own row and error, so a field that is called row is renamed."""
-    fields = dict.fromkeys(key for record in records for key in record if key != "error")
-    return ["row", *("result.row" if field == "row" else field for field in fields), "error"]
 
 
 def describe_columns(columns: list[str]) -> list[str]:
@@ -159,18 +116,16 @@ def describe_tables(result: StoredResult) -> dict[str, dict]:
     """The tables a result offers to a query: its lists, by path. An empty one shows the columns it could have."""
     tables = {}
     for field, items in result.data.items():
-        if not is_sequence(items):
+        if not isinstance(items, StoredList):
             continue
-        columns = describe_columns(column_names(_rows(result, [field])))
-        if not items and field in result.schemas:
-            columns = expected_columns(result.schemas[field])
+        columns = describe_columns(column_names(items.columns.names)) if items else expected_columns(items.schema)
         tables[field] = {"rows": len(items), "columns": columns}
     return tables
 
 
 def expected_columns(schema: ListSchema) -> list[str]:
     """The same description before a command runs. Element details differ by type, so thousands become a few groups."""
-    columns = column_names([dict.fromkeys(schema.columns())])
+    columns = column_names(dict.fromkeys(schema.columns()))
     if len(columns) <= _LISTED_COLUMNS:
         return columns
     groups = Counter(column.split(".")[0] for column in columns)

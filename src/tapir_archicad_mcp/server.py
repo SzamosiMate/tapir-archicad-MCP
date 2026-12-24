@@ -14,6 +14,8 @@ from tapir_archicad_mcp.results.budget import ResultBudget
 
 setup_logging()
 
+MIN_STORE_BYTES = 64 * 1024**2
+
 
 def _finite_float(value: str, *, allow_zero: bool) -> float:
     number = float(value)
@@ -35,6 +37,14 @@ def _positive_int(value: str) -> int:
     number = int(value)
     if number <= 0:
         raise argparse.ArgumentTypeError("Expected a positive integer.")
+    return number
+
+
+def _store_bytes(value: str) -> int:
+    number = _positive_int(value)
+    if number < MIN_STORE_BYTES:
+        # The answer to a command that has already run would be lost.
+        raise argparse.ArgumentTypeError(f"Expected at least {MIN_STORE_BYTES} bytes.")
     return number
 
 
@@ -90,6 +100,18 @@ def parse_args() -> argparse.Namespace:
         default=os.getenv("TAPIR_MCP_MAX_COMPLETED_JOBS", "128"),
         help="Maximum retained completed/failed jobs, including their results (default: 128).",
     )
+    parser.add_argument(
+        "--result-store-max-bytes",
+        type=_store_bytes,
+        default=os.getenv("TAPIR_MCP_RESULT_STORE_MAX_BYTES", str(JobSettings.max_result_bytes)),
+        help="Disk space for all retained results; the oldest are removed first (default: 4 GiB).",
+    )
+    parser.add_argument(
+        "--query-max-seconds",
+        type=_positive_float,
+        default=os.getenv("TAPIR_MCP_QUERY_MAX_SECONDS", str(JobSettings.max_query_seconds)),
+        help="Longest time an SQL query over retained results may run (default: 60 seconds).",
+    )
     defaults = ResultBudget()
     for flag, variable, default, help_text in (
         ("auto-max-bytes", "AUTO_MAX_BYTES", defaults.auto_bytes, "UTF-8 JSON limit for auto and result_read."),
@@ -127,6 +149,8 @@ def main():
         async_threshold_seconds=args.async_threshold_seconds,
         job_ttl_seconds=args.job_ttl_seconds,
         max_completed_jobs=args.max_completed_jobs,
+        max_result_bytes=args.result_store_max_bytes,
+        max_query_seconds=args.query_max_seconds,
         result_budget=ResultBudget(args.result_auto_max_bytes, args.result_inline_max_bytes),
     )
     sys.argv = [sys.argv[0]]
