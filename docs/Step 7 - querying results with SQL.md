@@ -90,7 +90,7 @@ These go into the tool description. There are deliberately few:
 5. **Null means no value.** When the rows are passed to a command, a row containing a null is skipped and reported. Use `left join` so unmatched rows stay visible.
 6. **A join can repeat rows.** If the joined value is not unique, one target can appear several times. Check that before a write.
 7. **Property values are text, rounded for display.** To calculate, read them with `properties_get_typed_property_values_of_elements`. To copy them, read with `useSIUnits: true` and write the text back unchanged.
-8. **Extra functions:** `num(x)`, `median(x)`, `stddev(x)`. `lower`, `upper` and `collate nocase` also handle accented letters.
+8. **Extra functions:** `num(x)`, `median(x)`, `stddev(x)`. `lower`, `upper` and `collate nocase` also handle accented letters. Text patterns and shapes came with Steps 16 and 17.
 
 A table without rows still has the columns its command can return, so a correct query gives an empty answer instead of an error. The same goes for an optional field that no item has: it is null everywhere.
 
@@ -172,7 +172,7 @@ Every query gets its own temporary database, which is dropped afterwards. SQLite
 - Sorting with `collate nocase` compares base letters first, so `Épület` comes before `Zóna`. `É` and `é` are equal, `E` and `É` are not.
 - GUID columns ignore upper and lower case when compared. Archicad's answers and the sent inputs can write the same GUID differently, and a join would silently find nothing. The stored text is unchanged. The live test exposed this. The rule is SQLite's built-in `nocase`, because a Python function is too slow for millions of rows. The `collate nocase` of the agent's SQL is therefore run under another name.
 - Limits: 60 seconds and 4 GiB by default, both settings, and 10 MB per value. Rows are not limited, because they say little about the size.
-- **No `regexp`.** Python's regular expressions can hang on some patterns, and neither the time limit nor another thread can stop them. `like` and `glob` are available.
+- `regexp`, `regexp_extract` and `regexp_replace` use the `regex` package. Python's own regular expressions can hang on some patterns, and neither the time limit nor another thread can stop them.
 
 ### 5.4 The result
 
@@ -191,7 +191,7 @@ Done. A reference has only `$handle` and `path` and inserts items unchanged. `re
 
 ## 6. Limits we accept
 
-- **No geometry.** Archicad finds spatial relations (GetRelationsOfElements, GetConnectedElements, GetCollisions, bounding boxes); SQL joins the pairs.
+- **Geometry only in plan.** Shapes are flat outlines. Archicad finds relations in 3D (GetRelationsOfElements, GetConnectedElements, GetCollisions, bounding boxes); SQL joins the pairs.
 - **No fuzzy matching.** The agent decides and passes a small mapping table with `values`.
 - **No steps between Archicad calls,** and no columns that depend on the data.
 - **Joining on a key that is not unique multiplies rows,** so one element could be written twice. The row counts show it.

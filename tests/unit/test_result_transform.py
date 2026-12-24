@@ -5,8 +5,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from payloads import archicad_call_tool, archicad_get_job
 
 from tapir_archicad_mcp.app import mcp
-from tapir_archicad_mcp.results.query import AGGREGATES, FUNCTIONS, run_query
+from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.records import cells, leaves
+from tapir_archicad_mcp.results.sql_functions import SIGNATURES
 from tapir_archicad_mcp.results.tables import Table, item_builder
 from tapir_archicad_mcp.tools.custom import result_tools
 
@@ -401,7 +402,7 @@ async def test_runaway_queries_are_stopped():
     [
         ("select aera from t", ["no such column: aera", "t: row, area, error"]),
         ('select "aera" from t', ["no such column", "t: row, area, error"]),
-        ("select regexp_replace(area, 'a', 'b') from t", ["no such function", "num, lower, upper, median, stddev"]),
+        ("select soundex(area) from t", ["no such function", "num(x), lower(x)", "st_union(shape)"]),
         ("select 1; select 2", ["one statement at a time"]),
         ("selec 1", ["syntax error"]),
     ],
@@ -442,7 +443,7 @@ async def test_a_handle_response_lists_the_tables_it_offers(fake_archicad):
 
 async def test_the_description_lists_every_extra_function():
     description = {tool.name: tool for tool in mcp._tool_manager.list_tools()}["result_transform"].description
-    assert all(f"{name}(x)" in description for name in [*FUNCTIONS, *AGGREGATES])
+    assert all(signature in description for signature in SIGNATURES)
 
 
 async def test_a_client_call_with_plain_json(fake_archicad):

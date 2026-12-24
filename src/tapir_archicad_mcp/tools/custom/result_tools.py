@@ -14,9 +14,10 @@ from tapir_archicad_mcp.jobs import JobStore
 from tapir_archicad_mcp.results.delivery import Completion
 from tapir_archicad_mcp.results.files import FileTable, open_table, save_table
 from tapir_archicad_mcp.results.model import StoredResult
-from tapir_archicad_mcp.results.query import AGGREGATES, FUNCTIONS, run_query
+from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.reading import read_result
 from tapir_archicad_mcp.results.references import Path
+from tapir_archicad_mcp.results.sql_functions import SIGNATURES
 from tapir_archicad_mcp.results.tables import Table, table_rows
 from tapir_archicad_mcp.tools.custom.functions import deliver_job
 
@@ -77,8 +78,12 @@ async def result_read(
         "- Property values are text, rounded for display. To calculate, read them with "
         "properties_get_typed_property_values_of_elements and use `name.propertyValue.value`. To copy them, read "
         "with useSIUnits: true and write the text back unchanged. Write a calculated value as cast(x as text).\n"
-        f"- Extra functions: {', '.join(f'{name}(x)' for name in [*FUNCTIONS, *AGGREGATES])}. lower, upper and "
-        "collate nocase also handle accented letters. GUID columns match in upper or lower case without them.\n"
+        f"- Extra functions: {', '.join(SIGNATURES)}. lower, upper and collate nocase also handle accented letters. "
+        "GUID columns match in upper or lower case without them. regexp_extract returns the first group, or the whole "
+        "match if there is none.\n"
+        "- outline makes a shape from the point, arc and hole lists of an element, null for lists it does not have. "
+        "A shape is a JSON list of pieces, each with polygonOutline, polygonArcs and holes, as commands accept them. "
+        "No shape, such as an empty overlap, is null. st_union merges the shapes of a group.\n"
         "Example: copy the fire rating of each zone to the walls with the same apartment. Both were read with "
         "resultMode 'handle' for the two properties apartment and fire rating.\n"
         'tables: {"walls": {"$handle": "result:…", "columns": ["apartment", "fire"]}, '
