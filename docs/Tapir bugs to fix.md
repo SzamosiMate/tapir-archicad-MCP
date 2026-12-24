@@ -67,11 +67,26 @@ Doors, windows and skylights whose `drawIndex` needs the host element are handle
 
 **Possible fix:** check whether the element is visible in 3D before reporting success, instead of relying on the read-back alone.
 
-## 5. `GetGDLParametersOfElements`: errors missing from the schema
+## 5. Item errors missing from the schema
+
+`GetGDLParametersOfElements` is the example; the same is true for the commands listed below.
 
 Walls and slabs have no GDL parameters, so their items are `{"error": {"code": …, "message": …}}`. The schema only allows `{"parameters": […]}` (`ElementGDLParameterCommands.cpp:663`, `GDLParameterList`).
 
-**Fix:** allow either an item with parameters or an error item, as other list commands do.
+**Also affected** (3.1.0 source):
+
+| Command | Where the undeclared error is returned |
+|---|---|
+| `GetConnectedElements` (seen live) | `ElementCommands.cpp:10072`, `10082` |
+| `GetSubelementsOfHierarchicalElements` (seen live) | `ElementCommands.cpp:9341`, `9359`, `9380` |
+| `GetLayoutSettings` (seen live) | `DocumentCreationCommands.cpp:2347`, `2354`, `2361` |
+| `CreatePropertyGroups` (seen live) | `PropertyCommands.cpp:3187`, `3193`, `3200` |
+| `GetBuildingMaterialPhysicalProperties` | `AttributeCommands.cpp:1214` |
+| `GetDatabaseIdFromNavigatorItemId` | `NavigatorCommands.cpp:567`, `575`, `582` |
+
+**Fix:** allow either the normal item or an error item, as other list commands do.
+
+Our server no longer depends on this. Before, one invalid element made the whole call fail.
 
 ## 6. `CreatePropertyDefinitions`: unclear error for an existing name
 
@@ -81,6 +96,8 @@ Creating a property whose name already exists in the group returns only `failed 
 
 ## Small improvements
 
+- **`DeleteNavigatorItems`:** it accepts `dryRun`, but the answer does not say that it was a dry run, as other delete commands do.
+- **`MoveDesignOptionsToAnotherSet`:** a missing `setName` gives two results for one item, because a `continue` is missing (`DesignOptionCommands.cpp:1669`). The schema requires the name, so this only happens without schema validation.
 - **Property without availability:** a property created with an empty `availability` cannot be written on any element. The write error only says it is read-only. The schema description could warn about this.
 - **Collision flags:** `hasBodyCollision` and `hasClearenceCollision` in `GetCollisions` have no description. The spelling "Clearence" is kept on purpose for compatibility.
 

@@ -194,5 +194,5 @@ Done. A reference has only `$handle` and `path` and inserts items unchanged. `re
 ## 7. Open questions
 
 1. **Duplicate targets.** Should a property write reject two rows for the same element and property? I suggest waiting until it causes a real problem.
-2. **Typed reads.** GetTypedPropertyValuesOfElements would give real numbers without `num`, but it needs its own cell reader and its values cannot be written back directly. I suggest adding it after the first version works.
+2. **Typed reads.** Settled: `columns` works for GetTypedPropertyValuesOfElements too, and gives real numbers in `name.propertyValue.value`.
 3. **DuckDB** has regular expressions, lists and booleans built in, at the cost of a dependency. The tool's interface would stay the same, so this can wait for evidence that agents need it.

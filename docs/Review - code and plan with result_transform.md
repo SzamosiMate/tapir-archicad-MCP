@@ -49,6 +49,8 @@ The plan stores the submitted properties and adds a contract with two field name
 Positional("elements", "propertyValuesForElements", ("ErrorItem",), cells="propertyValues")
 ```
 
+**Replaced later:** `columns` now names the entries of any list, so the metadata needs no field for it.
+
 A wrong number of names still gives a clear error: "3 properties were read, 2 names given".
 
 This also removes the planned cell counts and per-column error groups from the read's summary. The transform response already counts nulls per column.
