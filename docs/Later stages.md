@@ -71,7 +71,7 @@ Measured with `GetPropertyValuesOfElements` on a small demo project, the same wa
 - **A waiting command cannot be taken back.** A write still ran after its sender had disconnected.
 - **188 commands can be split** by the rule in Step 15, among them property values, details, classifications and GDL parameters.
 
-The large project was read regularly in about 2 hours on 2 computers. That job had several steps, of which reading the properties was the longest, so it says little about the speed of a single read. Measures are the slow part: Archicad has to convert them, and Tapir calls it once for every value. The defaults have to be checked on a large project.
+The large project was read regularly in about 2 hours on 2 computers. That job had several steps, of which reading the properties was the longest, so it says little about the speed of a single read. Measures are the slow part: on the demo project, 20 lengths, areas or volumes of 3,000 elements took about 4 seconds, and 20 angles 1 second. Reading them without conversion to text took just as long, so the time seems to go into calculating them. The defaults have to be checked on a large project.
 
 ## 2. Text patterns (Step 16)
 

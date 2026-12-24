@@ -8,7 +8,7 @@ import sqlite3
 import uuid
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from itertools import chain, zip_longest
 from pathlib import Path
 from typing import Annotated, Any
@@ -21,7 +21,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from tapir_archicad_mcp.results.database import DatabaseTable, SheetRows, Source, fill_table, guid_rule, quote
+from tapir_archicad_mcp.results.database import DatabaseTable, FileRows, Source, fill_table, guid_rule, quote, read_only
 from tapir_archicad_mcp.results.storage import is_full, open_database, too_large
 
 _EXCEL_ROWS, _EXCEL_COLUMNS, _EXCEL_TEXT = 1_048_576, 16_384, 32_767
@@ -88,13 +88,14 @@ def open_table(source: FileTable) -> Source:
     if source.format == ".db":
         with _explained(source.path):
             return DatabaseTable(source.path, _database_table(source))
-    records = _records(source)
-    return SheetRows(records) if source.format == ".xlsx" else records
+    with _explained(source.path):
+        rows = _csv_rows(source) if source.format == ".csv" else _excel_rows(source)
+        header = _header(source.path, next(rows, ()))
+    return FileRows([name for name in header if name], _records(source.path, header, rows))
 
 
 def _database_table(source: FileTable) -> str:
-    with source.path.open("rb"), closing(sqlite3.connect(source.path)) as db:
-        db.execute("pragma query_only = on")
+    with source.path.open("rb"), closing(sqlite3.connect(read_only(source.path), uri=True)) as db:
         names = [
             name
             for (name,) in db.execute("select name from sqlite_master where type in ('table', 'view') order by name")
@@ -113,14 +114,12 @@ def _choose(source: FileTable, names: list[str]) -> str:
     return found[0]
 
 
-def _records(source: FileTable) -> Iterator[dict[str, Any]]:
-    """The first row holds the column names. An empty cell is null, and an empty row is left out."""
-    with _explained(source.path):
-        rows = _csv_rows(source) if source.format == ".csv" else _excel_rows(source)
-        header = _header(source.path, next(rows, ()))
+def _records(path: Path, header: list[str | None], rows: Rows) -> Iterator[dict[str, Any]]:
+    """The rows below the column names. An empty cell is null, and an empty row is left out."""
+    with _explained(path):
         for row in rows:
             if any(value is not None for value in row):
-                yield _record(source.path, header, row)
+                yield _record(path, header, row)
 
 
 def _header(path: Path, row: tuple) -> list[str | None]:
@@ -202,7 +201,7 @@ def save_table(
         if not target.path.parent.is_dir():
             raise FileNotFoundError
         if target.format != ".db" and target.path.exists() and not overwrite:
-            raise ToolError(f"{target.path} exists. Choose another name, or set overwrite to true to replace it.")
+            raise _exists(target.path)
     with closing(open_database(max_bytes)) as db:
         try:
             columns, count = fill_table(db, "source", records)
@@ -220,6 +219,17 @@ def save_table(
     if target.format == ".csv":
         del saved["table"]
     return saved
+
+
+def _exists(path: Path) -> ToolError:
+    return ToolError(f"{path} exists. Choose another name, or set overwrite to true to replace it.")
+
+
+def _delete_if_empty(path: Path) -> None:
+    """Clean up after a failure, but keep what another program or save has put there in the meantime."""
+    with suppress(OSError):
+        if not path.stat().st_size:
+            path.unlink()
 
 
 def _write_database(
@@ -246,12 +256,12 @@ def _write_database(
             db.execute("rollback")
         db.execute("detach target")
         if is_new:
-            path.unlink(missing_ok=True)
+            _delete_if_empty(path)
         raise
 
 
 def _whole_file(write: Callable[[Path, str, list[str], Rows], None]) -> Callable:
-    """Write next to the target and replace it at the end, so a failure leaves the old file."""
+    """Write next to the target and move it there at the end, so a failure leaves the old file."""
 
     def writer(
         db: sqlite3.Connection, select: str, columns: list[str], count: int, path: Path, name: str, overwrite: bool
@@ -259,11 +269,22 @@ def _whole_file(write: Callable[[Path, str, list[str], Rows], None]) -> Callable
         if path.suffix.lower() == ".xlsx":
             _check_excel(columns, count, name)
         unfinished = path.with_name(f".{uuid.uuid4().hex}{path.suffix}")
+        claimed = False
         try:
             write(unfinished, name, columns, db.execute(select))
+            if not overwrite:
+                # Another save may have finished in the meantime. Only one can create the file.
+                try:
+                    path.open("x").close()
+                except FileExistsError:
+                    raise _exists(path) from None
+                claimed = True
             os.replace(unfinished, path)
-        finally:
+        except BaseException:
             unfinished.unlink(missing_ok=True)
+            if claimed:
+                _delete_if_empty(path)
+            raise
 
     return writer
 

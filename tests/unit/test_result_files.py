@@ -3,6 +3,7 @@
 import json
 import sqlite3
 import zipfile
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from pydantic import ValidationError
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.jobs import JobSettings
+from tapir_archicad_mcp.results import files
 from tapir_archicad_mcp.results.files import FileTable, open_table, save_table
 from tapir_archicad_mcp.results.query import run_query
 
@@ -119,15 +121,53 @@ def test_replacing_needs_overwrite_and_a_failure_keeps_the_old_file(tmp_path, en
     assert [file.name for file in tmp_path.iterdir()] == [path.name]
 
 
+@pytest.mark.parametrize("ending", [".xlsx", ".csv"])
+def test_a_file_that_appears_during_a_save_is_not_replaced(tmp_path, ending):
+    path = tmp_path / f"a{ending}"
+
+    def slow():
+        save(path, [{"a": "first"}])
+        yield {"a": "second"}
+
+    with pytest.raises(ToolError, match="overwrite"):
+        save(path, slow())
+    assert query("select a from t", path) == [{"a": "first"}]
+    assert [file.name for file in tmp_path.iterdir()] == [path.name]
+
+
+@pytest.mark.parametrize("meanwhile", [True, False])
+def test_a_failed_save_deletes_only_its_own_new_file(tmp_path, monkeypatch, meanwhile):
+    path = tmp_path / "a.db"
+    exists = Path.exists
+
+    def then_another_save(self):
+        monkeypatch.setattr(Path, "exists", exists)
+        found = exists(self)
+        if meanwhile:
+            save(path, [{"a": 1}], table="other")
+        monkeypatch.setattr(files, "guid_rule", broken)
+        return found
+
+    def broken(*_):
+        raise ToolError("broken")
+
+    monkeypatch.setattr(Path, "exists", then_another_save)
+    with pytest.raises(ToolError, match="broken"):
+        save(path, [{"a": 2}])
+    assert path.exists() == meanwhile
+    if meanwhile:
+        assert query("select a from t", path) == [{"a": 1}]
+
+
 def test_a_database_holds_several_tables(tmp_path):
     path = tmp_path / "a.db"
     save(path, [{"a": 1}], table="walls")
     save(path, [{"a": 2}], table="zones")
     with pytest.raises(ToolError, match=r"Choose a table.*'walls', 'zones'"):
         query("select a from t", path)
-    files = {name: open_table(FileTable(file=str(path), table=name)) for name in ("walls", "ZONES")}
+    tables = {name: open_table(FileTable(file=str(path), table=name)) for name in ("walls", "ZONES")}
     sql = "select w.a, z.a as b from walls w, zones z"
-    assert list(run_query(files, sql).data["rows"]) == [{"a": 1, "b": 2}]
+    assert list(run_query(tables, sql).data["rows"]) == [{"a": 1, "b": 2}]
 
 
 def test_a_query_cannot_change_a_file(tmp_path):
@@ -149,6 +189,29 @@ def test_views_and_tables_of_other_programs_can_be_read(tmp_path):
     db.close()
     assert query("select k, v from t", path, table="keyed") == [{"k": "x", "v": 1}]
     assert query("select k, v from t", path, table="doubled") == [{"k": "x", "v": 2}]
+
+
+def test_rows_of_other_programs_are_counted_from_zero(tmp_path):
+    path = tmp_path / "a.db"
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("create table t (id integer primary key, room)")
+        db.executemany("insert into t values (?, ?)", [(9, "South"), (5, "North")])
+        db.execute("create table empty (id integer primary key)")
+        db.commit()
+    rows = [{"row": 0, "room": "North"}, {"row": 1, "room": "South"}]
+    assert query("select row, room from t order by row", path, table="t") == rows
+    assert query("select row, id from t", path, table="empty") == []
+
+
+@pytest.mark.parametrize("ending", [".xlsx", ".csv"])
+def test_a_file_without_rows_keeps_its_columns(tmp_path, ending):
+    path = tmp_path / f"a{ending}"
+    if ending == ".csv":
+        path.write_text("room,net area\n", encoding="utf-8")
+    else:
+        workbook(path, ["room", "net area"])
+    result = run_query({"t": open_table(FileTable(file=str(path)))}, "select room, `net area` from t")
+    assert result.summary["tables"]["rows"] == {"rows": 0, "columns": ["row", "room", "net area", "error"]}
 
 
 def test_excel_values_become_what_a_query_expects(tmp_path):
