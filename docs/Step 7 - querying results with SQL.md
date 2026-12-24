@@ -52,11 +52,15 @@ Response:
 
 ```json
 {"status": "completed", "resultHandle": "result:c04d…",
- "summary": {"kind": "query", "rowCount": 3, "rowsWithNull": 1, "nulls": {"propertyValue.value": 1},
-   "tables": {"walls": 3, "zones": 2},
+ "summary": {"kind": "query",
+   "tables": {"rows": {"rows": 3, "columns": ["row", "elementId.guid", "propertyId.guid", "propertyValue.value", "error"]}},
+   "sources": {"walls": 3, "zones": 2},
+   "rowsWithNull": 1, "nulls": {"propertyValue.value": 1},
    "preview": [{"elementId": {"guid": "W0"}, "propertyId": {"guid": "FC2931BE-…"},
                 "propertyValue": {"value": "60 minutes"}}, "…"]}}
 ```
+
+`tables` describes what the new handle offers, as in every other response with a handle. `sources` counts the rows the query read.
 
 The preview holds up to 20 rows, so small answers such as totals need no second call. Longer ones are read with `result_read`.
 
@@ -81,11 +85,14 @@ These go into the tool description. There are deliberately few:
 
 1. **One row per item.** `row` is its zero-based position. `error` says what could not be read.
 2. **Names describe nesting.** `elementId.guid` is the field `guid` inside `elementId`. A name ending in `[]` holds a list as JSON, for `json_each`. The same names in the `select` build the output. Quote them with backticks.
-3. **Inputs are included.** Each row starts with the input that was sent, so a result row knows its element. If an output field has the same name, it is called `result.<name>`.
+3. **Inputs are included.** Each row starts with the input that was sent, so a result row knows its element. If an output field has the same name, it is called `result.<name>`. The schema of the command decides this, so a column has the same name and meaning in every row and every call.
 4. **Name the values of a property read with `columns`.** Give one name per property, in the order they were read. Without names, the values stay together in the column `propertyValues[]`.
 5. **Null means no value.** When the rows are passed to a command, a row containing a null is skipped and reported. Use `left join` so unmatched rows stay visible.
-6. **Property values are text.** Use `num(x)` to calculate or compare, and copy the original text, not the number. Read with `useSIUnits: true`; otherwise numbers are rounded for display.
-7. **Extra functions:** `num(x)`, `median(x)`, `stddev(x)`. `lower`, `upper` and `collate nocase` also handle accented letters.
+6. **A join can repeat rows.** If the joined value is not unique, one target can appear several times. Check that before a write.
+7. **Property values are text, rounded for display.** To calculate, read them with `properties_get_typed_property_values_of_elements`. To copy them, read with `useSIUnits: true` and write the text back unchanged.
+8. **Extra functions:** `num(x)`, `median(x)`, `stddev(x)`. `lower`, `upper` and `collate nocase` also handle accented letters.
+
+A table without rows still has the columns its command can return, so a correct query gives an empty answer instead of an error. The same goes for an optional field that no item has: it is null everywhere.
 
 The function list in the description is generated from the same table that registers the functions, so the two cannot drift apart. An SQL error repeats the available tables and columns; an unknown function also lists the extra functions.
 
