@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
@@ -11,6 +11,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from tapir_archicad_mcp.results.budget import JSON_ENCODER, ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Presentation
 from tapir_archicad_mcp.results.model import Gap, StoredResult, is_sequence
+from tapir_archicad_mcp.results.tables import describe_tables
 
 
 class ResultMode(StrEnum):
@@ -100,6 +101,8 @@ def complete(
     )
     notices = {}
     if reason is not None:
+        # Shown once, when the data arrives, so the first query can already use the right names.
+        result = replace(result, summary={**result.summary, "tables": describe_tables(result)})
         for field in metadata.summary_fields:
             if field in root:
                 try:
@@ -141,17 +144,6 @@ def delivery_reason(root: Mapping, metadata: CommandMetadata, mode: ResultMode, 
     return None
 
 
-_NEXT_COMMAND = (
-    'Pass {"$handle": resultHandle, "path": [...]} in place of any params value that should have the shape of the '
-    "selected data, reshape it with result_transform, or inspect it with result_read. archicad_get_command_schema "
-    "with include_output shows this result's shape."
-)
-_NEXT_QUERY = (
-    'Pass {"$handle": resultHandle, "path": ["rows"]} in place of a list in params; rows with a null are skipped and '
-    'reported. Read more rows with result_read and the path ["rows"].'
-)
-
-
 def deliver(completion: Completion, result_handle: str, *, job_handle: str | None = None) -> CallToolResult:
     envelope = {"status": "completed"}
     if job_handle is not None:
@@ -166,6 +158,5 @@ def deliver(completion: Completion, result_handle: str, *, job_handle: str | Non
             "summary": completion.result.summary,
             "deliveryReason": completion.handle_reason,
             **({"notices": completion.notices} if completion.notices else {}),
-            "next": _NEXT_QUERY if completion.result.summary["kind"] == "query" else _NEXT_COMMAND,
         },
     ).mcp()

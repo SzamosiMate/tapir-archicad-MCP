@@ -126,8 +126,6 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
         for model in contract.partial_output_types:
             if model not in {_name(branch) for item in output_items for branch in _items(item, document)}:
                 raise ValueError(f"Stale partial result model {model!r}.")
-        if contract.cells and not any(contract.cells in _list_fields(item, document) for item in output_items):
-            raise ValueError(f"Stale property cells field {contract.cells!r}.")
     elif not metadata.reason and _list_fields(parameters, document) and _list_fields(output, document):
         raise ValueError("Results follow the input list by default. Declare it as positional, or give the reason.")
     for outcome in metadata.outcome_lists:
