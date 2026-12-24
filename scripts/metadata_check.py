@@ -103,16 +103,6 @@ def _name(node: dict) -> str:
     return node.get("$ref", "").rsplit("/", 1)[-1]
 
 
-def _validate_errors(items: list[dict], errors: tuple[str, ...], document: dict):
-    alternatives = [branch for item in items for branch in _items(item, document)]
-    declared = set(errors)
-    if not declared <= {_name(branch) for branch in alternatives}:
-        raise ValueError(f"Stale item error models {errors!r}.")
-    actual = {_name(branch) for branch in alternatives if _fields(branch, "error", document) and _name(branch)}
-    if actual != declared:
-        raise ValueError(f"Expected declared item error models {sorted(actual)!r}, got {errors!r}.")
-
-
 def validate_command(name: str, command: dict, document: dict, metadata: CommandMetadata) -> None:
     if not isinstance(metadata, CommandMetadata) or not isinstance(metadata.presentation, Presentation):
         raise ValueError("Expected typed command metadata and presentation.")
@@ -122,19 +112,17 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
     if contract := metadata.positional:
         _array_items(parameters, contract.input_field, document)
         output_items = _array_items(output, contract.output_field, document)
-        _validate_errors(output_items, contract.error_types, document)
         for model in contract.partial_output_types:
             if model not in {_name(branch) for item in output_items for branch in _items(item, document)}:
                 raise ValueError(f"Stale partial result model {model!r}.")
     elif not metadata.reason and _list_fields(parameters, document) and _list_fields(output, document):
         raise ValueError("Results follow the input list by default. Declare it as positional, or give the reason.")
     for outcome in metadata.outcome_lists:
-        _validate_errors(_array_items(output, outcome.field, document), outcome.error_types, document)
-    if metadata.count_field:
-        _array_items(output, metadata.count_field, document)
-    for field in metadata.summary_fields:
-        if not _fields(output, field, document):
-            raise ValueError(f"Stale result summary field {field!r}.")
+        _array_items(output, outcome.field, document)
+    if len(metadata.paired_inputs) == 1:
+        raise ValueError("Paired inputs are at least two lists.")
+    for field in metadata.paired_inputs:
+        _array_items(parameters, field, document)
     if metadata.inline_if_true:
         field = metadata.inline_if_true
         candidates = [variant for schema in _fields(output, field, document) for variant in _variants(schema, document)]

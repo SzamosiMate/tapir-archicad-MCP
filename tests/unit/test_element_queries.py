@@ -264,7 +264,7 @@ async def test_query_wide_failure_remains_an_error(query_api):
 async def test_query_handle_reads_retained_matches_without_reexecution(query_api):
     query_api.find_elements.return_value = [element(i) for i in range(1, 102)]
     first = await archicad_call_tool("elements_query", arguments())
-    assert first["summary"]["itemCount"] == 101
+    assert first["summary"]["tables"]["elements"]["rows"] == 101
     read = (await result_read(first["resultHandle"], ["elements", 100])).structured_content
     assert read["entries"] == [{"path": ["elements", 100], "value": element(101).model_dump(mode="json")}]
     query_api.find_elements.assert_called_once()

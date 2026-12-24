@@ -15,17 +15,16 @@ class Positional:
 
     input_field: str
     output_field: str
-    error_types: tuple[str, ...]
     # Result models whose fields a caller can deselect; their schema drops "required".
     partial_output_types: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class OutcomeList:
-    """A returned list of outcomes that does not follow an input list. The entry's reason says why."""
+    """Another returned list with item errors: one that follows no single input list, or a side result such as the
+    outcome per searched database."""
 
     field: str
-    error_types: tuple[str, ...]
     unit: str = "item"
 
 
@@ -33,9 +32,8 @@ class OutcomeList:
 class CommandMetadata:
     presentation: Presentation
     positional: Positional | None = None
-    # A handle-preferred result with a non-list count_field (a count-only variant) is delivered by size.
-    count_field: str | None = None
-    summary_fields: tuple[str, ...] = ()
+    # Input lists the command matches with each other by position, so an item left out of one would shift the rest.
+    paired_inputs: tuple[str, ...] = ()
     inline_if_true: str | None = None
     outcome_lists: tuple[OutcomeList, ...] = ()
     reason: str = ""

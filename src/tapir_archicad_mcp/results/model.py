@@ -21,6 +21,12 @@ def is_sequence(value: Any) -> bool:
     return isinstance(value, Sequence) and not isinstance(value, (str, bytes))
 
 
+def item_error(item: Any) -> Mapping | None:
+    """The error a returned item carries, whatever else is in it."""
+    error = item.get("error") if isinstance(item, Mapping) else None
+    return error if isinstance(error, Mapping) and isinstance(error.get("message"), str) else None
+
+
 class Gap:
     """A position of a forwarded batch that was never sent, because its source had failed. Only handles hold gaps."""
 

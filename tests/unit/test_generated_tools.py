@@ -144,7 +144,7 @@ async def test_element_table_is_one_snapshot_read_by_handle(fake_archicad):
     read = (await result_read(stored["resultHandle"], ["rows", 100])).structured_content
 
     # The upstream offset stays the caller's to advance; reading never re-executes.
-    assert stored["notices"] == {"totalRowCount": 202, "nextOffset": 101}
+    assert stored["notices"] == {"columns": ["guid", "id"], "totalRowCount": 202, "nextOffset": 101}
     assert [entry["value"] for entry in read["entries"]] == rows[100]
     assert fake_archicad.calls == [("GetElementTable", params)]
 

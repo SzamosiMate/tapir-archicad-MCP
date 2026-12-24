@@ -2,6 +2,7 @@ import asyncio
 import inspect
 import json
 import logging
+from dataclasses import replace
 from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -303,8 +304,11 @@ def _execute_tool(name: str, tool_entry: ToolRegistryEntry, prepared: PreparedCa
     if tool_entry.params_model:
         call_args["params"] = arguments.params
     with DispatchLifecycle(name, port, job_handle):
-        result = _dispatch_command(name, tool_entry, call_args, port)
-    return normalize(tool_entry, result, axis)
+        raw = _dispatch_command(name, tool_entry, call_args, port)
+    result = normalize(tool_entry, raw, axis)
+    if prepared.not_sent:
+        result = replace(result, summary={**result.summary, "notSent": prepared.not_sent})
+    return result
 
 
 def _dispatch_command(name: str, tool_entry: ToolRegistryEntry, call_args: dict, port: int) -> Any:

@@ -14,8 +14,9 @@ from tapir_archicad_mcp.results.budget import ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
 from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery_reason
 from tapir_archicad_mcp.results.model import Batch, StoredResult
+from tapir_archicad_mcp.results.tables import Table
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
-from tapir_archicad_mcp.tools.custom.result_tools import result_read
+from tapir_archicad_mcp.tools.custom.result_tools import result_read, result_transform
 from tapir_archicad_mcp.tools.tool_registry import (
     TOOL_CALLABLE_REGISTRY,
     get_tool_output_schema,
@@ -53,6 +54,23 @@ async def values(response, *path):
 
 def reference(response, *path):
     return {"$handle": response["resultHandle"], "path": list(path)}
+
+
+@pytest.fixture
+def incomplete_rows(job_store):
+    """A reference to a retained list of elements, of which the first ones are missing."""
+
+    def store(count, missing):
+        slots = [BatchSlot.upstream_failed()] * missing + [
+            BatchSlot.success(item(n)) for n in range(1, count + 1 - missing)
+        ]
+        items = [slot.value if slot.is_success else {} for slot in slots]
+        result = StoredResult({"rows": items}, {}, {"rows": Batch(BatchResult(tuple(slots)))})
+        job = job_store.submit("fixture_source", 19723, {}, lambda _: Completion(result, "requested", {}))
+        job.future.result(timeout=2)
+        return {"$handle": job.result_handle, "path": ["rows"]}
+
+    return store
 
 
 async def test_chained_batches_forward_successes_and_keep_positions(fake_archicad):
@@ -190,6 +208,39 @@ async def test_a_wrong_number_of_results_keeps_the_answer_but_not_the_inputs(job
     assert job_store.get_result(result["resultHandle"]).result.batches["executionResults"].inputs is None
 
 
+async def test_an_item_with_only_an_error_failed_and_one_with_data_is_kept(fake_archicad):
+    """No metadata says what an error looks like, so an error the schema does not mention cannot lose the answer."""
+    made = {"elements": [item(9)], "error": {"code": 5, "message": "One copy is missing"}}
+    fake_archicad.on_tapir_command(
+        "CopyElements", {"copies": [{"elements": [item(8)]}, {"elements": [], **failure()}, made]}
+    )
+    vector = {"x": 1.0, "y": 0.0, "z": 0.0}
+    request = parameters(elements=[item(n) for n in (1, 2, 3)], offset=vector)
+    result = await archicad_call_tool("elements_copy_elements", request, "handle")
+    assert result["summary"]["outcomes"] == {"success": 2, "failed": 1, "upstream_failed": 0}
+    groups = [(group["state"], group["message"]) for group in result["summary"]["errorGroups"]]
+    assert groups == [("failed", "Unavailable item"), ("partial", "One copy is missing")]
+    query = "select row, `elements[]`, error from copies"
+    rows = await result_transform({"copies": Table(**{"$handle": result["resultHandle"]})}, query)
+    assert rows.structured_content["summary"]["preview"] == [
+        {"row": 0, "elements": [item(8)], "error": None},
+        {"row": 1, "elements": [], "error": "Unavailable item"},
+        {"row": 2, "elements": [item(9)], "error": "One copy is missing"},
+    ]
+
+
+async def test_flags_next_to_an_error_stay_readable(fake_archicad):
+    invalid = {"isValid": False, **failure()}
+    fake_archicad.on_tapir_command("CheckPropertyValues", {"results": [{"isValid": True}, invalid]})
+    value = {"propertyId": {"guid": str(UUID(int=1))}, "propertyValue": {"value": "x"}}
+    request = parameters(propertyValues=[value, value])
+    result = await archicad_call_tool("properties_check_property_values", request, "handle")
+    assert result["summary"]["outcomes"]["failed"] == 1
+    table = Table(**{"$handle": result["resultHandle"]})
+    rows = await result_transform({"checks": table}, "select row from checks where isValid = 0")
+    assert rows.structured_content["summary"]["preview"] == [{"row": 1}]
+
+
 async def test_a_whole_error_can_stand_in_for_the_result_list(fake_archicad):
     fake_archicad.on_tapir_command("ImportAttributesFromProject", failure())
     name = next(
@@ -318,6 +369,8 @@ async def test_delivery_boundaries_and_reviewed_preference():
     assert delivery_reason(root, metadata, ResultMode.INLINE, ResultBudget(size - 1, size)) is None
     assert delivery_reason(root, metadata, ResultMode.INLINE, ResultBudget(size - 1, size - 1)) == "byte_limit"
     prefer = CommandMetadata(Presentation.HANDLE_PREFERRED, inline_if_true="dryRun")
+    assert delivery_reason(root, prefer, ResultMode.AUTO, ResultBudget()) is None
+    root["elements"] = [item(1)]
     assert delivery_reason(root, prefer, ResultMode.AUTO, ResultBudget()) == "command_preference"
     assert delivery_reason(root, prefer, ResultMode.INLINE, ResultBudget()) is None
     assert delivery_reason({**root, "dryRun": True}, prefer, ResultMode.AUTO, ResultBudget()) is None
@@ -325,11 +378,51 @@ async def test_delivery_boundaries_and_reviewed_preference():
 
 async def test_count_only_variant_stays_inline_but_identifier_results_use_handle(fake_archicad):
     command = "elements_get_elements_by_criteria"
-    fake_archicad.on_tapir_command("GetElementsByCriteria", {"count": 3})
-    assert await archicad_call_tool(command, parameters(countOnly=True)) == {"count": 3}
+    fake_archicad.on_tapir_command("GetElementsByCriteria", {"count": 3, "elements": []})
+    assert await archicad_call_tool(command, parameters(countOnly=True)) == {"count": 3, "elements": []}
     fake_archicad.on_tapir_command("GetElementsByCriteria", {"count": 1, "elements": [item(1)]})
     result = await archicad_call_tool(command, parameters())
-    assert result["summary"]["itemCount"] == 1 and result["notices"]["count"] == 1
+    assert result["summary"]["tables"]["elements"]["rows"] == 1 and result["notices"] == {"count": 1}
+
+
+async def test_everything_outside_the_tables_is_shown_next_to_the_handle(fake_archicad):
+    answer = {
+        "attributes": [],
+        "names": ["A" * 900, "B"],
+        "error": {"code": 1, "message": "Partly read"},
+        "big": "x" * 900,
+    }
+    fake_archicad.on_tapir_command("GetAttributesByType", answer)
+    result = await archicad_call_tool("attributes_get_attributes_by_type", parameters(attributeType="Layer"), "handle")
+    assert result["notices"] == {
+        "names": {"count": 2, "truncated": True, "sample": "A" * 160},
+        "error": answer["error"],
+        "big": {"sample": "x" * 160, "truncated": True},
+    }
+
+
+async def test_rows_left_out_of_a_list_without_aligned_results_are_counted(incomplete_rows, fake_archicad):
+    fake_archicad.on_tapir_command(
+        "ChangeSelectionOfElements",
+        {"executionResultsOfAddToSelection": [{"success": True}] * 2, "executionResultsOfRemoveFromSelection": []},
+    )
+    command = "elements_change_selection_of_elements"
+    result = await archicad_call_tool(command, parameters(addElementsToSelection=incomplete_rows(3, missing=1)))
+    assert result["summary"]["notSent"] == {"addElementsToSelection": 1}
+    with pytest.raises(ToolError, match="None of the 2 rows for addElementsToSelection is complete"):
+        await archicad_call_tool(command, parameters(addElementsToSelection=incomplete_rows(2, missing=2)))
+    assert len(fake_archicad.calls) == 1
+
+
+async def test_lists_matched_by_position_refuse_incomplete_rows(incomplete_rows, fake_archicad):
+    fake_archicad.on_tapir_command("HighlightElements", {"success": True})
+    arguments = {"highlightedColors": [[255, 0, 0, 255]] * 3, "nonHighlightedColor": [0, 0, 0, 0]}
+    command = "elements_highlight_elements"
+    with pytest.raises(ToolError, match="elements and highlightedColors by position, and 1 of the 3 rows for elements"):
+        await archicad_call_tool(command, parameters(elements=incomplete_rows(3, missing=1), **arguments))
+    assert not fake_archicad.calls
+    await archicad_call_tool(command, parameters(elements=incomplete_rows(3, missing=0), **arguments))
+    assert len(fake_archicad.calls) == 1
 
 
 async def test_handle_preserves_warning_samples_and_bounds_grouped_errors(fake_archicad):

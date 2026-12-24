@@ -103,16 +103,22 @@ def complete(
     if reason is not None:
         # Shown once, when the data arrives, so the first query can already use the right names.
         result = replace(result, summary={**result.summary, "tables": describe_tables(result)})
-        for field in metadata.summary_fields:
-            if field in root:
-                try:
-                    notices[field] = json.loads(encode(root[field], 768).text)
-                except ByteLimitExceeded:
-                    notices[field] = _notice_sample(root[field])
+        notices = {field: _notice(value) for field, value in root.items() if _is_notice(field, value, result)}
     return Completion(result, reason, notices)
 
 
-def _notice_sample(value: Any) -> dict:
+def _is_notice(field: str, value: Any, result: StoredResult) -> bool:
+    """Whatever is not a table is shown next to the handle: a status, a count, or a list of warnings."""
+    if not is_sequence(value):
+        return True
+    return field not in result.batches and len(value) > 0 and all(isinstance(item, str) for item in value)
+
+
+def _notice(value: Any) -> Any:
+    try:
+        return json.loads(encode(value, 768, max_images=0).text)
+    except ByteLimitExceeded:
+        pass
     if isinstance(value, str):
         return {"sample": value[:160], "truncated": True}
     if is_sequence(value):
@@ -133,8 +139,8 @@ def delivery_reason(root: Mapping, metadata: CommandMetadata, mode: ResultMode, 
         mode is ResultMode.AUTO
         and metadata.presentation is Presentation.HANDLE_PREFERRED
         and (metadata.inline_if_true is None or root.get(metadata.inline_if_true) is not True)
-        # A count-only variant of an identifier query has no list to hand over.
-        and (metadata.count_field is None or is_sequence(root.get(metadata.count_field)))
+        # With only empty lists, next to a count or an error, there is nothing to hand over.
+        and any(is_sequence(value) and value for value in root.values())
     ):
         return "command_preference"
     try:
