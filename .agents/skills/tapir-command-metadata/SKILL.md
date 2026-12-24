@@ -15,3 +15,10 @@ Every exposed command needs an entry, and its `reviewed` fingerprint (a hash of 
 4. Declare the controlling list, returned outcome list, and known item errors. With several input lists, declare the one the results follow. Shared filters and independent axes stay independent; nothing is zipped by index. Alternative input lists get the more common one plus a `reason` note. A rare input list that pairs with the controlling list by index (e.g. HighlightElements colors) gets a `reason` note, not alignment.
 5. Classify bare identifiers and acknowledgement lists as handle-preferred when their informative siblings can be summarized. Use size-based delivery for descriptive results and uncertain cases. Check true dry-run variants for informative values before adding an inline override.
 6. Update the affected entries, then restamp exactly the commands you reviewed with `review_packets.py ... --target <new> --stamp NAME ...`; never stamp unread packets. Remove retired entries. Rerun preflight and regenerate through the production generator. Finish with `--check-generated` and the affected dispatch, schema, and result tests.
+
+## Findings to settle in the next full pass
+
+Collected while using the server on real projects. Settle each one for all commands at once, then remove it from this list.
+
+- **Most `count_field` entries are no longer needed.** Every response with a handle now lists the rows and columns of each returned list under `summary.tables`, for all commands. Of the 117 entries with a `count_field`, 98 repeat the positional output field. Its only remaining job is to recognize a count-only variant, such as `GetElementsByCriteria` returning only a number. Keep it where such a variant exists, and drop `itemCount` from ordinary summaries. Do not add a `count_field` just to report a count.
+- **`summary_fields` can repeat the row count.** `GetElementsByCriteria` returns `count` as a notice next to the same number of rows. Keep such a field only when it can differ from the number of returned rows.
