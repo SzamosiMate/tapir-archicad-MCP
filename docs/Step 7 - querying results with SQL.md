@@ -44,7 +44,7 @@ Each table looks like a schedule, with one row per element:
 
 | row | elementId.guid | apartment | fire | error |
 |---|---|---|---|---|
-| 0 | W0 | A1 | *null* | fire: undefined |
+| 0 | W0 | A1 | *null* | fire: no value |
 | 1 | W1 | A2 | 30 minutes | *null* |
 | 2 | W2 | *null* | *null* | Element not found |
 
@@ -53,8 +53,7 @@ Response:
 ```json
 {"status": "completed", "resultHandle": "result:c04d…",
  "summary": {"kind": "query", "rowCount": 3, "rowsWithNull": 1, "nulls": {"propertyValue.value": 1},
-   "tables": {"walls": {"rows": 3, "columns": ["row", "elementId.guid", "apartment", "fire", "error"]},
-              "zones": {"rows": 2, "columns": ["row", "elementId.guid", "apartment", "fire", "error"]}},
+   "tables": {"walls": 3, "zones": 2},
    "preview": [{"elementId": {"guid": "W0"}, "propertyId": {"guid": "FC2931BE-…"},
                 "propertyValue": {"value": "60 minutes"}}, "…"]}}
 ```
@@ -74,7 +73,7 @@ Two items are sent. The third row has a null, so it is skipped and counted as `u
 
 ### 2.4 Looking at the columns first
 
-`select * from walls limit 5` returns the first rows, and every response lists the columns of each table.
+Every command response with a handle lists its tables under `summary.tables`, with the rows and columns of each. `select * from walls limit 5` also shows the first values.
 
 ## 3. The rules the agent has to know
 
@@ -83,7 +82,7 @@ These go into the tool description. There are deliberately few:
 1. **One row per item.** `row` is its zero-based position. `error` says what could not be read.
 2. **Names describe nesting.** `elementId.guid` is the field `guid` inside `elementId`. A name ending in `[]` holds a list as JSON, for `json_each`. The same names in the `select` build the output. Quote them with backticks.
 3. **Inputs are included.** Each row starts with the input that was sent, so a result row knows its element. If an output field has the same name, it is called `result.<name>`.
-4. **Property reads need `columns`.** Give one name per property, in the order they were read.
+4. **Name the values of a property read with `columns`.** Give one name per property, in the order they were read. Without names, the values stay together in the column `propertyValues[]`.
 5. **Null means no value.** When the rows are passed to a command, a row containing a null is skipped and reported. Use `left join` so unmatched rows stay visible.
 6. **Property values are text.** Use `num(x)` to calculate or compare, and copy the original text, not the number. Read with `useSIUnits: true`; otherwise numbers are rounded for display.
 7. **Extra functions:** `num(x)`, `median(x)`, `stddev(x)`. `lower`, `upper` and `collate nocase` also handle accented letters.
@@ -145,15 +144,9 @@ The last row is why undefined values become null when the table is built. They c
 
 ## 5. Implementation
 
-### 5.1 Contract for property reads
+### 5.1 Lists inside an item
 
-A property read needs one more fact: which field of each result holds the property values.
-
-```python
-Positional("elements", "propertyValuesForElements", ("ErrorItem",), cells="propertyValues")
-```
-
-GetPropertyValuesOfElements, GetPropertyValuesOfElementComponents and GetPropertyValuesOfAttributes have it. The caller names the columns, so the submitted properties are not stored. A wrong number of names is an error that gives both counts.
+`columns` works on any items that hold one list, so no command needs to be declared for it: property values, typed property values, classifications and category values all have this shape. An entry with one value fills the column itself; an entry with several fills `name.field` columns. A wrong number of names is an error that gives both counts.
 
 ### 5.2 Tables (`results/tables.py`)
 

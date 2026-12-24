@@ -13,8 +13,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
-from tapir_archicad_mcp.results.model import Batch, StoredResult
-from tapir_archicad_mcp.results.tables import item_builder
+from tapir_archicad_mcp.results.model import Batch, StoredResult, is_sequence
+from tapir_archicad_mcp.results.tables import column_names, describe_columns, item_builder
 
 MAX_SECONDS = 5
 MAX_ROWS = 200_000
@@ -22,7 +22,7 @@ MAX_VALUE_BYTES = 10_000_000
 MAX_TEXT_CHARS = 100_000_000
 PREVIEW_ROWS = 20
 PREVIEW_BYTES = 8 * 1024
-_LISTED_COLUMNS = 100
+_PREVIEW_LIST = 10
 _GUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 
@@ -95,15 +95,14 @@ def run_query(tables: dict[str, list[dict[str, Any]]], sql: str) -> StoredResult
     """Rows with a null count as not successful, so a command they are passed to skips and reports them."""
     db = sqlite3.connect(":memory:")
     db.create_collation("guid", _collate_guid)
-    described: dict[str, dict] = {}
+    columns: dict[str, list[str]] = {}
     try:
         for name, records in tables.items():
-            columns = _create_table(db, name, records)
-            described[name] = {"rows": len(records), "columns": _shorten(columns)}
+            columns[name] = _create_table(db, name, records)
         _lock(db)
         names, rows = _fetch(db, sql)
     except (sqlite3.Error, OverflowError) as exc:
-        raise ToolError(_explain(exc, described)) from None
+        raise ToolError(_explain(exc, columns)) from None
     finally:
         db.close()
 
@@ -119,7 +118,7 @@ def run_query(tables: dict[str, list[dict[str, Any]]], sql: str) -> StoredResult
         "rowCount": len(items),
         "rowsWithNull": sum(not slot.is_success for slot in slots),
         "nulls": nulls,
-        "tables": described,
+        "tables": {name: len(records) for name, records in tables.items()},
         "preview": _preview(items),
     }
     # The same tuple serves as rows and as inputs, so a row that is not sent can still be identified later.
@@ -128,8 +127,7 @@ def run_query(tables: dict[str, list[dict[str, Any]]], sql: str) -> StoredResult
 
 def _create_table(db: sqlite3.Connection, name: str, records: list[dict[str, Any]]) -> list[str]:
     records = [{"result.row" if key == "row" else key: value for key, value in record.items()} for record in records]
-    fields = list(dict.fromkeys(key for record in records for key in record if key != "error"))
-    columns = ["row", *fields, "error"]
+    columns = column_names(records)
     definitions = ", ".join(
         '"' + column.replace('"', '""') + '"' + (" collate guid" if _holds_guids(records, column) else "")
         for column in columns
@@ -179,7 +177,7 @@ def _fetch(db: sqlite3.Connection, sql: str) -> tuple[list[str], list[tuple]]:
     return names, rows
 
 
-def _explain(exc: Exception, tables: dict[str, dict]) -> str:
+def _explain(exc: Exception, columns: dict[str, list[str]]) -> str:
     message = str(exc)
     if message == "interrupted":
         return f"The query was stopped after {MAX_SECONDS} seconds. Check the join conditions."
@@ -187,23 +185,29 @@ def _explain(exc: Exception, tables: dict[str, dict]) -> str:
         return "Only reading is allowed: write one select statement over the given tables."
     if "no such function" in message:
         message += f". Besides SQLite's own functions there are {', '.join([*FUNCTIONS, *AGGREGATES])}"
-    listed = "; ".join(f"{name}: {', '.join(table['columns'])}" for name, table in tables.items())
+    listed = "; ".join(f"{name}: {', '.join(describe_columns(names))}" for name, names in columns.items())
     return f"SQL error: {message}. Tables and columns: {listed}."
 
 
-def _shorten(columns: list[str]) -> list[str]:
-    hidden = len(columns) - _LISTED_COLUMNS
-    return columns if hidden <= 0 else [*columns[:_LISTED_COLUMNS], f"… {hidden} more"]
-
-
 def _preview(items: tuple) -> list:
-    """The first rows, so a small answer needs no second call."""
-    count = min(len(items), PREVIEW_ROWS)
+    """The first rows, so a small answer needs no second call. Long lists inside them are cut."""
+    rows = [_cut_lists(item) for item in items[:PREVIEW_ROWS]]
+    count = len(rows)
     while count:
         try:
-            encode(items[:count], PREVIEW_BYTES)
+            encode(rows[:count], PREVIEW_BYTES)
         except ByteLimitExceeded:
             count //= 2
         else:
             break
-    return list(items[:count])
+    return rows[:count]
+
+
+def _cut_lists(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _cut_lists(child) for key, child in value.items()}
+    if not is_sequence(value):
+        return value
+    if len(value) <= _PREVIEW_LIST:
+        return [_cut_lists(child) for child in value]
+    return [*(_cut_lists(child) for child in value[:3]), f"… {len(value) - 3} more"]

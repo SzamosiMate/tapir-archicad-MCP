@@ -74,6 +74,7 @@ async def write(fake_archicad, source, results):
         {"elementId": {"guid": "A"}, "size": {"x": 1, "y": 2.5}, "tags": ["é", {"n": 1}], "ok": True, "none": None},
         "plain text",
         7,
+        [255, 0, 0, 255],
     ],
 )
 async def test_items_survive_flattening_and_rebuilding(item):
@@ -111,12 +112,10 @@ async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_pr
     ]
     source = await read(fake_archicad, [1, 2, 3], answers)
     result = await transform("select * from walls", walls=table(source, columns=["fire", "area"]))
-    assert result["summary"]["tables"] == {
-        "walls": {"rows": 3, "columns": ["row", "elementId.guid", "fire", "area", "error"]}
-    }
+    assert result["summary"]["tables"] == {"walls": 3}
     assert result["summary"]["preview"] == [
         {"row": 0, **element(1), "fire": "60 min", "area": "1.25", "error": None},
-        {"row": 1, **element(2), "fire": None, "area": None, "error": "fire: undefined; area: Not available"},
+        {"row": 1, **element(2), "fire": None, "area": None, "error": "fire: no value; area: Not available"},
         {"row": 2, **element(3), "fire": None, "area": None, "error": "Element not found"},
     ]
 
@@ -124,11 +123,10 @@ async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_pr
 @pytest.mark.parametrize(
     ("columns", "message"),
     [
-        (None, "Give columns"),
-        (["fire"], "2 properties were read, but 1 columns are named"),
+        (["fire"], r"propertyValues\[\] has 2 entries, but 1 are named"),
         (["fire", "FIRE"], "different from each other"),
         (["fire", "Row"], "different from each other and from 'row'"),
-        (["fire", "elementId.guid"], "already used by the input"),
+        (["fire", "elementId.guid"], "already used by the items"),
     ],
 )
 async def test_property_columns_must_match_the_read(fake_archicad, columns, message):
@@ -137,13 +135,38 @@ async def test_property_columns_must_match_the_read(fake_archicad, columns, mess
         await transform("select * from walls", walls=table(source, columns=columns))
 
 
+async def test_without_columns_a_property_read_keeps_its_list(fake_archicad):
+    source = await read(fake_archicad, [1], [[value("a"), value("<Undefined>")]])
+    names = ["row", "elementId.guid", "propertyValues[]", "error"]
+    assert source["summary"]["tables"] == {"propertyValuesForElements": {"rows": 1, "columns": names}}
+    sql = "select p.key, p.value->'propertyValue'->>'value' as value"
+    result = await transform(f"{sql} from t, json_each(t.`propertyValues[]`) p", t=table(source))
+    assert [(row["key"], row["value"]) for row in result["summary"]["preview"]] == [(0, "a"), (1, None)]
+
+
+async def test_columns_name_the_entries_of_any_list(fake_archicad):
+    pair = [{"classificationId": {"system": "s1", "item": "i1"}}, error("Not classified")]
+    answers = [{"classificationIds": pair}, error("Element not found")]
+    fake_archicad.on_tapir_command("GetClassificationsOfElements", {"elementClassifications": answers})
+    systems = [{"classificationSystemId": {"guid": guid(n)}} for n in (1, 2)]
+    params = {"elements": [element(1), element(2)], "classificationSystemIds": systems}
+    name = "classifications_get_classifications_of_elements"
+    source = await archicad_call_tool(name, {"port": PORT, "params": params}, "handle")
+    sql = "select `use.classificationId.item` as item, fire, error from t"
+    result = await transform(sql, t=table(source, columns=["use", "fire"]))
+    assert result["summary"]["preview"] == [
+        {"item": "i1", "fire": None, "error": "fire: Not classified"},
+        {"item": None, "fire": None, "error": "Element not found"},
+    ]
+
+
 async def test_the_list_must_be_named_when_a_result_has_several(fake_archicad):
     fake_archicad.on_tapir_command("GetAddOnVersion", {"a": [1], "b": [2]})
     source = await archicad_call_tool("app_get_add_on_version", {"port": PORT}, "handle")
     with pytest.raises(ToolError, match=r"several lists.*\['a', 'b'\]"):
         await transform("select * from t", t=table(source))
     assert (await transform("select * from t", t=table(source, "b")))["summary"]["preview"][0]["value"] == 2
-    with pytest.raises(ToolError, match="only name the properties"):
+    with pytest.raises(ToolError, match="entries of one list inside each item"):
         await transform("select * from t", t=table(source, "b", columns=["x"]))
 
 
@@ -210,7 +233,7 @@ async def test_a_query_result_is_a_table_for_the_next_query(fake_archicad):
     second = await transform("select * from t", t=table(first))
     # row is the position in this table; the earlier query's own row column is kept next to it.
     assert second["summary"]["preview"] == [
-        {"row": 0, "result": {"row": 1}, "x": None, "error": "x: undefined"},
+        {"row": 0, "result": {"row": 1}, "x": None, "error": "x: no value"},
         {"row": 1, "result": {"row": 0}, "x": "b", "error": None},
     ]
 
@@ -339,8 +362,25 @@ async def test_the_preview_is_bounded_and_wide_tables_are_shortened():
     result = run_query({"t": [{"a": "x" * 1000}] * 30}, "select a from t")
     assert 0 < len(result.summary["preview"]) < 20 and result.summary["rowCount"] == 30
     assert run_query({"t": [{"a": "x" * 100_000}]}, "select a from t").summary["preview"] == []
-    wide = run_query({"t": [{f"c{n}": n for n in range(150)}]}, "select c149 from t")
-    assert wide.summary["tables"]["t"]["columns"][-1] == "… 52 more"
+    with pytest.raises(ToolError, match="c98, … 52 more"):
+        rows("select nothing from t", t=[{f"c{n}": n for n in range(150)}])
+
+
+async def test_the_preview_cuts_long_lists_and_the_stored_rows_do_not():
+    result = run_query(
+        {"t": [{"n": n} for n in range(12)]}, "select json_group_array(json_array(n, 0)) as `a.b[]` from t"
+    )
+    assert result.summary["preview"] == [{"a": {"b": [[0, 0], [1, 0], [2, 0], "… 9 more"]}}]
+    assert len(result.data["rows"][0]["a"]["b"]) == 12
+
+
+async def test_a_handle_response_lists_the_tables_it_offers(fake_archicad):
+    pairs = [{"elementId1": {"guid": guid(1)}, "elementId2": {"guid": guid(2)}, "hasBodyCollision": True}]
+    fake_archicad.on_tapir_command("GetCollisions", {"collisions": pairs})
+    group = {"elementsGroup1": [element(1)], "elementsGroup2": [element(2)]}
+    hits = await archicad_call_tool("elements_get_collisions", {"port": PORT, "params": group}, "handle")
+    names = ["row", "elementId1.guid", "elementId2.guid", "hasBodyCollision", "error"]
+    assert hits["summary"]["tables"] == {"collisions": {"rows": 1, "columns": names}}
 
 
 # The tool

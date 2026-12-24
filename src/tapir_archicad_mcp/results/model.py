@@ -64,8 +64,6 @@ class Batch:
 
     outcomes: BatchResult
     inputs: tuple | None = None
-    # The contract's cells field, for a property read.
-    cells: str | None = None
 
 
 @dataclass(frozen=True)
