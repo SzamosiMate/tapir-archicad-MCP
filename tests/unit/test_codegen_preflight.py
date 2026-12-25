@@ -90,6 +90,18 @@ def test_metadata_review_detects_added_removed_changed_and_stale_paths():
     validate_source("tapir", commands, document, {("tapir", "Example"): explained})
 
 
+def test_a_get_command_that_does_not_only_read_needs_a_reason():
+    commands = {"GetExample": {"group": "Element Commands", "description": "Creates a temporary slab."}}
+    document = {"$defs": {}}
+    entry = CommandMetadata(
+        Presentation.SIZE_BASED, reviewed=review_fingerprint("GetExample", commands["GetExample"], document)
+    )
+    with pytest.raises(ValueError, match="Declare only_reads, or give the reason"):
+        validate_source("tapir", commands, document, {("tapir", "GetExample"): entry})
+    for allowed in (replace(entry, only_reads=True), replace(entry, reason="It creates a slab.")):
+        validate_source("tapir", commands, document, {("tapir", "GetExample"): allowed})
+
+
 def test_generated_wrapper_registers_result_model_and_shared_reviewed_metadata():
     name = "RefreshElements"
     models = {name + "Parameters", name + "Result"}

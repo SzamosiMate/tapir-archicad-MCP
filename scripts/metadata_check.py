@@ -121,6 +121,8 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
         _array_items(output, outcome.field, document)
         if outcome.follows_input and not metadata.positional:
             raise ValueError(f"{outcome.field!r} follows the input, so the command must be positional.")
+    if name.startswith("Get") and not metadata.only_reads and not metadata.reason:
+        raise ValueError("A Get command is expected to only read. Declare only_reads, or give the reason.")
     if len(metadata.paired_inputs) == 1:
         raise ValueError("Paired inputs are at least two lists.")
     for field in metadata.paired_inputs:

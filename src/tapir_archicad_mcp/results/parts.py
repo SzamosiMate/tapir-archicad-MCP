@@ -35,7 +35,7 @@ class Part:
 def can_split(entry: ToolRegistryEntry) -> bool:
     """A command that only reads, and returns nothing but one result per item."""
     contract, output = entry.metadata.positional, entry.output_model
-    if contract is None or not entry.only_reads:
+    if contract is None or not entry.metadata.only_reads:
         return False
     if entry.metadata.paired_inputs or not (isinstance(output, type) and issubclass(output, BaseModel)):
         return False

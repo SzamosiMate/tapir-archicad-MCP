@@ -117,7 +117,7 @@ def _validate(name: str, entry: ToolRegistryEntry, arguments: dict, resolved: li
         # The message is about the data as it came, also if leaving out fields does not help.
         detail = format_validation_error(name, exc)
         # A write needs exact fields. Without a misspelled one it can do something else, such as remove a classification.
-        ignored = drop_extra_fields(arguments, exc, resolved) if entry.only_reads else {}
+        ignored = drop_extra_fields(arguments, exc, resolved) if entry.metadata.only_reads else {}
     if ignored:
         try:
             return entry.arguments_model.model_validate(arguments), ignored
