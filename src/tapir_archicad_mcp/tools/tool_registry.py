@@ -38,6 +38,10 @@ class ToolRegistryEntry:
     image_field: str | tuple[str, ...] | None = None
     image_list_field: str | tuple[str, ...] | None = None
 
+    @property
+    def only_reads(self) -> bool:
+        return self.identity is not None and self.identity[1].startswith("Get")
+
 
 TOOL_CALLABLE_REGISTRY: dict[str, ToolRegistryEntry] = {}
 TOOL_DISCOVERY_CATALOG: dict[str, dict[str, Any]] = {}

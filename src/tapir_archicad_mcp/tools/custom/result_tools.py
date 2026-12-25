@@ -60,8 +60,8 @@ async def result_read(
     description=(
         "Filter, join, reshape, count or total retained results with one SQLite select statement, without contacting "
         "Archicad. Returns a new resultHandle and the first rows. Pass its rows to a command with "
-        '{"$handle": resultHandle, "path": ["rows"]}. Columns the command does not take are left out and '
-        "listed under ignoredColumns.\n"
+        '{"$handle": resultHandle, "path": ["rows"]}. A Get command leaves out columns it does not take and lists '
+        "them under ignoredColumns. Any other command refuses them.\n"
         "- tables maps a table name to a retained list. Each item is a row; row is its zero-based position and error "
         "says what failed. Every response with a handle, also from this tool, lists its columns under summary.tables.\n"
         "- Column names describe nesting: `elementId.guid` is the field guid inside elementId, and a name ending in "
@@ -86,7 +86,8 @@ async def result_read(
         "- outline makes a shape from the lists of an element: `details.polygonOutline[]`, `details.polygonArcs[]` and "
         "`details.holes[]`, for fills `details.coordinates[]`, `details.arcs[]` and `details.holes[]`. "
         "A shape is a JSON list of pieces, each with polygonOutline, polygonArcs and holes, as commands accept them. "
-        "No shape, such as an empty overlap, is null. Lengths are in metres. st_union merges the shapes of a group.\n"
+        "No shape, such as an empty overlap, is null. Lengths are in metres. st_union merges the shapes of a group. "
+        "st_difference with null cuts nothing.\n"
         "Example: copy the fire rating of each zone to the walls with the same apartment. Both were read with "
         "resultMode 'handle' for the two properties apartment and fire rating.\n"
         'tables: {"walls": {"$handle": "result:…", "entryNames": ["apartment", "fire"]}, '

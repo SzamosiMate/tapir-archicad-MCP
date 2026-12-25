@@ -187,6 +187,21 @@ async def test_a_typed_read_has_its_values_in_the_same_columns(fake_archicad):
     assert again["summary"]["preview"] == result["summary"]["preview"]
 
 
+@pytest.mark.parametrize("kind", ["displayValue", "nonLocalizedValue"])
+async def test_a_chosen_option_is_in_the_named_column(kind, fake_archicad):
+    option = {"propertyValue": {"type": "singleEnum", "status": "normal", "value": {"type": kind, kind: "REI 60"}}}
+    fake_archicad.on_tapir_command(
+        "GetTypedPropertyValuesOfElements", {"propertyValuesForElements": [{"propertyValues": [option]}]}
+    )
+    source = await archicad_call_tool(
+        "properties_get_typed_property_values_of_elements",
+        {"port": PORT, "params": {"elements": [element(1)], "properties": [prop(1)]}},
+        "handle",
+    )
+    result = await transform("select fire from t", t=table(source, names=["fire"]))
+    assert result["summary"]["preview"] == [{"fire": "REI 60"}]
+
+
 async def test_no_entry_names_are_the_same_as_none(fake_archicad):
     source = await read(fake_archicad, [1], [[value("a")]], 1)
     result = await transform("select `propertyValues[]` as p from t", t=table(source, names=[]))

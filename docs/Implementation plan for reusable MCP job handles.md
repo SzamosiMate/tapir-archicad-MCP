@@ -146,7 +146,7 @@ Integrate preparation bindings with the existing worker-owned execution path. Ke
 
 Apply the success mask of the forwarded batch to the declared controlling list only. Do not infer identity from equal list lengths, especially where duplicates or different orderings are possible.
 
-Fields of inserted data that the command does not take are left out and listed under `summary.ignoredColumns`. The command's own validation decides which these are, so there is no list to maintain. If an item can have one of several forms, a field is only left out if no form takes it. The call is refused as before if anything else is wrong, if an item would be left empty, or if the field was written in the call itself.
+A command whose Archicad name starts with `Get` leaves out fields of inserted data that it does not take and lists them under `summary.ignoredColumns`. All other commands refuse them: without a misspelled `classificationItemId`, for example, a classification would be removed. The command's own validation decides which these are, so there is no list to maintain. If an item can have one of several forms, a field is only left out if no form takes it. The call is refused as before if anything else is wrong, if an item would be left empty, or if the field was written in the call itself.
 
 Rows left out of any other list cannot appear in the results, so they are counted by argument under `summary.notSent`. If no row of such a list is complete, the command is not called. Lists that the command matches with each other by position accept complete rows only.
 
@@ -421,7 +421,7 @@ Add shape functions to SQL, built on Shapely and named as in PostGIS: `outline(p
 - **Arcs stay arcs.** Shapely knows only straight lines, so every function turns arcs into short lines, at most 0.1 mm from the curve, and turns them back afterwards. An edge becomes part of an arc again if both its ends and its middle lie on a circle that one of the input arcs belongs to. This also works for an arc that was cut. Shapes that were drawn as many short lines are left alone.
 - **Null means no shape:** an outline that is missing, has no area or crosses itself, and an empty overlap.
 - **`outline` needs all three arguments,** null if there are none, so that arcs cannot be forgotten silently.
-- **Clean results:** corners in the middle of a straight edge are removed. Shapely's `grid_size` of 0.0001 mm lets neighbours with a shared edge merge. A ring with fewer than three corners, such as a circle, gets its longest arc halved, because Tapir asks for three.
+- **Clean results:** corners in the middle of a straight edge are removed. Shapely's `grid_size` of 0.0001 mm lets neighbours with a shared edge merge. A ring with fewer than three corners, such as a circle, gets its longest arc halved, because Tapir asks for three. Neighbours can divide the arc they share differently, which leaves thin gaps and overlaps between their short lines. Holes and pieces with an average width of up to 0.1 mm are therefore left out.
 
 Acceptance: areas of straight and curved outlines match the values Archicad reports; a union, difference or intersection that cuts an arc gives a slab with real arcs and few corners when it is written back; points are assigned to the right zone; a list that is not a polygon gives a clear error or null; 2,000 points in 200 zones stay well within the time limit of a query.
 

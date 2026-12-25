@@ -83,10 +83,14 @@ class ShapeFunctions:
         return _combine(shapely.intersection, first, second) if _boxes_meet(first, second) else None
 
     def difference(self, a: str | None, b: str | None) -> str | None:
-        if a is None or b is None:
-            return a
-        first, second = self._read(a), self._read(b)
-        return _combine(shapely.difference, first, second) if _boxes_meet(first, second) else a
+        if a is None:
+            return None
+        if b is not None:
+            first, second = self._read(a), self._read(b)
+            if _boxes_meet(first, second):
+                return _combine(shapely.difference, first, second)
+        # Nothing to cut. A single piece still becomes a list, as in every other result.
+        return f"[{a}]" if a.lstrip().startswith("{") else a
 
 
 class Union:
@@ -199,11 +203,17 @@ def _write(geometry: BaseGeometry, circles: Iterable[Circle]) -> str | None:
     different = list({tuple(round(value, 5) for value in circle): circle for circle in circles}.values())
     pieces = [
         _ring_lists(polygon.exterior, different)
-        | {"holes": [_ring_lists(hole, different) for hole in polygon.interiors]}
+        | {"holes": [_ring_lists(hole, different) for hole in polygon.interiors if not _is_gap(shapely.Polygon(hole))]}
         for polygon in shapely.get_parts(geometry)
-        if polygon.geom_type == "Polygon" and not polygon.is_empty
+        if polygon.geom_type == "Polygon" and not _is_gap(polygon)
     ]
     return json.dumps(pieces) if pieces else None
+
+
+def _is_gap(polygon: shapely.Polygon) -> bool:
+    """Neighbours can divide the arc they share differently. Their short lines then have thin gaps and overlaps between
+    them, narrower than the deviation. Twice the area divided by the length around it is the average width."""
+    return 2 * polygon.area <= _DEVIATION * polygon.length
 
 
 def _ring_lists(ring: shapely.LinearRing, circles: list[Circle]) -> dict[str, Any]:

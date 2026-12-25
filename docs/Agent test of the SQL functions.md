@@ -4,10 +4,10 @@ Tested on 24 and 25 December 2026 with Archicad on port 19725.
 
 ## 1. Result
 
-- **The new functions work.** 132 of 156 runs gave the right answer. No wrong answer came from a wrong result of our server.
+- **The new functions work.** 132 of 156 runs gave the right answer. The script scored 131 of them. I counted one more by hand in round 1 (`a-haiku-badcodes-1`): its codes were right, but written as a sentence instead of a list. No wrong answer came from a wrong result of our server.
 - **Most mistakes have one cause outside our server.** In 16 of the 24 wrong runs the agent counted zone stamps as equipment. Tapir returns them when an agent asks for objects.
 - **The first round found one serious weakness in our description.** Agents lost the curves of fills. This is fixed, and it did not happen again in the next two rounds.
-- **I changed the server while you slept.** Section 5 lists the changes. The most visible one: the option `columns` is now called `entryNames`. Nothing of this is committed.
+- **I changed the server while you slept.** Section 5 lists the changes. The most visible one: the option `columns` is now called `entryNames`.
 
 ## 2. How it was tested
 
@@ -78,7 +78,7 @@ The tool descriptions together are about as long as before. The other documents 
 
 ## 6. What still costs calls
 
-- **Extra columns in rows for a command.** In round 3, 10 of 60 runs passed rows with, for example, the `id` still in them, and the command refused them. **Built after the test:** the server now leaves such columns out and lists them under `ignoredColumns`. This would have saved 7 of the 10 failed calls. The other three also had a missing or wrong field, and are still refused. Tried in Archicad, but not with agents.
+- **Extra columns in rows for a command.** In round 3, 10 of 60 runs passed rows with, for example, the `id` still in them, and the command refused them. **Built after the test:** commands that only read now leave such columns out and list them under `ignoredColumns`. This would have saved 7 of the 10 failed calls. The other three also had a missing or wrong field, and are still refused. Tried in Archicad, but not with agents.
 - **Property lookup by name.** Several agents guessed the arguments of `properties_get_property_ids` wrong and then read its schema.
 - **`elementId.elementId.guid`.** Many agents were surprised by this column. It is item 1 of the Tapir bug list.
 - **Field names of element details.** The schema is too large to show (391 KB), so agents learn the names from the first read.
@@ -86,7 +86,7 @@ The tool descriptions together are about as long as before. The other documents 
 ## 7. Decisions for you
 
 1. **Keep the name `entryNames`?** I recommend it. It changes an option that you had already accepted.
-2. **Leave out extra columns automatically?** Decided and built, see section 6.
+2. **Leave out extra columns automatically?** Decided and built for commands that only read, see section 6.
 3. **Fix the zone stamps first in the Tapir session?** They caused two thirds of all wrong answers.
 
 ## 8. Run it again
