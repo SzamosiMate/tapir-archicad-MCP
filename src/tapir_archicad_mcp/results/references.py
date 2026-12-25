@@ -105,8 +105,12 @@ def prepare_call(command: Command, arguments: dict, store: JobStore) -> Prepared
     concrete = dict(arguments)
     if "params" in concrete:
         concrete["params"] = resolve(concrete["params"], ("params",))
-    validated, ignored = _validate(command, concrete, resolved)
-    axis = _axis(command.metadata.positional, concrete.get("params"), forwarded, validated)
+    contract = command.metadata.positional
+    source = forwarded.get(("params", contract.input_field)) if contract else None
+    # Nothing will be sent if every row of the list was skipped, so the command may ask for at least one.
+    may_be_empty = contract.input_field if source and source.all_skipped else None
+    validated, ignored = _validate(command, concrete, resolved, may_be_empty)
+    axis = _axis(contract, concrete.get("params"), source, validated)
     return PreparedCall(
         command=command,
         arguments=validated,
@@ -117,9 +121,11 @@ def prepare_call(command: Command, arguments: dict, store: JobStore) -> Prepared
     )
 
 
-def _validate(command: Command, arguments: dict, resolved: list[tuple]) -> tuple[BaseModel, dict]:
+def _validate(
+    command: Command, arguments: dict, resolved: list[tuple], may_be_empty: str | None
+) -> tuple[BaseModel, dict]:
     try:
-        return command.arguments_model.model_validate(arguments), {}
+        return _validated(command, arguments, may_be_empty), {}
     except ValidationError as exc:
         # The message is about the data as it came, also if leaving out fields does not help.
         detail = format_validation_error(command.name, exc)
@@ -127,7 +133,7 @@ def _validate(command: Command, arguments: dict, resolved: list[tuple]) -> tuple
         ignored = drop_extra_fields(arguments, exc, resolved) if command.metadata.only_reads else {}
     if ignored:
         try:
-            return command.arguments_model.model_validate(arguments), ignored
+            return _validated(command, arguments, may_be_empty), ignored
         except ValidationError:
             pass
     if resolved:
@@ -136,6 +142,19 @@ def _validate(command: Command, arguments: dict, resolved: list[tuple]) -> tuple
             "Use result_transform to build items of the expected shape."
         )
     raise ToolError(detail)
+
+
+def _validated(command: Command, arguments: dict, may_be_empty: str | None) -> BaseModel:
+    try:
+        return command.arguments_model.model_validate(arguments)
+    except ValidationError as exc:
+        if may_be_empty is None:
+            raise
+        if [(problem["type"], problem["loc"]) for problem in exc.errors()] != [("too_short", ("params", may_be_empty))]:
+            raise
+        # Everything else has passed the validation, so the arguments can be taken as they are.
+        params = command.params_model.model_construct(**arguments["params"])
+        return command.arguments_model.model_construct(**{**arguments, "params": params})
 
 
 def _reference(raw: dict, destination: tuple) -> ResultReference:
@@ -169,20 +188,21 @@ def _not_sent(command: Command, forwarded: dict, axis: Batch | None) -> dict[str
     return counts
 
 
-def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: BaseModel) -> Batch | None:
+def _axis(contract: Positional | None, params: Any, source: Batch | None, validated: BaseModel) -> Batch | None:
     """The positions a positional call submits: a forwarded batch's slots, or one success per literal item."""
     if contract is None or not isinstance(params, dict):
         return None
     prior_inputs = None
-    if (source := forwarded.get(("params", contract.input_field))) is not None:
+    if source is not None:
         outcomes, prior_inputs = source.outcomes, source.inputs
     elif isinstance(submitted := params.get(contract.input_field), list):
         outcomes = BatchResult(tuple(BatchSlot.success(None) for _ in submitted))
     else:
         return None
     # Keep the validated inputs, including the aliases and coercions used at dispatch.
-    dumped = validated.params.model_dump(mode="json", by_alias=True, exclude_none=True)
-    sent_items = iter(dumped[contract.input_field])
+    field = contract.input_field
+    dumped = validated.params.model_dump(mode="json", by_alias=True, exclude_none=True, include={field})
+    sent_items = iter(dumped[field])
     # A position that is not sent keeps the input its source knows, so a later query can tell which item it was.
     if prior_inputs is None:
         prior_inputs = (None,) * len(outcomes.slots)

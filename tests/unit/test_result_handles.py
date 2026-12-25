@@ -7,7 +7,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 from payloads import archicad_call_tool, archicad_get_job
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from tapir_archicad_mcp.jobs import JobSettings
 from tapir_archicad_mcp.results.budget import ResultBudget
@@ -342,6 +342,47 @@ async def test_created_ids_keep_the_position_of_their_inputs(job_store, fake_arc
     result = await archicad_call_tool(create, parameters(newClassificationItems=new_classifications(job_store, "")))
     assert [await values(result, name) for name in answer] == [[{"skipped": "upstream_failed"}] * 3] * 2
     assert len(fake_archicad.calls) == calls
+
+
+async def test_a_list_that_needs_an_item_can_be_skipped_as_a_whole(incomplete_rows, fake_archicad):
+    """Nothing is sent, so it does not matter that the command does not take an empty list."""
+    registered = [c for c in TOOL_CALLABLE_REGISTRY.values() if c.metadata.positional]
+    tried = 0
+    for command in registered:
+        contract = command.metadata.positional
+        try:
+            command.params_model.model_validate({contract.input_field: []})
+        except ValidationError as exc:
+            if [problem["type"] for problem in exc.errors()] != ["too_short"]:
+                continue
+            tried += 1
+            skipped = parameters(**{contract.input_field: incomplete_rows(2, missing=2)})
+            result = await archicad_call_tool(command.name, skipped)
+            assert await values(result, contract.output_field) == [{"skipped": "upstream_failed"}] * 2
+    assert tried > 20
+    assert not fake_archicad.calls
+
+
+@pytest.mark.parametrize(
+    "others, message",
+    [({}, "projectFilePath"), ({"projectFilePath": 5}, "projectFilePath"), ({"projectFilePath": "C:/a.pln"}, None)],
+)
+async def test_a_skipped_list_does_not_hide_other_problems(others, message, incomplete_rows, fake_archicad):
+    skipped = parameters(attributeTypes=incomplete_rows(2, missing=2), **others)
+    if message is None:
+        result = await archicad_call_tool("attributes_get_attributes_from_project", skipped)
+        assert result["summary"]["outcomes"]["upstream_failed"] == 2
+    else:
+        with pytest.raises(ToolError, match=message):
+            await archicad_call_tool("attributes_get_attributes_from_project", skipped)
+    assert not fake_archicad.calls
+
+
+async def test_a_list_without_any_row_is_still_too_short(incomplete_rows, fake_archicad):
+    for empty in ([], incomplete_rows(0, missing=0)):
+        with pytest.raises(ToolError, match="at least 1 item"):
+            await archicad_call_tool("attributes_get_fonts_by_name", parameters(fontNames=empty))
+    assert not fake_archicad.calls
 
 
 async def test_an_empty_input_list_is_answered_by_tapir(fake_archicad):
