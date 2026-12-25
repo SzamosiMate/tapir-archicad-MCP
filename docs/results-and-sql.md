@@ -49,11 +49,11 @@ If a response is lost, call `archicad_get_job()` to list recent jobs before repe
 
 ### Large reads
 
-A read of more than 5,000 items is sent to Archicad in parts, and its answer is one result as usual. While it runs, `progress` shows how many items are done.
+Most reads of more than 5,000 items are sent to Archicad in parts, and the answer is one result as usual. While such a read runs, `progress` shows how many items are done. Reads that do not answer in the order of their input are sent in one piece.
 
-All parts are sent at once, so that nothing can change the project between them. This also means that the read cannot be stopped, and that Archicad does nothing else until it ends. Other commands, and listing the open projects, wait.
+All parts are sent at once, and Archicad works through them without a break. So the read cannot be stopped, and other commands, listing the open projects, and work in Archicad itself wait until it ends. Only another program can still change the project between two parts, if its command arrives while the parts are being sent.
 
-If a part fails, only its items are failed. Read them again with a query for the rows that have an `error`.
+If a part fails, only its items are failed. Read them again with a query for the rows that have an `error`. If all parts fail, the command fails.
 
 ### How long results are kept
 

@@ -38,22 +38,23 @@ def normalize(
     batches: dict[str, Batch] = {}
     warnings = []
 
-    def add(field: str, axis: Batch | None) -> None:
+    def add(field: str) -> None:
         # A list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
         if (values := data.get(field)) is None:
             return
-        sent = axis.outcomes.count(SlotState.SUCCESS) if axis is not None else None
+        positions = axis if field in entry.metadata.lists_by_input else None
+        sent = positions.outcomes.count(SlotState.SUCCESS) if positions is not None else None
         if sent is not None and isinstance(values, list) and len(values) != sent:
             # The command has already run, so its answer is kept without matching it to the inputs.
             warnings.append(f"Archicad returned {len(values)} {field} for {sent} items; they may not line up.")
-            axis = None
-        batches[field], data[field] = align(field, values, axis)
+            positions = None
+        batches[field], data[field] = align(field, values, positions)
 
     for declaration in entry.metadata.outcome_lists:
-        add(declaration.field, axis if declaration.follows_input else None)
+        add(declaration.field)
     summary = OutcomeSummary()
     if contract := entry.metadata.positional:
-        add(contract.output_field, axis)
+        add(contract.output_field)
         if (batch := batches.get(contract.output_field)) is not None:
             # The positional summary covers its own list only.
             count_outcomes(summary, batch, "item")

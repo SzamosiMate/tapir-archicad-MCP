@@ -22,9 +22,11 @@ def drop_extra_fields(arguments: dict, error: ValidationError, inserted: list[tu
     for problem in error.errors(include_input=False, include_url=False, include_context=False):
         location = problem["loc"]
         names_a_field = problem["type"] in ("extra_forbidden", "missing")
-        for path, form in _walk(arguments, location[:-1] if names_a_field else location):
+        steps = list(_walk(arguments, location[:-1] if names_a_field else location))
+        for path, form in steps:
             forms[path].add(form)
         if problem["type"] == "extra_forbidden":
+            path, form = steps[-1]
             extra[path][location[-1]].add(form)
 
     dropped: dict[str, dict[str, None]] = {}

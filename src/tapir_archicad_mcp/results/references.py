@@ -101,7 +101,13 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
         concrete["params"] = resolve(concrete["params"], ("params",))
     validated, ignored = _validate(name, entry, concrete, resolved)
     axis = _axis(entry.metadata.positional, concrete.get("params"), forwarded, validated)
-    return PreparedCall(validated, axis, bool(resolved), _not_sent(name, entry.metadata, forwarded, axis), ignored)
+    return PreparedCall(
+        arguments=validated,
+        axis=axis,
+        referenced=bool(resolved),
+        not_sent=_not_sent(name, entry.metadata, forwarded, axis),
+        ignored=ignored,
+    )
 
 
 def _validate(name: str, entry: ToolRegistryEntry, arguments: dict, resolved: list[tuple]) -> tuple[BaseModel, dict]:
@@ -160,17 +166,19 @@ def _axis(contract: Positional | None, params: Any, forwarded: dict, validated: 
     """The positions a positional call submits: a forwarded batch's slots, or one success per literal item."""
     if contract is None or not isinstance(params, dict):
         return None
-    known = None
+    prior_inputs = None
     if (source := forwarded.get(("params", contract.input_field))) is not None:
-        outcomes, known = source.outcomes, source.inputs
+        outcomes, prior_inputs = source.outcomes, source.inputs
     elif isinstance(submitted := params.get(contract.input_field), list):
         outcomes = BatchResult(tuple(BatchSlot.success(None) for _ in submitted))
     else:
         return None
     # Keep the validated inputs, including the aliases and coercions used at dispatch.
     dumped = validated.params.model_dump(mode="json", by_alias=True, exclude_none=True)
-    compact = iter(dumped[contract.input_field])
+    sent_items = iter(dumped[contract.input_field])
     # A position that is not sent keeps the input its source knows, so a later query can tell which item it was.
-    known = known or (None,) * len(outcomes.slots)
-    inputs = (next(compact) if slot.is_success else item for slot, item in zip(outcomes.slots, known, strict=True))
-    return Batch(outcomes, tuple(inputs))
+    if prior_inputs is None:
+        prior_inputs = (None,) * len(outcomes.slots)
+    positions = zip(outcomes.slots, prior_inputs, strict=True)
+    inputs = tuple(next(sent_items) if slot.is_success else prior for slot, prior in positions)
+    return Batch(outcomes, inputs)
