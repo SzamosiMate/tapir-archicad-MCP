@@ -146,7 +146,7 @@ To pass stored element IDs from `elements_get_selected_elements` or `elements_qu
 }
 ```
 
-A reference can replace any value inside `params`, at any depth. The server substitutes the selected stored data before validation, so that data must have the shape the command expects at that spot. Paths use field names and zero-based indices. Omit a path to select the root. Stored results keep Tapir's own item shapes. Selecting a batch field as a command argument passes its successful items unchanged. A call that uses a reference always returns a result handle, whose summary counts successful, failed and skipped positions. Chaining into another aligned command preserves positions: an item that was never sent, because it failed earlier, reads as `{"skipped": "upstream_failed"}` in `result_read`, and a reference to it is rejected.
+A reference can replace any value inside `params`, at any depth. The server substitutes the selected stored data before validation, so that data must have the shape the command expects at that spot. Fields that the command does not take are left out and listed under `summary.ignoredColumns`. If anything else is wrong with the data, such as a missing field, the call is refused. Paths use field names and zero-based indices. Omit a path to select the root. Stored results keep Tapir's own item shapes. Selecting a batch field as a command argument passes its successful items. A call that uses a reference always returns a result handle, whose summary counts successful, failed and skipped positions. Chaining into another aligned command preserves positions: an item that was never sent, because it failed earlier, reads as `{"skipped": "upstream_failed"}` in `result_read`, and a reference to it is rejected.
 
 Incomplete items of any other list are left out and counted under `summary.notSent`. If a command matches two lists by position, such as elements and their highlight colors, incomplete items would shift the pairs, so the call is refused.
 
@@ -163,8 +163,8 @@ Handle summaries group errors by Archicad code. Counts distinguish failed items 
 ```json
 {
   "tables": {
-    "walls": {"$handle": "result:example1", "columns": ["apartment"]},
-    "zones": {"$handle": "result:example2", "columns": ["apartment", "fire"]}
+    "walls": {"$handle": "result:example1", "entryNames": ["apartment"]},
+    "zones": {"$handle": "result:example2", "entryNames": ["apartment", "fire"]}
   },
   "sql": "select w.`elementId.guid`, '<property GUID>' as `propertyId.guid`, z.fire as `propertyValue.value` from walls w left join zones z on z.apartment = w.apartment"
 }
@@ -174,8 +174,8 @@ Pass the new handle to `properties_set_property_values_of_elements` with `{"$han
 
 - Every item of the list is a table row. It starts with the input that was sent, followed by the fields of its result. A result field with the name of a sent one is called `result.<name>`. `row` is its position and `error` says what failed.
 - Column names describe nesting: `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON. The names in the `select` build the output items the same way.
-- `columns` is optional. It names the entries of the list inside each item, so each entry gets a column of its own. For a property read, give one name per property, in the order they were read.
-- `properties_get_property_values_of_elements` returns rounded display text. To calculate, use `properties_get_typed_property_values_of_elements`, which returns exact numbers: a property named `area` is then in the column `area.propertyValue.value`. Alternatively read with `useSIUnits: true` and convert with `num(x)`.
+- `entryNames` is optional. It names the entries of the list inside each item, so each entry gets a column of its own. For a property read, give one name per property, in the order they were read. The column holds the value; other fields get columns such as `name.propertyValue.status`.
+- `properties_get_property_values_of_elements` returns rounded display text. To calculate, use `properties_get_typed_property_values_of_elements`, which returns exact numbers. Alternatively read with `useSIUnits: true` and convert with `num(x)`.
 - A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
 - The response lists the new table under `summary.tables`, like any other handle, and the number of rows it read under `summary.sources`.
 - `median`, `stddev`, `num` and accent-aware `lower`, `upper` and `collate nocase` are added to SQLite's own functions.

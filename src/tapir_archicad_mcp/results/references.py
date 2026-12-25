@@ -2,7 +2,7 @@
 
 Preparation walks the raw JSON arguments, never the command models. Each `{"$handle": ...}` object is replaced
 by the stored data it selects; everything else stays literal. The concrete arguments then pass the command's
-ordinary validation.
+ordinary validation. Only fields of the inserted data that the command does not take are left out and reported.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 
 from tapir_archicad_mcp.jobs import JobStore
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional
+from tapir_archicad_mcp.results.extra_fields import drop_extra_fields
 from tapir_archicad_mcp.results.model import Batch, Gap, StoredResult, as_argument, is_sequence
 from tapir_archicad_mcp.validation_errors import format_validation_error
 
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 
 Index = Annotated[int, Field(strict=True, ge=0)]
 Path = Annotated[list[StrictStr | Index], Field(max_length=64)]
+_LISTED_FIELDS = 30
 
 
 class ResultReference(BaseModel):
@@ -50,8 +52,16 @@ def select(root: Any, path: list[str | int] | tuple) -> Any:
         ):
             current = current[part]
         else:
-            raise ToolError(f"No stored value at path {list(path[: index + 1])!r}. Check the field name or index.")
+            raise ToolError(f"No stored value at path {list(path[: index + 1])!r}. {_what_is_there(current)}")
     return current
+
+
+def _what_is_there(value: Any) -> str:
+    if isinstance(value, Mapping):
+        return f"The fields there: {list(value)[:_LISTED_FIELDS]}."
+    if is_sequence(value):
+        return f"It is a list of {len(value)}, so give an index from 0."
+    return "It is a single value, without fields or entries."
 
 
 @dataclass(frozen=True)
@@ -62,6 +72,8 @@ class PreparedCall:
     referenced: bool = False
     # Incomplete rows left out of a list whose results cannot show them, counted by argument.
     not_sent: dict[str, int] = field(default_factory=dict)
+    # Fields of the inserted data that the command does not take, by argument.
+    ignored: dict[str, list[str]] = field(default_factory=dict)
 
 
 def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: JobStore) -> PreparedCall:
@@ -86,18 +98,29 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
     concrete = dict(arguments)
     if "params" in concrete:
         concrete["params"] = resolve(concrete["params"], ("params",))
-    try:
-        validated = entry.arguments_model.model_validate(concrete)
-    except ValidationError as exc:
-        detail = format_validation_error(name, exc)
-        if resolved:
-            detail = (
-                f"Resolved result references at {', '.join(repr(list(path)) for path in resolved)}. {detail} "
-                "A reference inserts stored data unchanged; use result_transform to build items of the expected shape."
-            )
-        raise ToolError(detail) from None
+    validated, ignored = _validate(name, entry, concrete, resolved)
     axis = _axis(entry.metadata.positional, concrete.get("params"), forwarded, validated)
-    return PreparedCall(validated, axis, bool(resolved), _not_sent(name, entry.metadata, forwarded, axis))
+    return PreparedCall(validated, axis, bool(resolved), _not_sent(name, entry.metadata, forwarded, axis), ignored)
+
+
+def _validate(name: str, entry: ToolRegistryEntry, arguments: dict, resolved: list[tuple]) -> tuple[BaseModel, dict]:
+    try:
+        return entry.arguments_model.model_validate(arguments), {}
+    except ValidationError as exc:
+        # The message is about the data as it came, also if leaving out fields does not help.
+        detail = format_validation_error(name, exc)
+        ignored = drop_extra_fields(arguments, exc, resolved)
+    if ignored:
+        try:
+            return entry.arguments_model.model_validate(arguments), ignored
+        except ValidationError:
+            pass
+    if resolved:
+        detail = (
+            f"Resolved result references at {', '.join(repr(list(path)) for path in resolved)}. {detail} "
+            "Use result_transform to build items of the expected shape."
+        )
+    raise ToolError(detail)
 
 
 def _reference(raw: dict, destination: tuple) -> ResultReference:

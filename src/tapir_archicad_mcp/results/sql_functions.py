@@ -107,7 +107,10 @@ def _functions() -> dict[str, Callable]:
 
 
 _AGGREGATES: dict[str, Callable] = {"median(x)": Median, "stddev(x)": Stddev, "st_union(shape)": Union}
-SIGNATURES = (*_functions(), *_AGGREGATES)
+# As shown to the agent. The pattern is written second everywhere, although SQLite passes it to regexp first.
+SIGNATURES = tuple(
+    signature.replace("regexp(pattern, x)", "x regexp pattern") for signature in (*_functions(), *_AGGREGATES)
+)
 
 
 def add_functions(db: sqlite3.Connection, deadline: float, failures: list[str]) -> None:

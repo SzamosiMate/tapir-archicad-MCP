@@ -25,10 +25,10 @@ class Table(ResultReference):
     """One table of a query: a list inside a retained result."""
 
     path: Path = Field(default_factory=list, description="Path of the list. Omit it when the result has only one.")
-    columns: list[str] | None = Field(
+    entryNames: list[str] | None = Field(
         None,
-        description="Your own names for the entries of the list inside each item, for a property read one name per "
-        "property, in the order they were read. Each entry then gets a column instead of the column ending in [].",
+        description="Only for items with one list inside, such as property values: your own name for each entry of that "
+        "list, for a property read one per property, in the order they were read. Not for choosing columns.",
     )
 
 
@@ -48,24 +48,38 @@ def table_rows(name: str, table: Table, result: StoredResult) -> tuple[Iterator[
         for item in items:
             found.add(item)
         records = iter(items)
-    if table.columns is None:
+    if not table.entryNames:
         return map(cells, records), schema.columns()
-    return _name_entries(name, records, found, table.columns, schema)
+    return _name_entries(name, records, found, table.entryNames, schema)
 
 
 def _name_entries(
     name: str, records: Iterator[dict[str, Any]], found: Columns, columns: list[str], schema: ListSchema
 ) -> tuple[Iterator[dict[str, Any]], list[str]]:
-    """Give each entry of the one list inside the items a column of its own."""
+    """Give each entry of the one list inside the items a column of its own.
+
+    The column holds the value of the entry: its field called value, or its only field. Other fields get columns such
+    as fire.propertyValue.status.
+    """
     if len({column.lower() for column in columns} - {"row", "error"}) != len(columns):
-        raise ToolError(f"Table {name!r}: columns must be different from each other and from 'row' and 'error'.")
+        raise ToolError(f"Table {name!r}: entryNames must be different from each other and from 'row' and 'error'.")
     lists = list(found.lists)
     if found.good and len(lists) != 1:
-        raise ToolError(f"Table {name!r}: columns name the entries of one list inside each item. Lists here: {lists}.")
+        raise ToolError(
+            f"Table {name!r}: leave entryNames out. It is only for items with one list inside, such as property values. "
+            f"The lists inside these items: {lists}. Choose columns in the sql."
+        )
     if clash := found.names.keys() & set(columns):
-        raise ToolError(f"Table {name!r}: the column names {sorted(clash)} are already used by the items.")
-    # Entries with a single field are plain columns. If any entry has more, all of them become groups.
-    grouped = any(found.lists.values())
+        raise ToolError(f"Table {name!r}: the names {sorted(clash)} are already used by the items.")
+    fields = [
+        field
+        for list_name, entry_fields in schema.entries.items()
+        if not lists or schema.column(list_name) == lists[0]
+        for field in entry_fields
+    ]
+    # Entries with several fields, of which none is the value, have no column with only their name.
+    several = any(found.lists.values())
+    with_value = not several or any(map(_is_value, fields))
 
     def named() -> Iterator[dict[str, Any]]:
         for record in records:
@@ -76,30 +90,28 @@ def _name_entries(
                     raise ToolError(
                         f"Table {name!r}: {lists[0]} has {len(entries)} entries, but {len(columns)} are named."
                     )
-                values = _entry_columns(columns, entries, grouped)
+                values = _entry_columns(columns, entries, several)
             # A column without any value still exists, so a query can use it.
-            yield cells(record | ({} if grouped else dict.fromkeys(columns)) | values)
+            yield cells(record | (dict.fromkeys(columns) if with_value else {}) | values)
 
-    fields = [
-        f"{column}.{field}"
-        for column in columns
-        for list_name, entry_fields in schema.entries.items()
-        if not lists or schema.column(list_name) == lists[0]
-        for field in entry_fields
-    ]
     others = [column for column in schema.columns() if not column.endswith("[]")]
-    return named(), [*others, *columns, *(fields if grouped or not lists else ())]
+    details = [f"{column}.{field}" for column in columns for field in fields if not _is_value(field)]
+    return named(), [*others, *columns, *(details if several or not lists else ())]
 
 
-def _entry_columns(columns: list[str], entries: list, grouped: bool) -> dict[str, Any]:
+def _is_value(field: str) -> bool:
+    return field.split(".")[-1].removesuffix("[]") == "value"
+
+
+def _entry_columns(columns: list[str], entries: list, several: bool) -> dict[str, Any]:
     values, problems = {}, []
     for column, entry in zip(columns, entries, strict=True):
         if (error := item_error(entry)) is not None:
             problems.append(f"{column}: {error['message']}")
             continue
         fields = leaves(entry)
-        if grouped and fields:
-            values |= {f"{column}.{field}": value for field, value in fields.items()}
+        if several and fields:
+            values |= {column if _is_value(field) else f"{column}.{field}": value for field, value in fields.items()}
         elif (value := next(iter(fields.values()), None)) is None:
             problems.append(f"{column}: no value")
         else:
@@ -207,8 +219,12 @@ def item_builder(names: list[str]) -> Callable[[tuple], Any]:
         return lambda row: _parse_list("value[]", row[0])
     fields = {name: _field_path(name) for name in names}
     paths = set(fields.values())
-    if len(paths) != len(names) or any(path[:end] in paths for path in paths for end in range(1, len(path))):
-        raise ToolError(f"A column name is used both as a value and as a parent of other columns: {names}.")
+    if len(paths) != len(names):
+        raise ToolError(f"A column name is used both with and without []: {names}.")
+    for name, path in fields.items():
+        # A value has no room for fields inside it, so next to fire, a column fire.status keeps its whole name.
+        if any(path[:end] in paths for end in range(1, len(path))):
+            fields[name] = (name,)
 
     def build(row: tuple) -> dict:
         item: dict[str, Any] = {}

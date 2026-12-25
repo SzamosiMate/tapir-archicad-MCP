@@ -60,34 +60,37 @@ async def result_read(
     description=(
         "Filter, join, reshape, count or total retained results with one SQLite select statement, without contacting "
         "Archicad. Returns a new resultHandle and the first rows. Pass its rows to a command with "
-        '{"$handle": resultHandle, "path": ["rows"]}.\n'
+        '{"$handle": resultHandle, "path": ["rows"]}. Columns the command does not take are left out and '
+        "listed under ignoredColumns.\n"
         "- tables maps a table name to a retained list. Each item is a row; row is its zero-based position and error "
         "says what failed. Every response with a handle, also from this tool, lists its columns under summary.tables.\n"
         "- Column names describe nesting: `elementId.guid` is the field guid inside elementId, and a name ending in "
         "[] holds a list as JSON, for json_each. Quote them with backticks. The names in the select build the output "
-        "items in the same way.\n"
+        "items in the same way, so select a list as `holes[]`.\n"
         "- A row starts with the input that was sent, so each result knows its element. A result field with the same "
         "name is called `result.<name>`.\n"
-        "- For a property read, or another list with one entry per thing you asked for, give columns: your own name "
-        "for each entry, in that order. They replace the column ending in [].\n"
+        "- For a property read, or another list with one entry per thing you asked for, give entryNames: your own name "
+        "for each entry, in that order. The column `name` then holds the value. A typed read also has "
+        "`name.propertyValue.status` and other fields.\n"
         "- Null means no value. A command skips a row containing a null and reports it, so use left join to keep "
-        "unmatched rows visible. Select only the fields the command needs, because error is null on a good row.\n"
+        "unmatched rows visible, and do not select error, which is null on a good row.\n"
         '- A table can also be a file on this computer: {"file": "C:/…/rooms.xlsx", "table": "Sheet1"}, also .db or .csv. '
         "The first row holds the column names, an empty cell is null, and dates are text such as 2026-12-24.\n"
         "- A join on a value that is not unique repeats rows. Before a write, check that no target appears twice.\n"
         "- Property values are text, rounded for display. To calculate, read them with "
-        "properties_get_typed_property_values_of_elements and use `name.propertyValue.value`. To copy them, read "
-        "with useSIUnits: true and write the text back unchanged. Write a calculated value as cast(x as text).\n"
+        "properties_get_typed_property_values_of_elements. To copy them, read with "
+        "useSIUnits: true and write the text back unchanged. Write a calculated value as cast(x as text).\n"
         f"- Extra functions: {', '.join(SIGNATURES)}. lower, upper and collate nocase also handle accented letters. "
         "GUID columns match in upper or lower case without them. regexp_extract returns the first group, or the whole "
         "match if there is none.\n"
-        "- outline makes a shape from the point, arc and hole lists of an element, null for lists it does not have. "
+        "- outline makes a shape from the lists of an element: `details.polygonOutline[]`, `details.polygonArcs[]` and "
+        "`details.holes[]`, for fills `details.coordinates[]`, `details.arcs[]` and `details.holes[]`. "
         "A shape is a JSON list of pieces, each with polygonOutline, polygonArcs and holes, as commands accept them. "
-        "No shape, such as an empty overlap, is null. st_union merges the shapes of a group.\n"
+        "No shape, such as an empty overlap, is null. Lengths are in metres. st_union merges the shapes of a group.\n"
         "Example: copy the fire rating of each zone to the walls with the same apartment. Both were read with "
         "resultMode 'handle' for the two properties apartment and fire rating.\n"
-        'tables: {"walls": {"$handle": "result:…", "columns": ["apartment", "fire"]}, '
-        '"zones": {"$handle": "result:…", "columns": ["apartment", "fire"]}}\n'
+        'tables: {"walls": {"$handle": "result:…", "entryNames": ["apartment", "fire"]}, '
+        '"zones": {"$handle": "result:…", "entryNames": ["apartment", "fire"]}}\n'
         "sql: select w.`elementId.guid`, '<fire rating GUID>' as `propertyId.guid`, z.fire as `propertyValue.value` "
         "from walls w left join zones z on z.apartment = w.apartment\n"
         "Then archicad_call_tool with properties_set_property_values_of_elements and params "

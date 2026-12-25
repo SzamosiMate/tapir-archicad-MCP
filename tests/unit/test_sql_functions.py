@@ -9,6 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.shapes import ShapeFunctions, Union, _read
+from tapir_archicad_mcp.results.sql_functions import SIGNATURES
 
 
 def rows(sql, limits=None, **tables):
@@ -57,6 +58,26 @@ def test_pattern_problems_are_named():
         one("a regexp '[a'")
     with pytest.raises(ToolError, match=r"regexp_replace: invalid pattern 'a'"):
         one(r"regexp_replace('a', 'a', '\5')")
+
+
+def test_the_agent_sees_the_pattern_second_everywhere():
+    assert "x regexp pattern" in SIGNATURES
+    assert not [signature for signature in SIGNATURES if signature.startswith("regexp(")]
+
+
+def test_an_outer_column_in_the_order_of_a_subquery_is_explained():
+    zones = [{"zone": "a", "x": 1}, {"zone": "b", "x": 5}]
+    ordered = "select o.x, (select zone from z order by abs(z.x - o.x) limit 1) as zone from o"
+    with pytest.raises(ToolError, match="no such column: o.x. If it is a column of the outer query.*group by"):
+        rows(ordered, z=zones, o=[{"x": 4}])
+    advised = "select o.x, z.zone, min(abs(z.x - o.x)) as distance from o join z group by o.row"
+    assert rows(advised, z=zones, o=[{"x": 4}, {"x": 2}]) == (
+        {"x": 4, "zone": "b", "distance": 1},
+        {"x": 2, "zone": "a", "distance": 1},
+    )
+    with pytest.raises(ToolError) as other:
+        rows("select y from z", z=zones)
+    assert "outer query" not in str(other.value)
 
 
 def test_slow_patterns_are_stopped():
@@ -259,6 +280,15 @@ def test_null_means_no_shape():
 def test_wrong_arguments_say_what_is_expected(expression, message):
     with pytest.raises(ToolError, match=message.replace("(", r"\(")):
         one(expression, **box(0, 0, 1, 1))
+
+
+def test_a_single_piece_is_a_shape_too():
+    merged = f"select st_union({OUTLINE}) as shape from t"
+    areas = rows(
+        f"select st_area(piece.value) as value from ({merged}) s, json_each(s.shape) piece",
+        t=[box(0, 0, 1, 1), box(5, 5, 7, 7)],
+    )
+    assert sorted(areas) == pytest.approx([1, 4])
 
 
 def test_a_result_becomes_the_fields_of_a_command():

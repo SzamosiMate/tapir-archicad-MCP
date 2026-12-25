@@ -35,8 +35,8 @@ SQL already expresses all of this and agents already know it, so we do not desig
 ```json
 {"name": "result_transform", "arguments": {
   "tables": {
-    "walls": {"$handle": "result:9f2c…", "columns": ["apartment", "fire"]},
-    "zones": {"$handle": "result:71aa…", "columns": ["apartment", "fire"]}},
+    "walls": {"$handle": "result:9f2c…", "entryNames": ["apartment", "fire"]},
+    "zones": {"$handle": "result:71aa…", "entryNames": ["apartment", "fire"]}},
   "sql": "select w.`elementId.guid`, 'FC2931BE-…' as `propertyId.guid`, z.fire as `propertyValue.value` from walls w left join zones z on z.apartment = w.apartment order by w.row"}}
 ```
 
@@ -86,7 +86,7 @@ These go into the tool description. There are deliberately few:
 1. **One row per item.** `row` is its zero-based position. `error` says what could not be read.
 2. **Names describe nesting.** `elementId.guid` is the field `guid` inside `elementId`. A name ending in `[]` holds a list as JSON, for `json_each`. The same names in the `select` build the output. Quote them with backticks.
 3. **Inputs are included.** Each row starts with the input that was sent, so a result row knows its element. If an output field has the same name, it is called `result.<name>`. The schema of the command decides this, so a column has the same name and meaning in every row and every call.
-4. **Name the values of a property read with `columns`.** Give one name per property, in the order they were read. Without names, the values stay together in the column `propertyValues[]`.
+4. **Name the values of a property read with `entryNames`.** Give one name per property, in the order they were read. Without names, the values stay together in the column `propertyValues[]`.
 5. **Null means no value.** When the rows are passed to a command, a row containing a null is skipped and reported. Use `left join` so unmatched rows stay visible.
 6. **A join can repeat rows.** If the joined value is not unique, one target can appear several times. Check that before a write.
 7. **Property values are text, rounded for display.** To calculate, read them with `properties_get_typed_property_values_of_elements`. To copy them, read with `useSIUnits: true` and write the text back unchanged.
@@ -153,7 +153,7 @@ The last row is why undefined values become null when the table is built. They c
 
 ### 5.1 Lists inside an item
 
-`columns` works on any items that hold one list, so no command needs to be declared for it: property values, typed property values, classifications and category values all have this shape. An entry with one value fills the column itself; an entry with several fills `name.field` columns. A wrong number of names is an error that gives both counts.
+`entryNames` works on any items that hold one list, so no command needs to be declared for it: property values, typed property values, classifications and category values all have this shape. The column holds the value of the entry: its field called `value`, or its only field. Other fields get columns such as `name.propertyValue.status`. A wrong number of names is an error that gives both counts.
 
 ### 5.2 Tables (`results/tables.py`)
 
@@ -184,7 +184,7 @@ Each output row is a slot of an ordinary batch: a row containing a null counts a
 
 ### 5.6 Simplify command references
 
-Done. A reference has only `$handle` and `path` and inserts items unchanged. `result_read` takes one path. Two things now need a query, so the tool description and the refused call point to `result_transform`:
+Done. A reference has only `$handle` and `path` and inserts items unchanged, except for fields the command does not take (added later: they are left out and reported). `result_read` takes one path. Two things now need a query, so the tool description and the refused call point to `result_transform`:
 
 - The elements that were written successfully: ``select `elementId.guid` from written where error is null``.
 - Details used as elements: ``select `elementId.guid` from details``.
@@ -201,5 +201,5 @@ Done. A reference has only `$handle` and `path` and inserts items unchanged. `re
 ## 7. Open questions
 
 1. **Duplicate targets.** Should a property write reject two rows for the same element and property? I suggest waiting until it causes a real problem.
-2. **Typed reads.** Settled: `columns` works for GetTypedPropertyValuesOfElements too, and gives real numbers in `name.propertyValue.value`.
+2. **Typed reads.** Settled: `entryNames` works for GetTypedPropertyValuesOfElements too, and gives real numbers.
 3. **DuckDB** has regular expressions, lists and booleans built in, at the cost of a dependency. The tool's interface would stay the same, so this can wait for evidence that agents need it.

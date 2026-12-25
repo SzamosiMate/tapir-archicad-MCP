@@ -138,7 +138,7 @@ Real overlaps between elements stay the job of Archicad's `GetCollisions` and `G
 
 | Idea | Why |
 |---|---|
-| Typed property reads as a separate feature | They already work. `GetTypedPropertyValuesOfElements` has the same shape as any other read, so `columns` names its entries: volume `19.6155`, where the display read gives `19.62`. |
+| Typed property reads as a separate feature | They already work. `GetTypedPropertyValuesOfElements` has the same shape as any other read, so `entryNames` names its entries: volume `19.6155`, where the display read gives `19.62`. |
 | DuckDB instead of SQLite | In 86 queries written by test agents, none failed for a missing function. Its main advantage, text patterns, comes with Step 16. For very large tables it would be faster, but SQLite was fast enough with 4 million values, and DuckDB adds 16 MB. |
 | Provenance and lineage reports | Every table row keeps the input that was sent and its own error. A `join` over the handles of a chain is the report. |
 | Python adapters such as Polars | A saved file opens in Polars, pandas and Excel. |
