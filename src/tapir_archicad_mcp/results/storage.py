@@ -12,6 +12,7 @@ import sqlite3
 import weakref
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from enum import Enum, auto
 from itertools import repeat
 from typing import Any
 
@@ -49,6 +50,20 @@ def too_large(max_bytes: int) -> ResultTooLarge:
     )
 
 
+class InputSource(Enum):
+    """Where to recover each position's input when this list is forwarded to another command."""
+
+    NONE = auto()
+    COMMAND = auto()  # A positional command stores the sent input alongside its answer.
+    QUERY_ROW = auto()  # The query row itself identifies the input, even when it was skipped.
+
+    def record(self, sent: Any, item: Any, schema: ListSchema) -> dict[str, Any]:
+        """Column discovery and later SQL reads must see identical field names."""
+        if self is InputSource.QUERY_ROW:
+            return item_fields(item, schema)
+        return make_record(sent, item, schema)
+
+
 class Storage:
     def __init__(self, max_bytes: int) -> None:
         self._max_bytes = max_bytes
@@ -70,8 +85,7 @@ class Storage:
         rows: Iterable[tuple[int, bool, Any, Any]],
         schema: ListSchema,
         *,
-        has_inputs: bool = False,
-        own_inputs: bool = False,
+        input_source: InputSource = InputSource.NONE,
     ) -> None:
         """Store rows of (position, is it a success, the input that was sent, the item), in any order."""
         table = f"list{len(self.fields)}"
@@ -83,7 +97,7 @@ class Storage:
         def encoded() -> Iterator[tuple]:
             nonlocal length
             for position, success, sent, item in rows:
-                columns.add(item_fields(item, schema) if own_inputs else make_record(sent, item, schema))
+                columns.add(input_source.record(sent, item, schema))
                 yield (
                     position,
                     success,
@@ -93,7 +107,7 @@ class Storage:
                 length += 1
 
         self._write(f"insert into {table} values (?, ?, ?, ?)", encoded())
-        self.fields[name] = _ListInfo(table, length, columns, schema, has_inputs, own_inputs)
+        self.fields[name] = _ListInfo(table, length, columns, schema, input_source)
 
     def _write(self, sql: str, rows: Iterable[tuple]) -> None:
         try:
@@ -135,9 +149,7 @@ class _ListInfo:
     length: int
     columns: Columns
     schema: ListSchema
-    has_inputs: bool
-    # The rows of a query are their own inputs, so a later command can say which row it skipped.
-    own_inputs: bool
+    input_source: InputSource
 
 
 @dataclass(frozen=True, eq=False)
@@ -169,16 +181,17 @@ class StoredList(Sequence):
 
     def records(self) -> Iterator[dict[str, Any]]:
         for _, sent, item in self._rows():
-            yield item_fields(item, self.schema) if self._info.own_inputs else make_record(sent, item, self.schema)
+            yield self._info.input_source.record(sent, item, self.schema)
 
     def batch(self) -> Batch:
         """The outcomes and inputs, loaded for one call. Every item that is not a success counts as failed earlier."""
         rows = list(self._rows())
         slots = tuple(BatchSlot.success(item) if success else BatchSlot.upstream_failed() for success, _, item in rows)
-        if self._info.own_inputs:
-            inputs = tuple(item for *_, item in rows)
-        else:
-            inputs = tuple(sent for _, sent, _ in rows) if self._info.has_inputs else None
+        inputs = None
+        if self._info.input_source is InputSource.QUERY_ROW:
+            inputs = tuple(item for _, _, item in rows)
+        elif self._info.input_source is InputSource.COMMAND:
+            inputs = tuple(sent for _, sent, _ in rows)
         return Batch(BatchResult(slots), inputs)
 
     def _rows(self) -> Iterator[tuple[bool, Any, Any]]:
@@ -250,7 +263,8 @@ def keep(result: StoredResult, max_bytes: int) -> StoredResult:
             success = (slot.is_success for slot in batch.outcomes.slots)
             inputs = repeat(None, len(value)) if batch.inputs is None else batch.inputs
             rows = zip(range(len(value)), success, inputs, value, strict=True)
-            storage.add_list(name, rows, schema, has_inputs=batch.inputs is not None)
+            source = InputSource.NONE if batch.inputs is None else InputSource.COMMAND
+            storage.add_list(name, rows, schema, input_source=source)
     return stored(result, storage, tuple(result.batches))
 
 

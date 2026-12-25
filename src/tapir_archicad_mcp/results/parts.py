@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from tapir_archicad_mcp.results.model import Batch, ListSchema, OutcomeSummary, StoredResult
 from tapir_archicad_mcp.results.normalize import align, clean, count_outcomes, positional_summary
-from tapir_archicad_mcp.results.storage import Storage, stored
+from tapir_archicad_mcp.results.storage import InputSource, Storage, stored
 
 if TYPE_CHECKING:
     # The registry module imports the tools package, which imports this module.
@@ -35,7 +35,7 @@ class Part:
 def can_split(entry: ToolRegistryEntry) -> bool:
     """A command that only reads, and returns nothing but one result per item."""
     contract, output = entry.metadata.positional, entry.output_model
-    if contract is None or entry.identity is None or not entry.identity[1].removeprefix("API.").startswith("Get"):
+    if contract is None or not entry.only_reads:
         return False
     if entry.metadata.paired_inputs or not (isinstance(output, type) and issubclass(output, BaseModel)):
         return False
@@ -54,20 +54,24 @@ def split(entry: ToolRegistryEntry, params: BaseModel, axis: Batch | None, size:
         return []
 
     parts = []
-    start = first = sent = 0
+    # Slot indices include skipped inputs. The command's item indices count only items sent.
+    slot_start = item_start = sent = 0
 
-    def add(end: int) -> None:
+    def add_part(slot_end: int) -> None:
         # Positions that are not sent belong to the part of the item before them.
-        batch = Batch(BatchResult(axis.outcomes.slots[start:end]), axis.inputs[start:end])
-        parts.append(Part(params.model_copy(update={field: items[first:sent]}), batch, start))
+        slots = slice(slot_start, slot_end)
+        batch = Batch(BatchResult(axis.outcomes.slots[slots]), axis.inputs[slots])
+        part_params = params.model_copy(update={field: items[item_start:sent]})
+        parts.append(Part(part_params, batch, slot_start))
 
     for index, slot in enumerate(axis.outcomes.slots):
-        if slot.is_success:
-            if sent - first == size:
-                add(index)
-                start, first = index, sent
-            sent += 1
-    add(len(axis.outcomes.slots))
+        if not slot.is_success:
+            continue
+        if sent - item_start == size:
+            add_part(index)
+            slot_start, item_start = index, sent
+        sent += 1
+    add_part(len(axis.outcomes.slots))
     return parts
 
 
@@ -114,7 +118,7 @@ def store_parts(
             done += len(items)
             report(done, total)
 
-    storage.add_list(field, rows(), schemas.get(field) or ListSchema(), has_inputs=True)
+    storage.add_list(field, rows(), schemas.get(field) or ListSchema(), input_source=InputSource.COMMAND)
     if len(errors) == len(parts):
         raise errors[0]
     for name, value in others.items():

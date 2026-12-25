@@ -23,7 +23,7 @@ from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence
 from tapir_archicad_mcp.results.records import column_names
 from tapir_archicad_mcp.results.sql_functions import SIGNATURES, add_functions, collate_accents
-from tapir_archicad_mcp.results.storage import Storage, is_full, open_database, stored, too_large
+from tapir_archicad_mcp.results.storage import InputSource, Storage, is_full, open_database, stored, too_large
 from tapir_archicad_mcp.results.tables import describe_columns, item_builder
 
 # One value is always held in memory as a whole.
@@ -65,7 +65,7 @@ def run_query(
     failures: list[str] = []
     incomplete = 0
 
-    def rows() -> Iterator[tuple[int, bool, None, Any]]:
+    def rows(names: list[str], answer: Iterator[tuple]) -> Iterator[tuple[int, bool, None, Any]]:
         nonlocal incomplete
         build = item_builder(names)
         for position, row in enumerate(answer):
@@ -81,23 +81,13 @@ def run_query(
     try:
         files: dict[Path, str] = {}
         for name, source in tables.items():
-            if isinstance(source, DatabaseTable):
-                columns[name], sources[name] = attach_table(db, name, source, files)
-                continue
-            if isinstance(source, FileRows):
-                columns[name], sources[name] = fill_table(db, name, source.records, source.columns)
-                use_one_kind_of_number(db, name)
-                continue
             expected = (possible or {}).get(name, [])
-            mentioned = [column for column in expected if _mentions(sql, column)]
-            columns[name], sources[name] = fill_table(db, name, source, mentioned)
-            if not sources[name]:
-                # An error message for an empty table lists what it could have.
-                columns[name] = column_names(dict.fromkeys(expected))
-        _lock(db, max_seconds, failures)
+            columns[name], sources[name] = _load_table(db, name, source, files, sql, expected)
+
+        _restrict_query(db, max_seconds, failures)
         names, answer = _fetch(db, sql)
         schema = ListSchema(returned=tuple(name for name in names if name != "error"))
-        storage.add_list("rows", rows(), schema, has_inputs=True, own_inputs=True)
+        storage.add_list("rows", rows(names, answer), schema, input_source=InputSource.QUERY_ROW)
     except (sqlite3.Error, OverflowError) as exc:
         if is_full(exc):
             raise too_large(max_bytes) from None
@@ -106,6 +96,7 @@ def run_query(
         db.close()
 
     count = storage.fields["rows"].length
+    preview = _preview(first)
     summary = {
         "kind": "query",
         # Every handle describes what it offers under tables. What the query read is under sources.
@@ -113,11 +104,30 @@ def run_query(
         "sources": sources,
         "rowsWithNull": incomplete,
         "nulls": {name: nulls[name] for name in names if name in nulls},
-        "preview": (preview := _preview(first)),
+        "preview": preview,
     }
     if hidden := count - len(preview):
         summary["rowsNotInPreview"] = hidden
     return stored(StoredResult({}, summary, schemas={"rows": schema}), storage, ("rows",))
+
+
+def _load_table(
+    db: sqlite3.Connection, name: str, source: Source, files: dict[Path, str], sql: str, expected: list[str]
+) -> tuple[list[str], int]:
+    """Prepare a query source and return its column names for diagnostics and its row count."""
+    if isinstance(source, DatabaseTable):
+        return attach_table(db, name, source, files)
+    if isinstance(source, FileRows):
+        columns, count = fill_table(db, name, source.records, source.columns)
+        use_one_kind_of_number(db, name)
+        return columns, count
+
+    mentioned = [column for column in expected if _mentions(sql, column)]
+    columns, count = fill_table(db, name, source, mentioned)
+    if not count:
+        # Even when no rows matched, a SQL error should list the available fields.
+        columns = column_names(dict.fromkeys(expected))
+    return columns, count
 
 
 def _mentions(sql: str, column: str) -> bool:
@@ -127,7 +137,7 @@ def _mentions(sql: str, column: str) -> bool:
     )
 
 
-def _lock(db: sqlite3.Connection, max_seconds: float, failures: list[str]) -> None:
+def _restrict_query(db: sqlite3.Connection, max_seconds: float, failures: list[str]) -> None:
     deadline = time.monotonic() + max_seconds
     add_functions(db, deadline, failures)
     db.create_collation("accents", collate_accents)

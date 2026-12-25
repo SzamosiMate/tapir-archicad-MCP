@@ -78,8 +78,9 @@ def _name_entries(
         for field in entry_fields
     ]
     # Entries with several fields, of which none is the value, have no column with only their name.
-    several = any(found.lists.values())
-    with_value = not several or any(map(_is_value, fields))
+    multiple_fields = any(found.lists.values())
+    has_value_column = not multiple_fields or any(map(_is_value, fields))
+    defaults = dict.fromkeys(columns) if has_value_column else {}
 
     def named() -> Iterator[dict[str, Any]]:
         for record in records:
@@ -90,13 +91,13 @@ def _name_entries(
                     raise ToolError(
                         f"Table {name!r}: {lists[0]} has {len(entries)} entries, but {len(columns)} are named."
                     )
-                values = _entry_columns(columns, entries, several)
+                values = _entry_columns(columns, entries, multiple_fields)
             # A column without any value still exists, so a query can use it.
-            yield cells(record | (dict.fromkeys(columns) if with_value else {}) | values)
+            yield cells(record | defaults | values)
 
     others = [column for column in schema.columns() if not column.endswith("[]")]
     details = [f"{column}.{field}" for column in columns for field in fields if not _is_value(field)]
-    return named(), [*others, *columns, *(details if several or not lists else ())]
+    return named(), [*others, *columns, *(details if multiple_fields or not lists else ())]
 
 
 def _is_value(field: str) -> bool:
@@ -104,14 +105,14 @@ def _is_value(field: str) -> bool:
     return field.split(".")[-1].removesuffix("[]") in ("value", "nonLocalizedValue", "displayValue")
 
 
-def _entry_columns(columns: list[str], entries: list, several: bool) -> dict[str, Any]:
+def _entry_columns(columns: list[str], entries: list, multiple_fields: bool) -> dict[str, Any]:
     values, problems = {}, []
     for column, entry in zip(columns, entries, strict=True):
         if (error := item_error(entry)) is not None:
             problems.append(f"{column}: {error['message']}")
             continue
         fields = leaves(entry)
-        if several and fields:
+        if multiple_fields and fields:
             values |= {column if _is_value(field) else f"{column}.{field}": value for field, value in fields.items()}
         elif (value := next(iter(fields.values()), None)) is None:
             problems.append(f"{column}: no value")
@@ -243,7 +244,7 @@ def _field_path(name: str) -> tuple[str, ...]:
     return tuple(name.removesuffix("[]").split(".")) if _NESTED_NAME.fullmatch(name) else (name.removesuffix("[]"),)
 
 
-def _parse_list(name: str, value: Any) -> Any:
+def _parse_list(name: str, value: Any) -> list | None:
     if value is None:
         return None
     try:
