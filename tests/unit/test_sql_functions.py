@@ -1,6 +1,7 @@
 import json
 import math
 import random
+import re
 import time
 from itertools import pairwise
 
@@ -63,8 +64,11 @@ def test_the_agent_sees_the_pattern_second_everywhere():
 def test_an_outer_column_in_the_order_of_a_subquery_is_explained():
     zones = [{"zone": "a", "x": 1}, {"zone": "b", "x": 5}]
     ordered = "select o.x, (select zone from z order by abs(z.x - o.x) limit 1) as zone from o"
-    with pytest.raises(ToolError, match="no such column: o.x. If it is a column of the outer query.*group by"):
-        rows(ordered, z=zones, o=[{"x": 4}])
+    try:
+        # Newer versions of SQLite can do it. Which one is used depends on the build of Python.
+        assert rows(ordered, z=zones, o=[{"x": 4}]) == ({"x": 4, "zone": "b"},)
+    except ToolError as error:
+        assert re.search("no such column: o.x. If it is a column of the outer query.*group by", str(error))
     advised = "select o.x, z.zone, min(abs(z.x - o.x)) as distance from o join z group by o.row"
     assert rows(advised, z=zones, o=[{"x": 4}, {"x": 2}]) == (
         {"x": 4, "zone": "b", "distance": 1},

@@ -204,9 +204,9 @@ def _explain(message: str, sql: str, columns: dict[str, list[str]], max_seconds:
         message += f". Besides SQLite's own functions there are {', '.join(SIGNATURES)}"
     if "no such column" in message and _ORDERED_SUBQUERY.search(sql):
         message += (
-            ". If it is a column of the outer query: SQLite cannot use one in the order by of a subquery. Join the "
-            "tables and group by the outer row instead. With a single min(x) or max(x), the other columns come from "
-            "the row that has it"
+            ". If it is a column of the outer query: this version of SQLite cannot use one in the order by of a "
+            "subquery. Join the tables and group by the outer row instead. With a single min(x) or max(x), the other "
+            "columns come from the row that has it"
         )
     listed = "; ".join(f"{name}: {', '.join(describe_columns(names))}" for name, names in columns.items())
     return f"SQL error: {message}. Tables and columns: {listed}."

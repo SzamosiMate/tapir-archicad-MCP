@@ -63,7 +63,7 @@ The room schedule failed in 7 of 8 runs, always because of the zone stamps. Two 
 - **`columns` became `entryNames`.** In round 2, 9 of the 48 runs on the shared tasks used `columns` to choose columns, but it names the entries of a property read. This did not happen in round 3.
 - **One column for the value.** A named entry `fire` is always the column `fire`, for plain and typed reads.
 - **The description names the outline lists** of slabs, zones, and fills.
-- **Clearer errors.** A wrong path shows what is there. If a subquery sorts by a column of the outer query, which SQLite cannot do, the error says what to do instead.
+- **Clearer errors.** A wrong path shows what is there. If a subquery sorts by a column of the outer query, which SQLite 3.50 and older cannot do, the error says what to do instead.
 - **A shortened preview says how many rows it leaves out.**
 - **Shape functions accept a single piece** of a shape, not only the whole list.
 - **`Get` commands leave out extra columns** and list them under `ignoredColumns`. In round 3, 10 of 60 runs passed rows with extra columns, and the command refused them. This was built after the last round and tried in Archicad, but not with agents. It would have saved 7 of these 10 calls.
