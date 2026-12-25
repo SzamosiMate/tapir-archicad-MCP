@@ -1,4 +1,5 @@
 # these are needed to ensure configuration happens before models are loaded
+import sqlite3
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -8,6 +9,10 @@ from multiconn_archicad import Port, ProductInfo
 import tapir_archicad_mcp.model_configuration  # noqa: F401
 from tapir_archicad_mcp.context import job_store_instance, multi_conn_instance
 from tapir_archicad_mcp.jobs import JobSettings, JobStore
+
+
+def pytest_report_header():
+    return f"SQLite {sqlite3.sqlite_version}"
 
 
 @pytest.fixture(autouse=True)
