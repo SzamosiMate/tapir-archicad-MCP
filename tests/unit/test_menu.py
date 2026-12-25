@@ -1,5 +1,6 @@
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+from multiconn_archicad.errors import APIConnectionError
 from payloads import archicad_call_tool
 
 from tapir_archicad_mcp.context import multi_conn_instance
@@ -151,6 +152,28 @@ async def test_action_and_toggle_validation(fake_archicad):
         "ExecuteAppCommand",
         {"appCommandId": item(769, "Undo")["appCommandId"], "text": "Undo Draw Wall"},
     )
+
+
+@pytest.mark.asyncio
+async def test_a_renamed_menu_item_is_not_run(fake_archicad):
+    serve(fake_archicad, item(7937, "Guide Lines"))
+    params = {"desiredChecked": True, "text": "Hide Guide Lines"}
+    with pytest.raises(ToolError, match="missing or renamed"):
+        await archicad_call_tool("menu_7937", {"port": fake_archicad.port, "params": params})
+    assert {command for command, _ in fake_archicad.calls} == {"GetAppCommands"}
+
+
+def test_a_menu_that_cannot_be_read_says_why(fake_archicad):
+    fake_archicad.on_tapir_command("GetAppCommands", {})
+    with pytest.raises(ToolError, match="Tapir 3.0.0 or later"):
+        archicad_list_commands(port=fake_archicad.port, groups=["menu"])
+
+    def closed(**_):
+        raise APIConnectionError("Connection lost")
+
+    fake_archicad.core.post_tapir_command = closed
+    with pytest.raises(ToolError, match="Cannot load the menu on port 19723: .*Connection lost"):
+        archicad_list_commands(port=fake_archicad.port, groups=["menu"])
 
 
 def test_menu_schemas_are_shared_and_offline():

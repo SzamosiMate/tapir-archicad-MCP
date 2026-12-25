@@ -328,6 +328,35 @@ def test_text_that_excel_would_change_is_refused(tmp_path, value, message):
     assert query("select a from t", tmp_path / "a.db") == [{"a": value}]
 
 
+def test_what_does_not_fit_on_a_sheet_is_refused(tmp_path, monkeypatch):
+    path = tmp_path / "a.xlsx"
+    with pytest.raises(ToolError, match="'Level 1/2' cannot be the name of a sheet"):
+        save(path, table="Level 1/2")
+    monkeypatch.setattr(files, "_EXCEL_ROWS", 2)
+    with pytest.raises(ToolError, match=r"2 rows .* do not fit on an Excel sheet. Save it as .db"):
+        save(path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_file_that_is_open_in_excel_is_explained(tmp_path, monkeypatch):
+    path = tmp_path / "a.xlsx"
+    save(path, [{"a": "old"}])
+
+    def locked(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(files.os, "replace", locked)
+        with pytest.raises(ToolError, match="open in another program, such as Excel, close it"):
+            save(path, [{"a": "new"}], overwrite=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(files, "load_workbook", locked)
+        with pytest.raises(ToolError, match="open in another program, such as Excel, close it"):
+            query("select a from t", path)
+    assert query("select a from t", path) == [{"a": "old"}]
+    assert [file.name for file in tmp_path.iterdir()] == [path.name]
+
+
 @pytest.mark.parametrize("ending", [".db", ".xlsx", ".csv"])
 def test_missing_and_damaged_files_are_named(tmp_path, ending):
     path = tmp_path / f"a{ending}"
@@ -369,6 +398,10 @@ async def test_a_result_goes_to_a_file_and_back_to_a_command(job_store, fake_arc
     answer = await call("result_transform", tables={"f": file, "h": table}, sql=sql)
     assert answer["summary"]["preview"] == [{"elementId": {"guid": GUID}}]
     assert answer["summary"]["sources"] == {"f": 1, "h": 1}
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    rows = {"$handle": answer["resultHandle"], "path": ["rows"]}
+    await archicad_call_tool("elements_refresh_elements", {"port": 19723, "params": {"elements": rows}})
+    assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": [{"elementId": {"guid": GUID}}]})
 
 
 @pytest.mark.asyncio

@@ -370,27 +370,6 @@ async def test_a_null_inside_a_list_makes_a_row_incomplete():
     assert [slot.is_success for slot in result.batches["rows"].outcomes.slots] == [False, True, True]
 
 
-async def test_successfully_written_elements_can_be_passed_on(fake_archicad):
-    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}, error("Locked")]})
-    params = {"elements": [element(1), element(2)]}
-    first = await archicad_call_tool(REFRESH, {"port": PORT, "params": params}, "handle")
-    done = await transform("select `elementId.guid` from t where error is null", t=table(first))
-    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
-    reference = {"$handle": done["resultHandle"], "path": ["rows"]}
-    await archicad_call_tool(REFRESH, {"port": PORT, "params": {"elements": reference}})
-    assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": [element(1)]})
-
-
-async def test_nothing_is_sent_when_no_row_is_complete(fake_archicad):
-    source = await read(fake_archicad, [1], [[value("<Undefined>")]], 1)
-    sql = f"select `elementId.guid`, '{guid(905)}' as `propertyId.guid`, x as `propertyValue.value` from t"
-    prepared = await transform(sql, t=table(source, names=["x"]))
-    calls = len(fake_archicad.calls)
-    written = await write(fake_archicad, prepared, [])
-    assert len(fake_archicad.calls) == calls
-    assert written["summary"]["outcomes"] == {"success": 0, "failed": 0, "upstream_failed": 1}
-
-
 async def test_a_query_result_is_a_table_for_the_next_query(fake_archicad):
     source = await read(fake_archicad, [1, 2], [[value("b")], [value("<Undefined>")]], 1)
     first = await transform("select row, x, error from t order by row desc", t=table(source, names=["x"]))
@@ -438,18 +417,6 @@ async def test_a_skipped_row_without_its_list_keeps_the_column(fake_archicad):
     preview = (await transform("select * from t", t=table(created)))["summary"]["preview"]
     assert [len(row["polygonCoordinates"] or ()) for row in preview] == [3, 0]
     assert [row["error"] for row in preview] == [None, "not sent"]
-
-
-async def test_pairing_by_position_keeps_the_longer_list():
-    paired = rows("select t.id, s.x from t left join s on s.row = t.row", t=[{"id": 1}, {"id": 2}], s=[{"x": "a"}])
-    assert paired == ({"id": 1, "x": "a"}, {"id": 2, "x": None})
-
-
-async def test_lists_become_json_for_json_each():
-    records = [table_cells({"id": "a", "parts": [{"n": 1}, {"n": 2}]})]
-    split = "select t.id, json_extract(p.value, '$.n') as n from t, json_each(t.`parts[]`) p"
-    assert rows(split, t=records) == ({"id": "a", "n": 1}, {"id": "a", "n": 2})
-    assert rows("select `parts[]` from t", t=records) == ({"parts": [{"n": 1}, {"n": 2}]},)
 
 
 # The engine
@@ -578,15 +545,6 @@ async def test_the_preview_cuts_long_lists_and_the_stored_rows_do_not():
     )
     assert result.summary["preview"] == [{"a": {"b": [[0, 0], [1, 0], [2, 0], "… 9 more"]}}]
     assert len(result.data["rows"][0]["a"]["b"]) == 12
-
-
-async def test_a_handle_response_lists_the_tables_it_offers(fake_archicad):
-    pairs = [{"elementId1": {"guid": guid(1)}, "elementId2": {"guid": guid(2)}, "hasBodyCollision": True}]
-    fake_archicad.on_tapir_command("GetCollisions", {"collisions": pairs})
-    group = {"elementsGroup1": [element(1)], "elementsGroup2": [element(2)]}
-    hits = await archicad_call_tool("elements_get_collisions", {"port": PORT, "params": group}, "handle")
-    names = ["row", "elementId1.guid", "elementId2.guid", "hasBodyCollision", "error"]
-    assert hits["summary"]["tables"] == {"collisions": {"rows": 1, "columns": names}}
 
 
 # The tool

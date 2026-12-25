@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.tools.custom import functions  # noqa: F401  registers the MCP tools
 
@@ -43,3 +46,8 @@ def test_call_tool_is_write_delete():
     assert annotations.destructive_hint is True
     assert annotations.idempotent_hint is False
     assert annotations.open_world_hint is True
+
+
+def test_the_bundle_lists_the_same_tools_as_the_server():
+    manifest = json.loads((Path(__file__).parents[2] / "manifest.json").read_text(encoding="utf-8"))
+    assert {tool["name"] for tool in manifest["tools"]} == _tools_by_name().keys()
