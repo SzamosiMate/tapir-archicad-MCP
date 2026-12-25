@@ -7,7 +7,6 @@ import sqlite3
 import time
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +14,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from tapir_archicad_mcp.results.database import (
     DatabaseTable,
-    FileRows,
-    Source,
+    TimeIsUp,
     attach_table,
     fill_table,
+    until,
     use_one_kind_of_number,
 )
 from tapir_archicad_mcp.results.delivery import ByteLimitExceeded, encode
+from tapir_archicad_mcp.results.files import FileTable, open_table
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence
 from tapir_archicad_mcp.results.records import column_names
 from tapir_archicad_mcp.results.sql_functions import SIGNATURES, add_functions, collate_accents
@@ -33,6 +33,8 @@ MAX_VALUE_BYTES = 10_000_000
 PREVIEW_ROWS = 20
 PREVIEW_BYTES = 8 * 1024
 _PREVIEW_LIST = 10
+# What a table of a query can be filled from.
+Source = FileTable | Iterable[dict[str, Any]]
 
 
 # Quoted text and comments are found too, so that nothing inside them is taken for the real thing.
@@ -87,16 +89,16 @@ def run_query(
         files: dict[Path, str] = {}
         for name, source in tables.items():
             expected = (possible or {}).get(name, [])
-            columns[name], sources[name] = _load_table(db, name, _until(deadline, source), files, sql, expected)
+            columns[name], sources[name] = _load_table(db, name, source, files, sql, expected, deadline)
 
         _restrict_query(db, deadline, failures)
         names, answer = _fetch(db, sql)
         schema = ListSchema(returned=tuple(name for name in names if name != "error"))
         storage.add_list("rows", rows(names, answer), schema, input_source=InputSource.QUERY_ROW)
-    except (sqlite3.Error, OverflowError) as exc:
+    except (sqlite3.Error, OverflowError, TimeIsUp) as exc:
         if is_full(exc):
             raise too_large(max_bytes) from None
-        message = failures[0] if failures else str(exc)
+        message = "interrupted" if isinstance(exc, TimeIsUp) else failures[0] if failures else str(exc)
         if message == "interrupted" and (loading := [name for name in tables if name not in columns]):
             message = f"Loading table {loading[0]!r} took longer than the {max_seconds:g} seconds a query may take."
             raise ToolError(f"{message} Use a smaller table, or start the server with --query-max-seconds.") from None
@@ -134,36 +136,29 @@ def _contains_null(value: Any) -> bool:
 
 
 def _load_table(
-    db: sqlite3.Connection, name: str, source: Source, files: dict[Path, str], sql: str, expected: list[str]
+    db: sqlite3.Connection,
+    name: str,
+    source: Source,
+    files: dict[Path, str],
+    sql: str,
+    expected: list[str],
+    deadline: float,
 ) -> tuple[list[str], int]:
     """Prepare a query source and return its column names for diagnostics and its row count."""
-    if isinstance(source, DatabaseTable):
-        return attach_table(db, name, source, files)
-    if isinstance(source, FileRows):
-        columns, count = fill_table(db, name, source.records, source.columns)
+    if isinstance(source, FileTable):
+        opened = open_table(source, deadline)
+        if isinstance(opened, DatabaseTable):
+            return attach_table(db, name, opened, files)
+        columns, count = fill_table(db, name, until(deadline, opened.records), opened.columns)
         use_one_kind_of_number(db, name)
         return columns, count
 
     mentioned = [column for column in expected if _mentions(sql, column)]
-    columns, count = fill_table(db, name, source, mentioned)
+    columns, count = fill_table(db, name, until(deadline, source), mentioned)
     if not count:
         # Even when no rows matched, a SQL error should list the available fields.
         columns = column_names(dict.fromkeys(expected))
     return columns, count
-
-
-def _until(deadline: float, source: Source) -> Source:
-    """SQLite only watches the time while it works itself, not while it is given rows."""
-
-    def watched(records: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
-        for record in records:
-            if time.monotonic() > deadline:
-                raise sqlite3.OperationalError("interrupted")
-            yield record
-
-    if isinstance(source, DatabaseTable):
-        return source
-    return replace(source, records=watched(source.records)) if isinstance(source, FileRows) else watched(source)
 
 
 def _mentions(sql: str, column: str) -> bool:
