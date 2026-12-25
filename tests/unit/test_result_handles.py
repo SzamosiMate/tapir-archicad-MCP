@@ -21,7 +21,7 @@ from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schem
 from tapir_archicad_mcp.tools.custom.result_tools import result_read, result_transform
 from tapir_archicad_mcp.tools.tool_registry import (
     TOOL_CALLABLE_REGISTRY,
-    get_tool_output_schema,
+    get_command,
     register_tool_for_dispatch,
 )
 
@@ -628,7 +628,7 @@ async def test_handle_preserves_warning_samples_and_bounds_grouped_errors(fake_a
 
 async def test_output_schema_and_references_are_opt_in_and_match_normalized_results():
     assert archicad_get_command_schema(DETAILS).model_dump().keys() == {"name", "input_schema", "returns"}
-    details = get_tool_output_schema(DETAILS)
+    details = get_command(DETAILS).output_schema
     # The output schema is Tapir's own; only field-selected partial items drop their required keys.
     assert "TapirResult" not in str(details)
     assert "required" not in details["$defs"]["DetailsOfElement"]

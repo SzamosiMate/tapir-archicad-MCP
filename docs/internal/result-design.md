@@ -19,7 +19,9 @@ There are two public handle types. A `job:…` handle identifies an execution, a
 | File in `src/tapir_archicad_mcp/` | Job |
 | --- | --- |
 | `command_metadata.py`, `results/contracts.py` | What each command promises about its lists, and how its result is best delivered |
+| `command.py` | What is known about one command: its models, its metadata, and its schemas |
 | `jobs.py` | Runs commands independently of requests, and keeps their results |
+| `execution.py` | Sends a prepared call to Archicad, whole or in parts, one at a time |
 | `results/references.py`, `results/extra_fields.py` | Replace references with stored data before validation |
 | `results/normalize.py` | Puts outcomes at their input positions and counts them |
 | `results/storage.py` | Keeps results on disk |

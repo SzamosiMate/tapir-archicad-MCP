@@ -1,17 +1,22 @@
 """Bounded JSON rendering and the delivery decision for a completed result."""
 
+import asyncio
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ImageContent, TextContent
 
+from tapir_archicad_mcp.jobs import Job, JobStatus, JobStore
 from tapir_archicad_mcp.results.budget import JSON_ENCODER, ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Presentation
 from tapir_archicad_mcp.results.model import Gap, StoredResult, is_sequence
+from tapir_archicad_mcp.results.references import PreparedCall
 from tapir_archicad_mcp.results.tables import describe_tables
+from tapir_archicad_mcp.tool_results import build_result
 
 
 class ResultMode(StrEnum):
@@ -96,14 +101,7 @@ class Completion:
         return self.result.size
 
 
-def complete(
-    result: StoredResult,
-    metadata: CommandMetadata,
-    mode: ResultMode,
-    budget: ResultBudget,
-    *,
-    referenced: bool = False,
-) -> Completion:
+def complete(result: StoredResult, call: PreparedCall, mode: ResultMode, budget: ResultBudget) -> Completion:
     """Decide how a result that is stored on disk is delivered."""
     root = result.data
     if mode is ResultMode.HANDLE:
@@ -111,10 +109,10 @@ def complete(
     elif "warning" in result.summary:
         # Only a handle response shows the summary.
         reason = "warning"
-    elif referenced:
+    elif call.referenced:
         reason = "references"
     else:
-        reason = delivery_reason(root, metadata, mode, budget)
+        reason = delivery_reason(root, call.command.metadata, mode, budget)
     notices = {}
     if reason is not None:
         # Shown once, when the data arrives, so the first query can already use the right names.
@@ -180,3 +178,21 @@ def deliver(completion: Completion, result_handle: str, *, job_handle: str | Non
             **({"notices": completion.notices} if completion.notices else {}),
         },
     ).mcp()
+
+
+async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
+    """Wait for a new job up to the threshold, and deliver its result or its handle."""
+    await store.wait(job)
+    if job.status is JobStatus.RUNNING:
+        return build_result(
+            {
+                "status": job.status.value,
+                "jobHandle": job.handle,
+                "command": job.command,
+                **job.progress,
+                "next": "Poll with archicad_get_job using this jobHandle.",
+            }
+        )
+    if job.status is JobStatus.FAILED:
+        raise ToolError(job.error["message"])
+    return await asyncio.to_thread(deliver, job.result, job.result_handle)

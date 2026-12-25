@@ -20,7 +20,7 @@ from metadata_check import review_fingerprint, validate_source
 
 from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 from tapir_archicad_mcp.results.contracts import CommandMetadata, OutcomeList, Positional, Presentation
-from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
+from tapir_archicad_mcp.tools.tool_registry import get_command
 
 
 @pytest.mark.parametrize(
@@ -112,7 +112,7 @@ def test_generated_wrapper_registers_result_model_and_shared_reviewed_metadata()
     )
     assert 'identity=("tapir", "RefreshElements")' in wrapper
     assert "output_model=RefreshElementsResult" in wrapper
-    entry = get_tool_entry("elements_refresh_elements")
+    entry = get_command("elements_refresh_elements")
     assert entry.metadata is COMMAND_METADATA["tapir", name]
     assert entry.metadata.positional.output_field == "executionResults"
     assert entry.metadata.presentation is Presentation.HANDLE_PREFERRED

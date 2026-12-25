@@ -6,7 +6,7 @@ from tapir_archicad_mcp.context import multi_conn_instance
 from tapir_archicad_mcp.tools.custom import command_discovery
 from tapir_archicad_mcp.tools.custom.command_discovery import archicad_list_commands
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
-from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
+from tapir_archicad_mcp.tools.tool_registry import get_command
 
 
 def item(number, text, *, checked=False, dialog=False, developer=0):
@@ -158,7 +158,7 @@ def test_menu_schemas_are_shared_and_offline():
     assert action.name == "menu_1311"
     assert action.input_schema["required"] == ["port"]
     assert "appCommandId" not in str(action.input_schema)
-    assert get_tool_entry("menu_1311").arguments_model is get_tool_entry("menu_7937_1_2").arguments_model
+    assert get_command("menu_1311").arguments_model is get_command("menu_7937_1_2").arguments_model
     toggle = archicad_get_command_schema("menu_7937").input_schema
     assert set(toggle["required"]) == {"port", "params"}
     assert toggle["$defs"]["ToggleParameters"]["required"] == ["desiredChecked"]

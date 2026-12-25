@@ -107,6 +107,9 @@ class Job:
     future: Future = field(init=False, repr=False)
     completion: asyncio.Future | None = field(default=None, init=False, repr=False)
 
+    def report(self, done: int, total: int) -> None:
+        self.progress = {"progress": {"itemsDone": done, "itemsTotal": total}}
+
     def summary(self) -> dict:
         return {
             "jobHandle": self.handle,
@@ -144,8 +147,8 @@ class JobStore:
         self._max_workers = max_workers
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="TapirJob")
 
-    def submit(self, command: str, port: int | None, arguments: dict, execute: Callable[[str], Any]) -> Job:
-        """Run execute(job_handle) on a worker; its return value becomes the job's result."""
+    def submit(self, command: str, port: int | None, arguments: dict, execute: Callable[[Job], Any]) -> Job:
+        """Run execute(job) on a worker; its return value becomes the job's result."""
         job = Job(JobHandle("job:" + uuid.uuid4().hex), command, port, arguments_preview(arguments))
         with self._lock:
             if not self._accepting:
@@ -160,12 +163,12 @@ class JobStore:
                 raise
         return job
 
-    def _execute(self, job: Job, execute: Callable[[str], Any]) -> None:
+    def _execute(self, job: Job, execute: Callable[[Job], Any]) -> None:
         log.info("[%s] Execution start: '%s' on port %s", job.handle, job.command, job.port)
         result = None
         error = None
         try:
-            result = execute(job.handle)
+            result = execute(job)
             if result is None:
                 result = {}
         except BaseException as exc:
@@ -174,9 +177,6 @@ class JobStore:
             error = _failure_details(exc)
         self._complete(job, result, error)
         log.info("[%s] Execution end: %s", job.handle, job.status)
-
-    def report(self, handle: str, done: int, total: int) -> None:
-        self._jobs[handle].progress = {"progress": {"itemsDone": done, "itemsTotal": total}}
 
     @locked
     def _complete(self, job: Job, result: Any, error: dict | None) -> None:

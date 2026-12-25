@@ -10,8 +10,8 @@ from pydantic import AfterValidator, Field
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import job_store_instance
-from tapir_archicad_mcp.jobs import JobStore
-from tapir_archicad_mcp.results.delivery import Completion
+from tapir_archicad_mcp.jobs import Job, JobStore
+from tapir_archicad_mcp.results.delivery import Completion, deliver_job
 from tapir_archicad_mcp.results.files import FileTable, open_table, save_table
 from tapir_archicad_mcp.results.model import StoredResult
 from tapir_archicad_mcp.results.query import run_query
@@ -19,7 +19,6 @@ from tapir_archicad_mcp.results.reading import read_result
 from tapir_archicad_mcp.results.references import Path
 from tapir_archicad_mcp.results.sql_functions import SIGNATURES
 from tapir_archicad_mcp.results.tables import Table, table_rows
-from tapir_archicad_mcp.tools.custom.functions import deliver_job
 
 
 def _table_name(name: str) -> str:
@@ -110,7 +109,7 @@ async def result_transform(
     if len(results) < len(tables):
         _check_files_allowed(store)
 
-    def execute(_handle: str) -> Completion:
+    def execute(_job: Job) -> Completion:
         sources, possible = {}, {}
         for name, table in tables.items():
             if isinstance(table, FileTable):
@@ -148,7 +147,7 @@ async def result_save(table: Table, to: FileTable, overwrite: bool = False) -> A
     _check_files_allowed(store)
     result = store.get_result(table.handle).result
 
-    def execute(_handle: str) -> Completion:
+    def execute(_job: Job) -> Completion:
         records, _ = table_rows("table", table, result)
         saved = save_table(records, to, overwrite=overwrite, max_bytes=store.settings.max_result_bytes)
         return Completion(StoredResult(saved, {"kind": "saved"}), None, {})
