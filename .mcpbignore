@@ -11,6 +11,7 @@ dist/
 context/
 tests/
 scripts/
+docs/internal/
 *.mcpb
 server/lib/
 server/venv/

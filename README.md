@@ -19,6 +19,7 @@ Astra uses photos and a plan as references to model in Archicad.
 - Inspect open projects, elements, properties, and attributes.
 - Find elements that match conditions on type, properties, and classifications.
 - Create and modify model elements, and work with views and layouts.
+- Combine, calculate, and compare project data [with SQL](docs/results-and-sql.md), and exchange it with Excel.
 - Export project data and use supported IFC and Teamwork commands.
 - Search **855 Archicad commands** offline. With Tapir 3.0.0 or later, [search and run native menu actions](docs/command-discovery.md#native-menu-actions).
 - Connect to multiple running Archicad instances.
@@ -64,11 +65,13 @@ Available commands depend on your installed Archicad and Tapir versions. Instanc
 
 ## Documentation
 
-See [Setup and configuration](docs/setup-and-configuration.md) for client setup, troubleshooting, server options, HTTP transports, and reusable command results.
+See [Setup and configuration](docs/setup-and-configuration.md) for client setup, troubleshooting, server options, and HTTP transports.
 
 See [Command discovery](docs/command-discovery.md) for keyword search, follow-up searches, and benchmarks.
 
 See [Element queries](docs/setup-and-configuration.md#element-queries) for finding and filtering elements.
+
+See [Results and SQL](docs/results-and-sql.md) for reusing results, long-running commands, SQL queries, and files. [SQL examples](docs/sql-examples.md) has complete workflows.
 
 ## Development and contributing
 
@@ -81,7 +84,7 @@ To develop the server, clone the repository and run `uv sync` from the project d
 
 Replace `<project>` with the absolute path to your checkout. This runs the local code instead of the published `uvx` package. Restart the server in your client after making changes. Run tests with `uv run pytest tests`.
 
-See [CI and runner retries](docs/ci.md) for automatic recovery from macOS runner allocation failures on pull requests and master pushes.
+See [CI and runner retries](docs/ci.md) for automatic recovery from macOS runner allocation failures on pull requests and master pushes. Design notes and test records are in [docs/internal](docs/internal/).
 
 ### Generated commands
 
