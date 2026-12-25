@@ -33,6 +33,9 @@ class OutcomeList:
 @dataclass(frozen=True)
 class CommandMetadata:
     presentation: Presentation
+    # It changes nothing: not the project, a file, the selection or a window. Only then can a long call be sent in parts
+    # and lose the fields it does not take. A read without this is safe, but a write with it is not.
+    only_reads: bool = False
     positional: Positional | None = None
     # Input lists the command matches with each other by position, so an item left out of one would shift the rest.
     paired_inputs: tuple[str, ...] = ()

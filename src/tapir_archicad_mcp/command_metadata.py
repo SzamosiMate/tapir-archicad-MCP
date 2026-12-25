@@ -12,7 +12,7 @@ SIZE_BASED = Presentation.SIZE_BASED
 HANDLE_PREFERRED = Presentation.HANDLE_PREFERRED
 
 COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
-    ("custom", "QueryElements"): CommandMetadata(HANDLE_PREFERRED, reason="Returns matching IDs."),
+    ("custom", "QueryElements"): CommandMetadata(HANDLE_PREFERRED, only_reads=True, reason="Returns matching IDs."),
     ("custom", "MenuAction"): CommandMetadata(
         SIZE_BASED, reason="Every instance-specific menu_<id> runs one action or toggle; its small status is inline."
     ),
@@ -63,9 +63,10 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         positional=Positional("hotlinkNodes", "executionResults"),
         reviewed="18b9a264d9adb0810382",
     ),
-    ("tapir", "CalculateSunPosition"): CommandMetadata(SIZE_BASED, reviewed="09991e6d2a05b6338e1a"),
+    ("tapir", "CalculateSunPosition"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="09991e6d2a05b6338e1a"),
     ("tapir", "CanMoveElementsToDesignOptions"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "canMoveElements"),
         reviewed="df8e4ae0069e77cd605f",
     ),
@@ -119,14 +120,16 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="2951878e2aeddadd9fbc",
     ),
     ("tapir", "ChangeWindow"): CommandMetadata(SIZE_BASED, reviewed="714d328191faed2e51f3"),
-    ("tapir", "CheckLibraries"): CommandMetadata(SIZE_BASED, reviewed="0f9011fc61274eeb1e2f"),
+    ("tapir", "CheckLibraries"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0f9011fc61274eeb1e2f"),
     ("tapir", "CheckMEPPortConnectability"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("portPairs", "results"),
         reviewed="0cc0f556724cbfb1ea5d",
     ),
     ("tapir", "CheckPropertyValues"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("propertyValues", "results"),
         reviewed="b6b6b34ea17e3d2b553d",
     ),
@@ -135,7 +138,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         positional=Positional("windows", "executionResults"),
         reviewed="3167b412a10b66a581d5",
     ),
-    ("tapir", "CompareLibraryPartUnIds"): CommandMetadata(SIZE_BASED, reviewed="251b5fe275f675de6df8"),
+    ("tapir", "CompareLibraryPartUnIds"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="251b5fe275f675de6df8"),
     ("tapir", "ConnectMEPElements"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("connectionsData", "connectionResults"),
@@ -154,13 +157,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="7d9a3165a9e11cc83c95",
     ),
     ("tapir", "ConvertImages"): CommandMetadata(
-        SIZE_BASED, positional=Positional("images", "images"), reviewed="3a4193570547910626f4"
+        SIZE_BASED, only_reads=True, positional=Positional("images", "images"), reviewed="3a4193570547910626f4"
     ),
     ("tapir", "ConvertRevealOffsets"): CommandMetadata(
-        SIZE_BASED, positional=Positional("openings", "revealOffsets"), reviewed="6a9150f72c7cfd954a54"
+        SIZE_BASED, only_reads=True, positional=Positional("openings", "revealOffsets"), reviewed="6a9150f72c7cfd954a54"
     ),
     ("tapir", "ConvertUnitValues"): CommandMetadata(
-        SIZE_BASED, positional=Positional("values", "convertedValues"), reviewed="e3c72b7fdba47e3aa3aa"
+        SIZE_BASED, only_reads=True, positional=Positional("values", "convertedValues"), reviewed="e3c72b7fdba47e3aa3aa"
     ),
     ("tapir", "CopyElements"): CommandMetadata(
         SIZE_BASED,
@@ -939,281 +942,355 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ExportFavorites"): CommandMetadata(SIZE_BASED, reviewed="24081a27b4fb406c829a"),
     ("tapir", "ExportIssuesToBCF"): CommandMetadata(SIZE_BASED, reviewed="fc6cfe4a1054fcdfa757"),
     ("tapir", "FilterElements"): CommandMetadata(
-        HANDLE_PREFERRED, reason="Returns a matching subset.", reviewed="668c232163a3a35d7e2b"
+        HANDLE_PREFERRED, only_reads=True, reason="Returns a matching subset.", reviewed="668c232163a3a35d7e2b"
     ),
-    ("tapir", "FindDimensionStandard"): CommandMetadata(SIZE_BASED, reviewed="6e246370d4759add5fc8"),
-    ("tapir", "FindLibraryParts"): CommandMetadata(SIZE_BASED, reviewed="5599a144ee3a622fc9a7"),
-    ("tapir", "FindModelViewOption"): CommandMetadata(SIZE_BASED, reviewed="10b7c5e5d0409fecb405"),
+    ("tapir", "FindDimensionStandard"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6e246370d4759add5fc8"),
+    ("tapir", "FindLibraryParts"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="5599a144ee3a622fc9a7"),
+    ("tapir", "FindModelViewOption"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="10b7c5e5d0409fecb405"),
     ("tapir", "FinishHierarchicalEditing"): CommandMetadata(SIZE_BASED, reviewed="98daf153739b43a60eca"),
     ("tapir", "FitInWindow"): CommandMetadata(SIZE_BASED, reviewed="818ef59149d0a568b194"),
     ("tapir", "Get2DBoundingBoxes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "boundingBoxes2D"),
         reviewed="726c08e45b5ab1140e82",
     ),
     ("tapir", "Get3DBoundingBoxes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "boundingBoxes3D"),
         reviewed="d22d68d08bfa3f446aca",
     ),
-    ("tapir", "Get3DCutPlanes"): CommandMetadata(SIZE_BASED, reviewed="741574ce15773eba5da3"),
-    ("tapir", "Get3DCutawayStatus"): CommandMetadata(SIZE_BASED, reviewed="8fa8b88ded671fffa582"),
-    ("tapir", "Get3DDocumentSettings"): CommandMetadata(SIZE_BASED, reviewed="8244aa4a50a4c6f9305d"),
-    ("tapir", "Get3DFilterAndCutSettings"): CommandMetadata(SIZE_BASED, reviewed="7bfb517299ae9e7cbd20"),
+    ("tapir", "Get3DCutPlanes"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="741574ce15773eba5da3"),
+    ("tapir", "Get3DCutawayStatus"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8fa8b88ded671fffa582"),
+    ("tapir", "Get3DDocumentSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8244aa4a50a4c6f9305d"),
+    ("tapir", "Get3DFilterAndCutSettings"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="7bfb517299ae9e7cbd20"
+    ),
     ("tapir", "Get3DGeometryOfElements"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "geometries3D"), reviewed="0e34453e6759df6a5447"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "geometries3D"), reviewed="0e34453e6759df6a5447"
     ),
     ("tapir", "Get3DModelCounts"): CommandMetadata(
-        SIZE_BASED, outcome_lists=(OutcomeList("counts"),), reviewed="e1879be2606f7d9e8711"
+        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("counts"),), reviewed="e1879be2606f7d9e8711"
     ),
-    ("tapir", "Get3DProjectionSettings"): CommandMetadata(SIZE_BASED, reviewed="4acea6ee7ee1b0a97319"),
+    ("tapir", "Get3DProjectionSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="4acea6ee7ee1b0a97319"),
     ("tapir", "Get3DStyleDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("names", "styles"),
         reviewed="601581cb42a536b8bf84",
     ),
-    ("tapir", "Get3DStyles"): CommandMetadata(SIZE_BASED, reviewed="7a855817eb68f41d2f20"),
-    ("tapir", "Get3DWindowSettings"): CommandMetadata(SIZE_BASED, reviewed="8abb5c2b86b15e1af7f7"),
-    ("tapir", "GetActiveGraphicalOverrideCombination"): CommandMetadata(SIZE_BASED, reviewed="8404ae95987f05f1634d"),
-    ("tapir", "GetAddOnVersion"): CommandMetadata(SIZE_BASED, reviewed="d185d4da744ecb4effed"),
-    ("tapir", "GetAddOnViewpointChildren"): CommandMetadata(HANDLE_PREFERRED, reviewed="f4743be3e7addc565491"),
-    ("tapir", "GetAddOnViewpointRoots"): CommandMetadata(HANDLE_PREFERRED, reviewed="49343ca957ef161af6f3"),
-    ("tapir", "GetAddOnViewpoints"): CommandMetadata(
-        SIZE_BASED, positional=Positional("viewpointIds", "viewpoints"), reviewed="b75f1747774a4f232b6b"
+    ("tapir", "Get3DStyles"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="7a855817eb68f41d2f20"),
+    ("tapir", "Get3DWindowSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8abb5c2b86b15e1af7f7"),
+    ("tapir", "GetActiveGraphicalOverrideCombination"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="8404ae95987f05f1634d"
     ),
-    ("tapir", "GetAllAutoTextKeys"): CommandMetadata(SIZE_BASED, reviewed="ea03087acfeec80b36f3"),
+    ("tapir", "GetAddOnVersion"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d185d4da744ecb4effed"),
+    ("tapir", "GetAddOnViewpointChildren"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="f4743be3e7addc565491"
+    ),
+    ("tapir", "GetAddOnViewpointRoots"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="49343ca957ef161af6f3"
+    ),
+    ("tapir", "GetAddOnViewpoints"): CommandMetadata(
+        SIZE_BASED,
+        only_reads=True,
+        positional=Positional("viewpointIds", "viewpoints"),
+        reviewed="b75f1747774a4f232b6b",
+    ),
+    ("tapir", "GetAllAutoTextKeys"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="ea03087acfeec80b36f3"),
     ("tapir", "GetAllElements"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", "database"),),
         reason="The input lists limit the search; elements are what it found.",
         reviewed="57aee3abcad69cc22d36",
     ),
     ("tapir", "GetAllElementsOfGroups"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("groups", "elementsOfGroups"),
         reviewed="94fdb02043ac9faa4989",
     ),
-    ("tapir", "GetAllFavorites"): CommandMetadata(SIZE_BASED, reviewed="f9a68a131866da9a4d98"),
+    ("tapir", "GetAllFavorites"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="f9a68a131866da9a4d98"),
     ("tapir", "GetAllProperties"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="The input lists filter the project's properties.",
         reviewed="8eb44d5fab6e35a94acb",
     ),
     ("tapir", "GetAnalyticalLinks"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "links"),
         reviewed="15efb5146a58d709a54b",
     ),
     ("tapir", "GetAnalyticalLoadCases"): CommandMetadata(
-        SIZE_BASED, outcome_lists=(OutcomeList("loadCases"),), reviewed="4fd0f151c9f34ea6cba7"
+        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("loadCases"),), reviewed="4fd0f151c9f34ea6cba7"
     ),
     ("tapir", "GetAnalyticalLoadCombinations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("loadCombinationIds", "loadCombinations"),
         reviewed="83a28793e5338ee7a24c",
     ),
     ("tapir", "GetAnalyticalLoadGroups"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("loadGroupIds", "loadGroups"),
         reviewed="073bbafbec6c539a6223",
     ),
     ("tapir", "GetAnalyticalLoads"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "loads"), reviewed="84d826e3982be24515b6"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "loads"), reviewed="84d826e3982be24515b6"
     ),
     ("tapir", "GetAnalyticalMemberDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "analyticalMembers"),
         reviewed="2949e52260876c948b70",
     ),
     ("tapir", "GetAnalyticalMemberPartGeometries"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("memberPartRefs", "geometries"),
         reviewed="66b0a59921846919cef9",
     ),
     ("tapir", "GetAnalyticalMemberTypesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "memberTypesOfElements"),
         reviewed="038f6890b3de54752881",
     ),
-    ("tapir", "GetAnalyticalMembers"): CommandMetadata(HANDLE_PREFERRED, reviewed="ee9b44f9758946db5e38"),
-    ("tapir", "GetAnalyticalModel"): CommandMetadata(SIZE_BASED, reviewed="43daf0b77532fcdae9f7"),
-    ("tapir", "GetAnalyticalModelCheckTypeId"): CommandMetadata(SIZE_BASED, reviewed="0d0393ec2924036ce3f5"),
-    ("tapir", "GetAnalyticalModelVariation"): CommandMetadata(SIZE_BASED, reviewed="f2f4829385816560f424"),
+    ("tapir", "GetAnalyticalMembers"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="ee9b44f9758946db5e38"
+    ),
+    ("tapir", "GetAnalyticalModel"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="43daf0b77532fcdae9f7"),
+    ("tapir", "GetAnalyticalModelCheckTypeId"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="0d0393ec2924036ce3f5"
+    ),
+    ("tapir", "GetAnalyticalModelVariation"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="f2f4829385816560f424"
+    ),
     ("tapir", "GetAnalyticalReleases"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "releases"),
         reviewed="a015f4a134981dfd44e9",
     ),
     ("tapir", "GetAnalyticalSupports"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "supports"),
         reviewed="c24e2b8909458a69844e",
     ),
-    ("tapir", "GetAnalyticalVisibilitySettings"): CommandMetadata(SIZE_BASED, reviewed="0b6fb420903267baa579"),
-    ("tapir", "GetArcFromUser"): CommandMetadata(SIZE_BASED, reviewed="036bdb10cd47534a3801"),
-    ("tapir", "GetArchicadLicenseInfo"): CommandMetadata(SIZE_BASED, reviewed="0710b6f007965eabbd6a"),
-    ("tapir", "GetArchicadLocation"): CommandMetadata(SIZE_BASED, reviewed="08281faa68b278ae36ce"),
-    ("tapir", "GetArchicadReleaseInfo"): CommandMetadata(SIZE_BASED, reviewed="74e215c4234dc12839c6"),
-    ("tapir", "GetArchicadVisibility"): CommandMetadata(SIZE_BASED, reviewed="4a2ffdd85ae771d8236a"),
+    ("tapir", "GetAnalyticalVisibilitySettings"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="0b6fb420903267baa579"
+    ),
+    ("tapir", "GetArcFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="036bdb10cd47534a3801"),
+    ("tapir", "GetArchicadLicenseInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0710b6f007965eabbd6a"),
+    ("tapir", "GetArchicadLocation"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="08281faa68b278ae36ce"),
+    ("tapir", "GetArchicadReleaseInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="74e215c4234dc12839c6"),
+    ("tapir", "GetArchicadVisibility"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="4a2ffdd85ae771d8236a"),
     ("tapir", "GetAttributeIndexes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeTypes", "attributeIndexes"),
         reviewed="ca7b4d152809f1f2f6d5",
     ),
-    ("tapir", "GetAttributesByType"): CommandMetadata(SIZE_BASED, reviewed="f590fd34abdc611bd729"),
+    ("tapir", "GetAttributesByType"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="f590fd34abdc611bd729"),
     ("tapir", "GetAttributesFromProject"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeTypes", "attributesByType"),
         reviewed="83782fb1aca058384afb",
     ),
-    ("tapir", "GetAutoGroupMode"): CommandMetadata(SIZE_BASED, reviewed="1a32d2ceeb2ef3e75230"),
-    ("tapir", "GetAutoIntersect"): CommandMetadata(SIZE_BASED, reviewed="68dc1c029a7f8f20cc40"),
-    ("tapir", "GetAutoTextKeys"): CommandMetadata(SIZE_BASED, reviewed="6c7e240fee822d9f36f2"),
+    ("tapir", "GetAutoGroupMode"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="1a32d2ceeb2ef3e75230"),
+    ("tapir", "GetAutoIntersect"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="68dc1c029a7f8f20cc40"),
+    ("tapir", "GetAutoTextKeys"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6c7e240fee822d9f36f2"),
     ("tapir", "GetAutoTextName"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("keys", "autoTextNames"),
         reviewed="a65d5af922a197096e43",
     ),
-    ("tapir", "GetAvailableLibraryParts"): CommandMetadata(SIZE_BASED, reviewed="0d390721fca4c761707e"),
+    ("tapir", "GetAvailableLibraryParts"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="0d390721fca4c761707e"
+    ),
     ("tapir", "GetBodyMaterialsOfElements"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "bodyMaterials"), reviewed="64cb6f76fae496c4feac"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "bodyMaterials"), reviewed="64cb6f76fae496c4feac"
     ),
     ("tapir", "GetBuildingMaterialPhysicalProperties"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "properties"),
         reviewed="2abdab4eb205c73243c2",
     ),
     ("tapir", "GetBuildingMaterials"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "buildingMaterials"),
         reviewed="78a5f92a066b5e9347f4",
     ),
     ("tapir", "GetCalculatedParametersOfCurtainWallSubElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "calculatedParametersOfElements"),
         reviewed="c1e402e08af148fac06b",
     ),
-    ("tapir", "GetCalculationUnits"): CommandMetadata(SIZE_BASED, reviewed="479949bf332e7c54e0b8"),
+    ("tapir", "GetCalculationUnits"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="479949bf332e7c54e0b8"),
     ("tapir", "GetCameras"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("cameraSets", "cameraSets"),
         reason="Answers the requested sets in order; an invalid set fails the whole call. Omitted sets list the project.",
         reviewed="d12df675e9580c23aa6a",
     ),
     ("tapir", "GetCategoryValuesOfDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "categoryValuesOfDefaults"),
         reviewed="3d83a9ee7afa0c59d49e",
     ),
     ("tapir", "GetCategoryValuesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "categoryValuesOfElements"),
         reviewed="f204acd81d12bae76013",
     ),
     ("tapir", "GetClassificationItemParents"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("classificationItemIds", "classificationItemParents"),
         reviewed="4d95a6b0575b93319290",
     ),
     ("tapir", "GetClassificationItemVisibility"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("targets", "classificationItemVisibilities"),
         reviewed="8cedd6def12f46407de4",
     ),
     ("tapir", "GetClassificationsOfAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributeClassifications"),
         reviewed="10110f098ef78432f70d",
     ),
     ("tapir", "GetClassificationsOfElementDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "elementDefaultClassifications"),
         reviewed="0f1aeb50a89a2548af49",
     ),
     ("tapir", "GetClassificationsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementClassifications"),
         reason="Classification systems form an independent column axis.",
         reviewed="bbd50d85f374ddb5476b",
     ),
     ("tapir", "GetClassificationsOfToolDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "classificationsOfToolDefaults"),
         reviewed="73d6ca6c27048b9e9420",
     ),
     ("tapir", "GetCollisions"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="Returns the colliding pairs of two element groups.",
         reviewed="6d00b6c380ea310f2eee",
     ),
-    ("tapir", "GetCommentsFromIssue"): CommandMetadata(SIZE_BASED, reviewed="3ff670c4960635a32b2d"),
+    ("tapir", "GetCommentsFromIssue"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="3ff670c4960635a32b2d"),
     ("tapir", "GetConnectedElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "connectedElements"),
         reviewed="cc03a26242fd410d215e",
     ),
     ("tapir", "GetContainingDatabases"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "databases"),
         reviewed="c809c4aeb76d0db60268",
     ),
-    ("tapir", "GetCoordinateOrigins"): CommandMetadata(SIZE_BASED, reviewed="1b16e3dc717d59530978"),
-    ("tapir", "GetCurrentAnalyticalModel"): CommandMetadata(SIZE_BASED, reviewed="a528cbe074e1c0e2cb20"),
-    ("tapir", "GetCurrentLayerCombination"): CommandMetadata(SIZE_BASED, reviewed="d84b80d8bb343be85df2"),
-    ("tapir", "GetCurrentPenTable"): CommandMetadata(SIZE_BASED, reviewed="99a69ef09af564d48212"),
+    ("tapir", "GetCoordinateOrigins"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="1b16e3dc717d59530978"),
+    ("tapir", "GetCurrentAnalyticalModel"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="a528cbe074e1c0e2cb20"
+    ),
+    ("tapir", "GetCurrentLayerCombination"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="d84b80d8bb343be85df2"
+    ),
+    ("tapir", "GetCurrentPenTable"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="99a69ef09af564d48212"),
     ("tapir", "GetCurrentRevisionChangesOfLayouts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("layoutDatabaseIds", "currentRevisionChangesOfLayouts"),
         reviewed="903b435542a2a1e17b73",
     ),
-    ("tapir", "GetCurrentTool"): CommandMetadata(SIZE_BASED, reviewed="493cd857ff93daa81a10"),
-    ("tapir", "GetCurrentViewImage"): CommandMetadata(SIZE_BASED, reviewed="2719868fa5ea8d0383a0"),
-    ("tapir", "GetCurrentWindowDrawingScale"): CommandMetadata(SIZE_BASED, reviewed="f3b57a1e2c4d002e3415"),
-    ("tapir", "GetCurrentWindowType"): CommandMetadata(SIZE_BASED, reviewed="bc35b5f49561ddb8ba85"),
+    ("tapir", "GetCurrentTool"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="493cd857ff93daa81a10"),
+    ("tapir", "GetCurrentViewImage"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2719868fa5ea8d0383a0"),
+    ("tapir", "GetCurrentWindowDrawingScale"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="f3b57a1e2c4d002e3415"
+    ),
+    ("tapir", "GetCurrentWindowType"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="bc35b5f49561ddb8ba85"),
     ("tapir", "GetCurtainWallAbsoluteBottoms"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "absoluteBottoms"),
         reviewed="eacc0a4544292bf0dfe7",
     ),
     ("tapir", "GetCustomCurveMemberStretch"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "stretches"),
         reviewed="826292034b175e316cdd",
     ),
     ("tapir", "GetCutPolygonsOfElements"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "cutPolygons"), reviewed="12ce14665c625d3d2ff7"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "cutPolygons"), reviewed="12ce14665c625d3d2ff7"
     ),
     ("tapir", "GetDatabaseIdFromNavigatorItemId"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "databases"),
         reviewed="4687ca8960ab57a21d0b",
     ),
     ("tapir", "GetDatabases"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="types filters the project's databases.",
         reviewed="6edf2bf0e9cffbbbfd73",
     ),
-    ("tapir", "GetDefaultDesignOption"): CommandMetadata(SIZE_BASED, reviewed="01c110387db1c701cdda"),
+    ("tapir", "GetDefaultDesignOption"): CommandMetadata(
+        SIZE_BASED,
+        reason="Not a read: it creates a temporary slab and deletes it.",
+        reviewed="01c110387db1c701cdda",
+    ),
     ("tapir", "GetDescriptorsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "descriptorsOfElements"),
         reviewed="380c324daeaf13404916",
     ),
     ("tapir", "GetDesignOptionCombinationOfViews"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "designOptionCombinationOfViews"),
         reviewed="9ed1968ffa905358545f",
     ),
-    ("tapir", "GetDesignOptionCombinations"): CommandMetadata(SIZE_BASED, reviewed="65dc22ff5a0c907e6388"),
+    ("tapir", "GetDesignOptionCombinations"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="65dc22ff5a0c907e6388"
+    ),
     ("tapir", "GetDesignOptionForElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "designOptionForElements"),
         reviewed="4baf40b10283226e540a",
     ),
-    ("tapir", "GetDesignOptionSets"): CommandMetadata(SIZE_BASED, reviewed="d7140c3f4421f9536522"),
-    ("tapir", "GetDesignOptions"): CommandMetadata(SIZE_BASED, reviewed="ffe3dde0dc22dd4200b9"),
+    ("tapir", "GetDesignOptionSets"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d7140c3f4421f9536522"),
+    ("tapir", "GetDesignOptions"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="ffe3dde0dc22dd4200b9"),
     ("tapir", "GetDetailsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional(
             "elements",
             "detailsOfElements",
@@ -1222,461 +1299,566 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reason="The pinned client documents ordered errors with supplied elements; omitted elements search the project.",
         reviewed="248fc32bd9126446f246",
     ),
-    ("tapir", "GetDialogAutoClose"): CommandMetadata(SIZE_BASED, reviewed="b0f619c64a805104e6e1"),
+    ("tapir", "GetDialogAutoClose"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="b0f619c64a805104e6e1"),
     ("tapir", "GetDimensionData"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "dimensionsData"),
         reviewed="c7578f45e8bbb10d77f1",
     ),
-    ("tapir", "GetDimensionStandards"): CommandMetadata(SIZE_BASED, reviewed="1b1cff71f54a46cec452"),
-    ("tapir", "GetDocumentFrom3DDefaults"): CommandMetadata(SIZE_BASED, reviewed="5a860b7fd15caf498a89"),
-    ("tapir", "GetDocumentRevisions"): CommandMetadata(SIZE_BASED, reviewed="52f1a44e3ebfad0a96d1"),
+    ("tapir", "GetDimensionStandards"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="1b1cff71f54a46cec452"),
+    ("tapir", "GetDocumentFrom3DDefaults"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="5a860b7fd15caf498a89"
+    ),
+    ("tapir", "GetDocumentRevisions"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="52f1a44e3ebfad0a96d1"),
     ("tapir", "GetDrawingContentBoxes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "contentBoxes"),
         reviewed="2cc5a8c921592c89c3ad",
     ),
-    ("tapir", "GetDrawingNumberingGridLines"): CommandMetadata(SIZE_BASED, reviewed="cb0931a40aecc6d5c1de"),
+    ("tapir", "GetDrawingNumberingGridLines"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="cb0931a40aecc6d5c1de"
+    ),
     ("tapir", "GetDrawingPrimitivesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "drawingPrimitivesOfElements"),
         reviewed="08e80b8c4f076a82f2b8",
     ),
-    ("tapir", "GetEditModeState"): CommandMetadata(SIZE_BASED, reviewed="83a4836a1c6f677d458c"),
+    ("tapir", "GetEditModeState"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="83a4836a1c6f677d458c"),
     ("tapir", "GetElectricalCircuits"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(OutcomeList("electricalCircuits"),),
         reason="The given circuits first, then every circuit of the given panels.",
         reviewed="208e73fa95cd5326fdc9",
     ),
     ("tapir", "GetElectricalDevices"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "electricalDevices"),
         reviewed="8ff5f580e1d66adc9e65",
     ),
     ("tapir", "GetElectricalPanels"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "electricalPanels"),
         reviewed="7145877c6103d5300800",
     ),
-    ("tapir", "GetElectricalProjectSettings"): CommandMetadata(SIZE_BASED, reviewed="d645dc1bae598a886378"),
-    ("tapir", "GetElementAtCoordinate"): CommandMetadata(SIZE_BASED, reviewed="043b514bcfcc3f0a28a6"),
-    ("tapir", "GetElementCategories"): CommandMetadata(SIZE_BASED, reviewed="940a4952aa649690635b"),
-    ("tapir", "GetElementChangesSince"): CommandMetadata(HANDLE_PREFERRED, reviewed="f39163acfc1924a98cb1"),
+    ("tapir", "GetElectricalProjectSettings"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="d645dc1bae598a886378"
+    ),
+    ("tapir", "GetElementAtCoordinate"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="043b514bcfcc3f0a28a6"),
+    ("tapir", "GetElementCategories"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="940a4952aa649690635b"),
+    ("tapir", "GetElementChangesSince"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="f39163acfc1924a98cb1"
+    ),
     ("tapir", "GetElementConnections"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "executionResults"),
         reason="Execution results align to elements; connections are an independent set of element pairs.",
         reviewed="1331f899e945b1c8e579",
     ),
-    ("tapir", "GetElementFieldDefinitions"): CommandMetadata(SIZE_BASED, reviewed="6094137e7c4e84f14298"),
-    ("tapir", "GetElementFields"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "elementFields"), reviewed="da6f305cdd486feff28d"
+    ("tapir", "GetElementFieldDefinitions"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="6094137e7c4e84f14298"
     ),
-    ("tapir", "GetElementFromUser"): CommandMetadata(SIZE_BASED, reviewed="646690e3b20456f55b11"),
-    ("tapir", "GetElementPreviewImage"): CommandMetadata(SIZE_BASED, reviewed="88a079f65264ee90e7f8"),
+    ("tapir", "GetElementFields"): CommandMetadata(
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "elementFields"), reviewed="da6f305cdd486feff28d"
+    ),
+    ("tapir", "GetElementFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="646690e3b20456f55b11"),
+    ("tapir", "GetElementPreviewImage"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="88a079f65264ee90e7f8"),
     ("tapir", "GetElementSetData"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementSets", "elementSets"),
         reviewed="efe5984eba79158e885a",
     ),
     ("tapir", "GetElementSetsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementSetsOfElements"),
         reviewed="7b7d90af7b0861a5838c",
     ),
     ("tapir", "GetElementTable"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reason="Rows follow elements if given, but criteria leave some out, and offset and nextOffset page upstream.",
         reviewed="93b929ed1ac6b7ffaef4",
     ),
     ("tapir", "GetElementTrims"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementTrims"),
         reviewed="3cccb5d24145a0cebe4d",
     ),
     ("tapir", "GetElementTypeNames"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elementTypes", "names"), reviewed="8b631cd66b464e64fb80"
+        SIZE_BASED, only_reads=True, positional=Positional("elementTypes", "names"), reviewed="8b631cd66b464e64fb80"
     ),
     ("tapir", "GetElementUserData"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementUserData"),
         reviewed="067694d815d3647a34ce",
     ),
-    ("tapir", "GetElementsAttachedToIssue"): CommandMetadata(HANDLE_PREFERRED, reviewed="063948abea90db196c42"),
+    ("tapir", "GetElementsAttachedToIssue"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="063948abea90db196c42"
+    ),
     ("tapir", "GetElementsByCriteria"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reason="The input lists are filters; elements are what the search found.",
         reviewed="eac40845e5f2d3bdbdf1",
     ),
     ("tapir", "GetElementsByIFCIds"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("ifcIds", "elementsByIFCIds"),
         reviewed="c4b5646faebad59997f8",
     ),
     ("tapir", "GetElementsInCreationOrder"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reason="Archicad determines the returned order.",
         reviewed="dc77baa27f728abeb841",
     ),
     ("tapir", "GetElementsInDrawOrder"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reason="Archicad determines the returned order.",
         reviewed="15f847535e74589b43eb",
     ),
     ("tapir", "GetElementsOfDesignOptions"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("designOptions", "elementsOfDesignOptions"),
         reviewed="c4f1004c219c80722240",
     ),
     ("tapir", "GetElementsOfGroups"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("groups", "elementsOfGroups"),
         reviewed="3577d7d9fe5bff0cdc41",
     ),
-    ("tapir", "GetExportTolerance"): CommandMetadata(SIZE_BASED, reviewed="bc83884034244106fc86"),
+    ("tapir", "GetExportTolerance"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="bc83884034244106fc86"),
     ("tapir", "GetFavoriteContents"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(OutcomeList("favorites"),),
         reason="folderPath is one path; the results are the contents of that folder.",
         reviewed="85eb8bf27160edbf6206",
     ),
     ("tapir", "GetFavoriteDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("favorites", "favoriteDefaults"),
         reviewed="39129e807319a3965b99",
     ),
     ("tapir", "GetFavoriteDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("favorites", "favoriteDetails"),
         reviewed="70db0eee080ef1d9e12b",
     ),
-    ("tapir", "GetFavoriteFolders"): CommandMetadata(SIZE_BASED, reviewed="3b2b95d974f0cda19c05"),
-    ("tapir", "GetFavoritePreviewImage"): CommandMetadata(SIZE_BASED, reviewed="ef082fd2603a820f4d8b"),
+    ("tapir", "GetFavoriteFolders"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="3b2b95d974f0cda19c05"),
+    ("tapir", "GetFavoritePreviewImage"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="ef082fd2603a820f4d8b"),
     ("tapir", "GetFavoriteSettings"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("favorites", "favoriteSettings"),
         reviewed="0767393917c1900f1bbe",
     ),
-    ("tapir", "GetFavoritesByType"): CommandMetadata(SIZE_BASED, reviewed="c7da8d8d59151cd0bc15"),
+    ("tapir", "GetFavoritesByType"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="c7da8d8d59151cd0bc15"),
     ("tapir", "GetFieldsOfElementDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "fieldsOfElementDefaults"),
         reviewed="184172abf4d3b1e786a4",
     ),
     ("tapir", "GetFills"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "fills"),
         reviewed="ccb85866f9421eef3b05",
     ),
     ("tapir", "GetFontsByName"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("fontNames", "fonts"),
         reviewed="84be7c592c135cc0ad34",
     ),
-    ("tapir", "GetGDLDate"): CommandMetadata(SIZE_BASED, reviewed="85b782c108c3dc4dc364"),
+    ("tapir", "GetGDLDate"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="85b782c108c3dc4dc364"),
     ("tapir", "GetGDLParametersOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "gdlParametersOfElements"),
         reviewed="db81977c4f6cee9826ad",
     ),
     ("tapir", "GetGDLParametersOfLibraryParts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "gdlParametersOfLibraryParts"),
         reviewed="cdbd42e9e4a562c8c8f6",
     ),
-    ("tapir", "GetGDLUserGlobals"): CommandMetadata(SIZE_BASED, reviewed="94f69602b14045aa244d"),
-    ("tapir", "GetGeoLocation"): CommandMetadata(SIZE_BASED, reviewed="54aee274211b4effd14c"),
-    ("tapir", "GetGhostStorySettings"): CommandMetadata(SIZE_BASED, reviewed="cd61e6536b19dc627536"),
-    ("tapir", "GetGraphicOverrideCombinations"): CommandMetadata(SIZE_BASED, reviewed="a3ca8b8aa03f6cc798c5"),
-    ("tapir", "GetGraphicOverrideRuleGroups"): CommandMetadata(SIZE_BASED, reviewed="726780f6766483975b50"),
-    ("tapir", "GetGraphicOverrideRules"): CommandMetadata(SIZE_BASED, reviewed="913766797645ddf0c2c5"),
+    ("tapir", "GetGDLUserGlobals"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="94f69602b14045aa244d"),
+    ("tapir", "GetGeoLocation"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="54aee274211b4effd14c"),
+    ("tapir", "GetGhostStorySettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="cd61e6536b19dc627536"),
+    ("tapir", "GetGraphicOverrideCombinations"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="a3ca8b8aa03f6cc798c5"
+    ),
+    ("tapir", "GetGraphicOverrideRuleGroups"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="726780f6766483975b50"
+    ),
+    ("tapir", "GetGraphicOverrideRules"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="913766797645ddf0c2c5"),
     ("tapir", "GetGraphicOverrideRulesByName"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("graphicOverrideRules", "graphicOverrideRules"),
         reviewed="b7c180ac3ec76a53ae3b",
     ),
     ("tapir", "GetGraphicalOverrideStyleOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "styles"),
         reviewed="726fff3c75e08833f824",
     ),
-    ("tapir", "GetGridElementDefaults"): CommandMetadata(SIZE_BASED, reviewed="7070051190f64fca0a1f"),
-    ("tapir", "GetGridElements"): CommandMetadata(SIZE_BASED, reviewed="a3c501fddeff57a599ae"),
-    ("tapir", "GetGridSettings"): CommandMetadata(SIZE_BASED, reviewed="3b5284dec94ab832437a"),
+    ("tapir", "GetGridElementDefaults"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="7070051190f64fca0a1f"),
+    ("tapir", "GetGridElements"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="a3c501fddeff57a599ae"),
+    ("tapir", "GetGridSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="3b5284dec94ab832437a"),
     ("tapir", "GetGroupsOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         positional=Positional("elements", "groupGuids"),
         reviewed="f7c93351a92c1fdb308f",
     ),
     ("tapir", "GetHierarchicalElementOwners"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "owners"),
         reviewed="8b2ad72aab3224147eaf",
     ),
     ("tapir", "GetHotlinkDesignOptionTableDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("hotlinkNodes", "hotlinkDesignOptionTables"),
         reviewed="5226baf2536ed7ca965d",
     ),
     ("tapir", "GetHotlinkDesignOptionTables"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("hotlinks", "hotlinkDesignOptionTables"),
         reviewed="089869e6ef275b19af55",
     ),
     ("tapir", "GetHotlinkOwnersOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "hotlinkOwners"),
         reviewed="be9dfc5a241e697ffc45",
     ),
     ("tapir", "GetHotlinkProxyElementTable"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("hotlinkInstances", "proxyElementTables"),
         reviewed="0cc14f8ecc0c17b108ad",
     ),
     ("tapir", "GetHotlinkSourceStatus"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("hotlinks", "hotlinkSourceStatuses"),
         reviewed="02a231a9a62dc88e9847",
     ),
-    ("tapir", "GetHotlinks"): CommandMetadata(SIZE_BASED, reviewed="90bea1b6671d81fcc12b"),
+    ("tapir", "GetHotlinks"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="90bea1b6671d81fcc12b"),
     ("tapir", "GetHotspotsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "hotspotsOfElements"),
         reviewed="8d7a70ff1baeb2a525cc",
     ),
-    ("tapir", "GetIFCAssignments"): CommandMetadata(SIZE_BASED, reviewed="4fdccb52a00357eda707"),
+    ("tapir", "GetIFCAssignments"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="4fdccb52a00357eda707"),
     ("tapir", "GetIFCAttributesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementIFCAttributes"),
         reviewed="49cd5584292b25d16dda",
     ),
     ("tapir", "GetIFCClassificationReferencesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementIFCClassificationReferences"),
         reviewed="413c89bf9c799f19f622",
     ),
-    ("tapir", "GetIFCExportTranslators"): CommandMetadata(SIZE_BASED, reviewed="756fd3f76a2ec463a44a"),
+    ("tapir", "GetIFCExportTranslators"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="756fd3f76a2ec463a44a"),
     ("tapir", "GetIFCIdsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementIFCIds"),
         reviewed="4b3403c5d0a4e55fc5ec",
     ),
     ("tapir", "GetIFCPropertiesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementIFCProperties"),
         reviewed="f6db0c4cadb6bcd9f16d",
     ),
     ("tapir", "GetIFCSpatialStructure"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elements"),
         reviewed="98b27a621131d79c0f3e",
     ),
     ("tapir", "GetIFCTypeOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementIFCTypes"),
         reviewed="783f3195d49143d91b14",
     ),
-    ("tapir", "GetIssues"): CommandMetadata(SIZE_BASED, reviewed="5ebe35957344bbc91300"),
+    ("tapir", "GetIssues"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="5ebe35957344bbc91300"),
     ("tapir", "GetKeynoteAutoTexts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("keynoteItems", "autoTexts"),
         reviewed="ea3f2998131d86ef39ce",
     ),
-    ("tapir", "GetKeynoteTree"): CommandMetadata(SIZE_BASED, reviewed="bae048623730768ae542"),
+    ("tapir", "GetKeynoteTree"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="bae048623730768ae542"),
     ("tapir", "GetLCSOfAnalyticalMembers"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("memberParts", "localCoordinateSystems"),
         reviewed="9cb20e9a544c6a0c216d",
     ),
     ("tapir", "GetLast3DDefaultLevels"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "levels"),
         reviewed="fdc1994a6638c38fd088",
     ),
-    ("tapir", "GetLastValidEmbeddedLibraryPartName"): CommandMetadata(SIZE_BASED, reviewed="d444e0d7b4f055af944e"),
+    ("tapir", "GetLastValidEmbeddedLibraryPartName"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="d444e0d7b4f055af944e"
+    ),
     ("tapir", "GetLayerCombinations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributes", "layerCombinations"),
         reviewed="d5792c096350af0e8081",
     ),
     ("tapir", "GetLayerOfElementDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "layersOfElementDefaults"),
         reviewed="8d4f11cc731b92182260",
     ),
-    ("tapir", "GetLayoutCustomScheme"): CommandMetadata(SIZE_BASED, reviewed="00880705fd9096d069ba"),
+    ("tapir", "GetLayoutCustomScheme"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="00880705fd9096d069ba"),
     ("tapir", "GetLayoutSettings"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("layoutDatabaseIds", "layoutSettings"),
         reviewed="d61093a047841c81b259",
     ),
     ("tapir", "GetLayoutSubsetSettings"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "subsetSettings"),
         reviewed="043b5e1528a35d6f04eb",
     ),
     ("tapir", "GetLibPartTransformations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "transformations"),
         reviewed="f76a5af89fbbd5cc7df3",
     ),
-    ("tapir", "GetLibraries"): CommandMetadata(SIZE_BASED, reviewed="a52aa2969a647ed8a3fe"),
+    ("tapir", "GetLibraries"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="a52aa2969a647ed8a3fe"),
     ("tapir", "GetLibrariesOfLibParts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraries"),
         reviewed="a187705328d2f666113e",
     ),
-    ("tapir", "GetLibraryPart2DPrimitives"): CommandMetadata(SIZE_BASED, reviewed="41cae8ff1039881754a6"),
-    ("tapir", "GetLibraryPartCustomSection"): CommandMetadata(SIZE_BASED, reviewed="d338899fb7b70f3ce8e1"),
+    ("tapir", "GetLibraryPart2DPrimitives"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="41cae8ff1039881754a6"
+    ),
+    ("tapir", "GetLibraryPartCustomSection"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="d338899fb7b70f3ce8e1"
+    ),
     ("tapir", "GetLibraryPartDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="998ccba9286484719c8e",
     ),
     ("tapir", "GetLibraryPartFileInfo"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("files", "files"),
         reviewed="f3c27a015fc2b25283fb",
     ),
     ("tapir", "GetLibraryPartIdentities"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "identities"),
         reviewed="bce12ac068f602cdb790",
     ),
     ("tapir", "GetLibraryPartMetadata"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="02311138116adfc2644b",
     ),
     ("tapir", "GetLibraryPartOriginalLocations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "locations"),
         reviewed="30d66ff4365c49141e31",
     ),
     ("tapir", "GetLibraryPartParameterValues"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="7878f38a4dc932074db3",
     ),
-    ("tapir", "GetLibraryPartPictures"): CommandMetadata(SIZE_BASED, reviewed="263d8ff9f7bdd352e54e"),
+    ("tapir", "GetLibraryPartPictures"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="263d8ff9f7bdd352e54e"),
     ("tapir", "GetLibraryPartScripts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="66a85bdfe142bbbdd73d",
     ),
-    ("tapir", "GetLibraryPartSection"): CommandMetadata(SIZE_BASED, reviewed="2022e2915a808b791a40"),
+    ("tapir", "GetLibraryPartSection"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2022e2915a808b791a40"),
     ("tapir", "GetLibraryPartSections"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="1721e29c14bba8fe8905",
     ),
     ("tapir", "GetLibraryPartTypeDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "libraryParts"),
         reviewed="2375b5049434a31cee97",
     ),
-    ("tapir", "GetLineFromUser"): CommandMetadata(SIZE_BASED, reviewed="40d4f1f45b1f0edec8d3"),
+    ("tapir", "GetLineFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="40d4f1f45b1f0edec8d3"),
     ("tapir", "GetLinkedPropertyObjectsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "linkedPropertyObjectsOfElements"),
         reviewed="77111c04b54e296f7bcf",
     ),
     ("tapir", "GetLinksOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "linksOfElements"),
         reviewed="8a94bfa2a04070e27c8d",
     ),
-    ("tapir", "GetLockableObjectSetStatus"): CommandMetadata(SIZE_BASED, reviewed="b6fc64a17f4476ad57e1"),
-    ("tapir", "GetMEPDistributionSystems"): CommandMetadata(SIZE_BASED, reviewed="a75adaa0fe0966d2165b"),
+    ("tapir", "GetLockableObjectSetStatus"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="b6fc64a17f4476ad57e1"
+    ),
+    ("tapir", "GetMEPDistributionSystems"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="a75adaa0fe0966d2165b"
+    ),
     ("tapir", "GetMEPElementDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementDetails"),
         reviewed="0dfbce4b06d7c4734669",
     ),
     ("tapir", "GetMEPElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="The input lists filter the project's MEP elements.",
         reviewed="d175e417d41547a4159d",
     ),
     ("tapir", "GetMEPPhysicalSystemsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "physicalSystemsOfElements"),
         reviewed="129cde5faf829c71e649",
     ),
     ("tapir", "GetMEPPorts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementPorts"),
         reviewed="572f872b62e097692613",
     ),
     ("tapir", "GetMEPPreferenceTableContainers"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("domains", "containers"),
         reviewed="34124588d813eee5d5ff",
     ),
     ("tapir", "GetMEPPreferenceTableRows"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("keys", "rows"),
         reviewed="cec6872897339280359a",
     ),
-    ("tapir", "GetMEPPreferenceTables"): CommandMetadata(SIZE_BASED, reviewed="e13720c7d37d54fed109"),
+    ("tapir", "GetMEPPreferenceTables"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="e13720c7d37d54fed109"),
     ("tapir", "GetMEPRoutingElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "routingElements"),
         reviewed="ecd508aab6c1738951ca",
     ),
     ("tapir", "GetMEPRoutingParameters"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "routingParameters"),
         reviewed="b9ae4133a89320df9ef7",
     ),
     ("tapir", "GetMEPSystemGroups"): CommandMetadata(
-        SIZE_BASED, outcome_lists=(OutcomeList("systemGroups"),), reviewed="a68ae221b9b9535564e1"
+        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("systemGroups"),), reviewed="a68ae221b9b9535564e1"
     ),
     ("tapir", "GetMEPSystems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "mepSystems"),
         reviewed="3574d08256e0f06495e7",
     ),
     ("tapir", "GetMEPToolDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("domains", "toolDefaults"),
         reviewed="0c8dc95c095b7edd59db",
     ),
-    ("tapir", "GetMagicWandSettings"): CommandMetadata(SIZE_BASED, reviewed="f35540cfeacdd06b1bfa"),
+    ("tapir", "GetMagicWandSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="f35540cfeacdd06b1bfa"),
     ("tapir", "GetMainGroups"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         positional=Positional("groups", "mainGroups"),
         reviewed="b3f96c796fb4c012f583",
     ),
     ("tapir", "GetMarkerParametersOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "markerParametersOfElements"),
         reviewed="71f1ab3122230933beab",
     ),
-    ("tapir", "GetMarquee"): CommandMetadata(SIZE_BASED, reviewed="cfb9175ca4a0c9bd6577"),
+    ("tapir", "GetMarquee"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="cfb9175ca4a0c9bd6577"),
     ("tapir", "GetMergedElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "elementMerges"),
         reviewed="186b9356e3f4bc9694cd",
     ),
     ("tapir", "GetMissingAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="The input lists limit a search of the project.",
         reviewed="357f88413473d385e310",
     ),
     ("tapir", "GetMissingLibPartNames"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "libPartNames"),
         reviewed="dcd0b62dc932f3c9f47d",
     ),
-    ("tapir", "GetModelExtent"): CommandMetadata(SIZE_BASED, reviewed="cfbe852072386d44c8f1"),
+    ("tapir", "GetModelExtent"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="cfbe852072386d44c8f1"),
     ("tapir", "GetModelSummary"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(
             OutcomeList("byProperty", unit="property"),
             OutcomeList("executionResultForDatabases", unit="database"),
@@ -1686,106 +1868,126 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "GetModelViewOptionDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("modelViewOptions", "modelViewOptionDetails"),
         reviewed="c8ae6d954ffe9b8b6846",
     ),
-    ("tapir", "GetModelViewOptions"): CommandMetadata(SIZE_BASED, reviewed="d4058dc752e400508b4b"),
+    ("tapir", "GetModelViewOptions"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d4058dc752e400508b4b"),
     ("tapir", "GetModulData"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("names", "modulData"),
         reviewed="ecd544b1e07287f76981",
     ),
-    ("tapir", "GetNavigatorItemTree"): CommandMetadata(SIZE_BASED, reviewed="640e7183a1fe36a92562"),
+    ("tapir", "GetNavigatorItemTree"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="640e7183a1fe36a92562"),
     ("tapir", "GetNavigatorParentItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "parentItems"),
         reviewed="a38b83f541a7535fe6dd",
     ),
     ("tapir", "GetNoteAutoTextKeywords"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("autoTextIds", "keywords"),
         reviewed="052bba9dc19ecc9911b2",
     ),
-    ("tapir", "GetNoteAutotexts"): CommandMetadata(SIZE_BASED, reviewed="4a3264cada11fc6cd1ca"),
-    ("tapir", "GetOpeningDefault"): CommandMetadata(SIZE_BASED, reviewed="6a586d3d703c8f0f68a8"),
+    ("tapir", "GetNoteAutotexts"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="4a3264cada11fc6cd1ca"),
+    ("tapir", "GetOpeningDefault"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6a586d3d703c8f0f68a8"),
     ("tapir", "GetOpeningDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "openings"),
         reviewed="3d61b610b4db4b49189f",
     ),
     ("tapir", "GetOpeningFloorPlanParameters"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "openings"),
         reviewed="64a164be2e705c67e0e2",
     ),
     ("tapir", "GetOpeningSymbolParameters"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "openings"),
         reviewed="345ddace903e43654715",
     ),
     ("tapir", "GetOpeningTransformations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "openingTransformations"),
         reviewed="44902b7080fa48b28f48",
     ),
     ("tapir", "GetPens"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("indices", "pens"),
         reviewed="b4d23eaba6ab7014c860",
     ),
-    ("tapir", "GetPointFromUser"): CommandMetadata(SIZE_BASED, reviewed="30b3945baa977841f018"),
-    ("tapir", "GetPolygonFromUser"): CommandMetadata(SIZE_BASED, reviewed="117591a025cd5354026f"),
+    ("tapir", "GetPointFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="30b3945baa977841f018"),
+    ("tapir", "GetPolygonFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="117591a025cd5354026f"),
     ("tapir", "GetPolygonVertexIdsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "polygonVertexIdsOfElements"),
         reviewed="da7d6cafa5ec2ed46b24",
     ),
-    ("tapir", "GetPrinterAndPlotterInfo"): CommandMetadata(SIZE_BASED, reviewed="b2bd83969357fce5dfa6"),
-    ("tapir", "GetPrinterInfo"): CommandMetadata(SIZE_BASED, reviewed="2e720cc44e74c680e399"),
-    ("tapir", "GetProductVersionInfo"): CommandMetadata(SIZE_BASED, reviewed="5f00c9841a2685f0100a"),
+    ("tapir", "GetPrinterAndPlotterInfo"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="b2bd83969357fce5dfa6"
+    ),
+    ("tapir", "GetPrinterInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2e720cc44e74c680e399"),
+    ("tapir", "GetProductVersionInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="5f00c9841a2685f0100a"),
     ("tapir", "GetProfileValuesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "profileValuesOfElements"),
         reviewed="1cd7d37063d97cfa1280",
     ),
     ("tapir", "GetProfiles"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "profiles"),
         reviewed="5dddc0b00249f5401592",
     ),
     ("tapir", "GetProjectData"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("names", "values"),
         reviewed="24850143c1ea9a6c3d80",
     ),
-    ("tapir", "GetProjectDataKeys"): CommandMetadata(SIZE_BASED, reviewed="0cfebc4207744e28d794"),
-    ("tapir", "GetProjectInfo"): CommandMetadata(SIZE_BASED, reviewed="270ec68c46324cf021ec"),
-    ("tapir", "GetProjectInfoFields"): CommandMetadata(SIZE_BASED, reviewed="32578f83b0dcab43da96"),
-    ("tapir", "GetProjectInfoGroups"): CommandMetadata(SIZE_BASED, reviewed="418872c38df0c434ab52"),
-    ("tapir", "GetProjectNotes"): CommandMetadata(SIZE_BASED, reviewed="b94e75f639b3f9626083"),
-    ("tapir", "GetProjectPreferences"): CommandMetadata(SIZE_BASED, reviewed="beb00942748b25148230"),
+    ("tapir", "GetProjectDataKeys"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0cfebc4207744e28d794"),
+    ("tapir", "GetProjectInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="270ec68c46324cf021ec"),
+    ("tapir", "GetProjectInfoFields"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="32578f83b0dcab43da96"),
+    ("tapir", "GetProjectInfoGroups"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="418872c38df0c434ab52"),
+    ("tapir", "GetProjectNotes"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="b94e75f639b3f9626083"),
+    ("tapir", "GetProjectPreferences"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="beb00942748b25148230"),
     ("tapir", "GetPropertiesOfToolDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementTypes", "propertiesOfToolDefaults"),
         reviewed="60f894693b2473383ce4",
     ),
     ("tapir", "GetPropertyAvailabilityOfDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("properties", "propertyAvailabilities"),
         reviewed="e8e8f026cf1251d0b951",
     ),
     ("tapir", "GetPropertyDefinitionsOfAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "propertyDefinitionsOfAttributes"),
         reviewed="a55dd1b357977b67e091",
     ),
     ("tapir", "GetPropertyDefinitionsOfElementComponents"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementComponents", "propertyDefinitionsOfElementComponents"),
         reviewed="bfd5954f1d28ffbadf0b",
     ),
     ("tapir", "GetPropertyEditability"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "editabilityOfElements"),
         outcome_lists=(
             OutcomeList("editabilityOfElementTypeDefaults"),
@@ -1796,232 +1998,277 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "GetPropertyExpressionReferences"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("propertyIds", "references"),
         reviewed="8d3ca96f8771a7510e17",
     ),
     ("tapir", "GetPropertyObjectsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "propertyObjectsOfElements"),
         reviewed="76affe52708971e9a4d3",
     ),
     ("tapir", "GetPropertyValueSummary"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("properties", "propertyValueSummaries"),
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reviewed="f13f984beece162403e6",
     ),
     ("tapir", "GetPropertyValuesOfAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "propertyValuesForAttributes"),
         reviewed="64f1bec278b6d519a772",
     ),
     ("tapir", "GetPropertyValuesOfElementComponents"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elementComponents", "propertyValuesForElementComponents"),
         reason="Components form the returned row axis. Properties form an independent column axis.",
         reviewed="b9fb642d246e3cbe48ad",
     ),
     ("tapir", "GetPropertyValuesOfElementDefaults"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("properties", "propertyValues"),
         reviewed="6cdb7093e7fbf600cfb4",
     ),
     ("tapir", "GetPropertyValuesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "propertyValuesForElements"),
         reason="Only the element rows align. Properties form an independent column axis.",
         reviewed="c23a2305a0ce7739a7fb",
     ),
-    ("tapir", "GetPublisherSets"): CommandMetadata(SIZE_BASED, reviewed="0ab526852cb716740ae6"),
+    ("tapir", "GetPublisherSets"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0ab526852cb716740ae6"),
     ("tapir", "GetQuantitiesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "quantitiesOfElements"),
         reviewed="18e107760ddeb5144567",
     ),
     ("tapir", "GetRailingSegmentPatterns"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "railings"), reviewed="be18ca232eb5913741d6"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "railings"), reviewed="be18ca232eb5913741d6"
     ),
     ("tapir", "GetRelationsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "relations"),
         reviewed="01dd6f7e4630351146e5",
     ),
-    ("tapir", "GetRenderingScenes"): CommandMetadata(SIZE_BASED, reviewed="7cb7678e20b7b2b2010e"),
-    ("tapir", "GetRenovationFilters"): CommandMetadata(SIZE_BASED, reviewed="d4c619717005e65f5950"),
+    ("tapir", "GetRenderingScenes"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="7cb7678e20b7b2b2010e"),
+    ("tapir", "GetRenovationFilters"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d4c619717005e65f5950"),
     ("tapir", "GetRenovationStatusNames"): CommandMetadata(
-        SIZE_BASED, outcome_lists=(OutcomeList("renovationStatuses"),), reviewed="930a80a3f2a47515f6fc"
+        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("renovationStatuses"),), reviewed="930a80a3f2a47515f6fc"
     ),
     ("tapir", "GetRenovationStatusOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "renovationStatuses"),
         reviewed="4e12e169bfda5510ecf5",
     ),
     ("tapir", "GetReservationStatusOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "reservationStatuses"),
         reviewed="9e2dd359b28ffc285bbf",
     ),
-    ("tapir", "GetRevisionChangeCustomScheme"): CommandMetadata(SIZE_BASED, reviewed="7a32ae8c21018100f04c"),
-    ("tapir", "GetRevisionChanges"): CommandMetadata(SIZE_BASED, reviewed="301caaa9bab222b6ed49"),
+    ("tapir", "GetRevisionChangeCustomScheme"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="7a32ae8c21018100f04c"
+    ),
+    ("tapir", "GetRevisionChanges"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="301caaa9bab222b6ed49"),
     ("tapir", "GetRevisionChangesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "revisionChangesOfElements"),
         reviewed="f0121f10fea7d99b50eb",
     ),
-    ("tapir", "GetRevisionIssues"): CommandMetadata(SIZE_BASED, reviewed="8dc02cd326a3c228da8e"),
+    ("tapir", "GetRevisionIssues"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8dc02cd326a3c228da8e"),
     ("tapir", "GetRoofPlanes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "roofPlanesOfElements"),
         reviewed="d35354d4c1d94d5bdc86",
     ),
-    ("tapir", "GetRoomImage"): CommandMetadata(SIZE_BASED, reviewed="133bb69eef6aae73fb92"),
-    ("tapir", "GetSchedules"): CommandMetadata(SIZE_BASED, reviewed="d914dc1632f02c6c889f"),
+    ("tapir", "GetRoomImage"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="133bb69eef6aae73fb92"),
+    ("tapir", "GetSchedules"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d914dc1632f02c6c889f"),
     ("tapir", "GetSectionElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", "database"),),
         reason="The input lists limit the search; elements are what it found.",
         reviewed="e21eaadc2bb1bc4b488f",
     ),
     ("tapir", "GetSectionsAndElevationsDetails"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "detailsOfElements"),
         reviewed="dd2492bb675711950b66",
     ),
-    ("tapir", "GetSelectedElements"): CommandMetadata(HANDLE_PREFERRED, reviewed="095560c98683b1f26d0d"),
+    ("tapir", "GetSelectedElements"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="095560c98683b1f26d0d"
+    ),
     ("tapir", "GetShapePrimitivesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "shapePrimitivesOfElements"),
         reviewed="fccf9bfbae9649b45146",
     ),
     ("tapir", "GetSkylightHolePolygons"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "skylightHolePolygons"),
         reviewed="18022c5ee284b606a6fb",
     ),
     ("tapir", "GetSnapPointsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "snapPointsOfElements"),
         reviewed="4ce1c41c3e8f8e270432",
     ),
     ("tapir", "GetSolidElementLinks"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "solidLinks"),
         reviewed="a96757cf0c0cbb074faa",
     ),
     ("tapir", "GetSpecialFolders"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("folderTypes", "folderPaths"),
         reviewed="84840290f0da2416af0a",
     ),
     ("tapir", "GetSplineMaxDistances"): CommandMetadata(
-        SIZE_BASED, positional=Positional("splines", "results"), reviewed="ab0d5ae3afee64c62bab"
+        SIZE_BASED, only_reads=True, positional=Positional("splines", "results"), reviewed="ab0d5ae3afee64c62bab"
     ),
-    ("tapir", "GetStories"): CommandMetadata(SIZE_BASED, reviewed="6e24a4b6c271edea1d06"),
-    ("tapir", "GetStoryControlPrimitives"): CommandMetadata(SIZE_BASED, reviewed="c67e10c0c294665d701c"),
-    ("tapir", "GetStructureDisplay"): CommandMetadata(SIZE_BASED, reviewed="054ddff08650c3d48339"),
+    ("tapir", "GetStories"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6e24a4b6c271edea1d06"),
+    ("tapir", "GetStoryControlPrimitives"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="c67e10c0c294665d701c"
+    ),
+    ("tapir", "GetStructureDisplay"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="054ddff08650c3d48339"),
     ("tapir", "GetSubelementsOfHierarchicalElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "subelements"),
         reviewed="1802a9620bd34ecf0536",
     ),
-    ("tapir", "GetSunSettings"): CommandMetadata(SIZE_BASED, reviewed="9fe8825aedcb5a3cf673"),
+    ("tapir", "GetSunSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="9fe8825aedcb5a3cf673"),
     ("tapir", "GetSurfaceQuantitiesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "surfaceQuantitiesOfElements"),
         reason="Covering elements are shared context, not a parallel input list.",
         reviewed="45365e89968a08a35ba8",
     ),
     ("tapir", "GetSurfaceTypesOfElements"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "surfaceTypes"), reviewed="a90b3672f65c72601a22"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "surfaceTypes"), reviewed="a90b3672f65c72601a22"
     ),
     ("tapir", "GetSurfaces"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "surfaces"),
         reviewed="f7462e99f3cd12702929",
     ),
-    ("tapir", "GetSurveyPointTransformation"): CommandMetadata(SIZE_BASED, reviewed="ecc3d52e95ce8e4c4bd9"),
-    ("tapir", "GetSuspendGroupsMode"): CommandMetadata(SIZE_BASED, reviewed="0a4c77f7095fc5ab1ed0"),
+    ("tapir", "GetSurveyPointTransformation"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="ecc3d52e95ce8e4c4bd9"
+    ),
+    ("tapir", "GetSuspendGroupsMode"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0a4c77f7095fc5ab1ed0"),
     ("tapir", "GetTeamworkAccessRights"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("accessRights", "accessRights"),
         reviewed="d89d319aaccd09191cff",
     ),
     ("tapir", "GetTeamworkOwnersOfDatabases"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("databases", "owners"),
         reviewed="03f3f5c190a26e0002d3",
     ),
-    ("tapir", "GetTeamworkProjectInfo"): CommandMetadata(SIZE_BASED, reviewed="04fdcc7ad170661aa670"),
+    ("tapir", "GetTeamworkProjectInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="04fdcc7ad170661aa670"),
     ("tapir", "GetTeamworkRightsOfObjects"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("objectIds", "rights"),
         reviewed="362e77409f5e097cf152",
     ),
-    ("tapir", "GetTeamworkStatus"): CommandMetadata(SIZE_BASED, reviewed="2d7c33551581dc5628d3"),
+    ("tapir", "GetTeamworkStatus"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2d7c33551581dc5628d3"),
     ("tapir", "GetTextureCoordinates"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "textureCoordinates"),
         reviewed="b4fffa35eb02c5c7c850",
     ),
-    ("tapir", "GetToolboxItems"): CommandMetadata(SIZE_BASED, reviewed="dc2f9e166e9e35689e84"),
+    ("tapir", "GetToolboxItems"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="dc2f9e166e9e35689e84"),
     ("tapir", "GetTypedPropertyValuesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "propertyValuesForElements"),
         reason="Only the element rows align. Properties form an independent column axis.",
         reviewed="b61ea64340c82380d0d7",
     ),
     ("tapir", "GetURLReferencesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "urlReferences"),
         reviewed="d52a25cc2c56388ad7b4",
     ),
     ("tapir", "GetUnusedAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         reason="types limits a search; the types come back in a fixed order.",
         reviewed="15ab2eeb4750dc5f2357",
     ),
-    ("tapir", "GetUnusedLibraryParts"): CommandMetadata(SIZE_BASED, reviewed="8910cd08f075edc6808d"),
-    ("tapir", "GetUsedAttributes"): CommandMetadata(SIZE_BASED, reviewed="f2b9c981370d140edfe9"),
+    ("tapir", "GetUnusedLibraryParts"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8910cd08f075edc6808d"),
+    ("tapir", "GetUsedAttributes"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="f2b9c981370d140edfe9"),
     ("tapir", "GetUserDataOfAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "userDataOfAttributes"),
         reviewed="dad0c2549849141b2825",
     ),
     ("tapir", "GetUserDataOfGroups"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("groups", "userDataOfGroups"),
         reviewed="7d2e97f2355d7f48dde6",
     ),
-    ("tapir", "GetUserGSID"): CommandMetadata(SIZE_BASED, reviewed="0e4be42e18acbe0c2027"),
+    ("tapir", "GetUserGSID"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0e4be42e18acbe0c2027"),
     ("tapir", "GetView2DTransformations"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "transformations"),
         reason="With databases instead of navigatorItemIds, the results follow the databases.",
         reviewed="46c5f98b6dca60e50abb",
     ),
-    ("tapir", "GetViewOptions"): CommandMetadata(SIZE_BASED, reviewed="0bf0036350f07559886c"),
+    ("tapir", "GetViewOptions"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="0bf0036350f07559886c"),
     ("tapir", "GetViewSettings"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "viewSettings"),
         reviewed="123d7c1f9e8107b936bd",
     ),
     ("tapir", "GetVisibleSkinStatus"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "visibleSkinStatuses"),
         reviewed="87c75ced88dfa4787e44",
     ),
     ("tapir", "GetZoneBoundaries"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("zones", "zoneBoundariesOfZones"),
         reviewed="0b1f5eb44518b9d11965",
     ),
-    ("tapir", "GetZoneLabelingSettings"): CommandMetadata(SIZE_BASED, reviewed="379a93c75ff73fe4bf78"),
+    ("tapir", "GetZoneLabelingSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="379a93c75ff73fe4bf78"),
     ("tapir", "GetZoneReductions"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "reductionsOfZones"),
         reviewed="4aef7a94b3a51e93b13b",
     ),
-    ("tapir", "GetZoneStampOfDefaults"): CommandMetadata(SIZE_BASED, reviewed="963f94ff3a3c624cbb84"),
+    ("tapir", "GetZoneStampOfDefaults"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="963f94ff3a3c624cbb84"),
     ("tapir", "GrantElements"): CommandMetadata(SIZE_BASED, reviewed="af173a17824a8ecef41b"),
     ("tapir", "GrantProjectData"): CommandMetadata(SIZE_BASED, reviewed="1b8c536fd7385b4c6ad6"),
     ("tapir", "HighlightElements"): CommandMetadata(
@@ -2047,17 +2294,20 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "InsertStory"): CommandMetadata(SIZE_BASED, reviewed="c3f5a424f02966c5cd04"),
     ("tapir", "InterpretAutoTexts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("autoTexts", "values"),
         reviewed="c8dedfd3cd4786dc9382",
     ),
     ("tapir", "InterpretGDLScript3D"): CommandMetadata(SIZE_BASED, reviewed="598167f99c8452b35533"),
     ("tapir", "IsLibraryPartSubtypeOf"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("libraryParts", "results"),
         reviewed="7d3dd6eb0a7b630d7959",
     ),
     ("tapir", "IsUsableGDLString"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("strings", "results"),
         reviewed="24142b07d4c1e03ad359",
     ),
@@ -2071,6 +2321,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "MakePropertyUnavailableForElements"): CommandMetadata(SIZE_BASED, reviewed="2df2e95facab5eb9d05d"),
     ("tapir", "MeasureTexts"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("texts", "measurements"),
         reviewed="b0bf0939448118c5694b",
     ),
@@ -2087,6 +2338,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "ModelToScreen"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("coordinates", "screenPoints"),
         reviewed="7a118774905c6ac89cf6",
     ),
@@ -2427,7 +2679,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reason="Returns the files written, not one result per navigator item.",
         reviewed="c94ae072e34561fb652b",
     ),
-    ("tapir", "ReadFavoritesFile"): CommandMetadata(SIZE_BASED, reviewed="8b597a6f90afc89a8593"),
+    ("tapir", "ReadFavoritesFile"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="8b597a6f90afc89a8593"),
     ("tapir", "RebuildCurrentDatabase"): CommandMetadata(SIZE_BASED, reviewed="3df119b1adbee7a4a74e"),
     ("tapir", "RebuildMEPRoutingElements"): CommandMetadata(
         SIZE_BASED,
@@ -2483,11 +2735,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "RegularizePolygons"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("polygons", "results"),
         reviewed="845da6ce7c7f0afbe5c2",
     ),
     ("tapir", "RegularizePolylines"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("polylines", "results"),
         reviewed="6e36e2c6f36b18c0bad5",
     ),
@@ -2612,6 +2866,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ResetZoom"): CommandMetadata(SIZE_BASED, reviewed="1da08222e87469e0c962"),
     ("tapir", "ResolveNames"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("names", "results"),
         reviewed="2e7976675715cbe15679",
     ),
@@ -2646,12 +2901,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "ScreenToModel"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("screenPoints", "coordinates"),
         reviewed="a74e8293ac034fbfb711",
     ),
-    ("tapir", "SearchFavorites"): CommandMetadata(SIZE_BASED, reviewed="1468291714b495187640"),
-    ("tapir", "SearchLibraryParts"): CommandMetadata(SIZE_BASED, reviewed="375e3051aa2a597601f3"),
-    ("tapir", "SearchProperties"): CommandMetadata(SIZE_BASED, reviewed="ff6921c3747d2f97bdd8"),
+    ("tapir", "SearchFavorites"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="1468291714b495187640"),
+    ("tapir", "SearchLibraryParts"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="375e3051aa2a597601f3"),
+    ("tapir", "SearchProperties"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="ff6921c3747d2f97bdd8"),
     ("tapir", "Set3DCutPlanes"): CommandMetadata(SIZE_BASED, reviewed="71843e110fd24d0af0e6"),
     ("tapir", "Set3DCutawayStatus"): CommandMetadata(SIZE_BASED, reviewed="1fa7c5f36d59dfbe6675"),
     ("tapir", "Set3DDocumentSettings"): CommandMetadata(SIZE_BASED, reviewed="8d2be2928d038ce136f3"),
@@ -2965,6 +3221,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ShowNotificationBubble"): CommandMetadata(SIZE_BASED, reviewed="22ed2e8c72849bc2507c"),
     ("tapir", "SolveStairBaseline"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("stairsData", "solutions"),
         reviewed="1533da759bfbd248819e",
     ),
@@ -2987,7 +3244,10 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="8bd8ccb4837b484b20f4",
     ),
     ("tapir", "TriangulatePolygonsOfElements"): CommandMetadata(
-        SIZE_BASED, positional=Positional("elements", "triangulations"), reviewed="01d61181b09cf28f2282"
+        SIZE_BASED,
+        only_reads=True,
+        positional=Positional("elements", "triangulations"),
+        reviewed="01d61181b09cf28f2282",
     ),
     ("tapir", "TrimElements"): CommandMetadata(SIZE_BASED, reviewed="9a04081e6f3278341685"),
     ("tapir", "UngroupElements"): CommandMetadata(
@@ -3054,164 +3314,207 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("official", "CreateLayout"): CommandMetadata(SIZE_BASED, reviewed="a37c8ee8a19e50d53ef9"),
     ("official", "CreateLayoutSubset"): CommandMetadata(SIZE_BASED, reviewed="389cb71f5828908d575e"),
     ("official", "CreateViewMapFolder"): CommandMetadata(SIZE_BASED, reviewed="bf1a923c543c02db6c30"),
-    ("official", "GetActivePenTables"): CommandMetadata(SIZE_BASED, reviewed="a9afea3199586013e661"),
-    ("official", "GetAllClassificationSystems"): CommandMetadata(SIZE_BASED, reviewed="bebdf6222df3168d3a40"),
-    ("official", "GetAllClassificationsInSystem"): CommandMetadata(SIZE_BASED, reviewed="15679ba11dc203f5a5ba"),
-    ("official", "GetAllPropertyGroupIds"): CommandMetadata(HANDLE_PREFERRED, reviewed="78f12fc254e2a7b00071"),
-    ("official", "GetAllPropertyIds"): CommandMetadata(HANDLE_PREFERRED, reviewed="471eec16ed4e6c48bdac"),
+    ("official", "GetActivePenTables"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="a9afea3199586013e661"),
+    ("official", "GetAllClassificationSystems"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="bebdf6222df3168d3a40"
+    ),
+    ("official", "GetAllClassificationsInSystem"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="15679ba11dc203f5a5ba"
+    ),
+    ("official", "GetAllPropertyGroupIds"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="78f12fc254e2a7b00071"
+    ),
+    ("official", "GetAllPropertyIds"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="471eec16ed4e6c48bdac"
+    ),
     ("official", "GetAllPropertyIdsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "propertyIdsOfElements"),
         reviewed="cc4fef9b2340bb0215d9",
     ),
-    ("official", "GetAllPropertyNames"): CommandMetadata(SIZE_BASED, reviewed="2e6f60c1164a11f6c756"),
-    ("official", "GetAttributeFolderStructure"): CommandMetadata(SIZE_BASED, reviewed="115c415bd0198959e9ac"),
+    ("official", "GetAllPropertyNames"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2e6f60c1164a11f6c756"),
+    ("official", "GetAttributeFolderStructure"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="115c415bd0198959e9ac"
+    ),
     ("official", "GetAttributeFolders"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeFolderIds", "attributeFolders"),
         reviewed="9a149f69c8e03120cdb9",
     ),
     ("official", "GetAttributesIndices"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         outcome_lists=(OutcomeList("attributeIndicesAndGuids"),),
         reason="Index and GUID pairs help translate attribute identifiers. Order not documented, and the Archicad used for testing lacks the command.",
         reviewed="fcc92ced6af7075349fa",
     ),
     ("official", "GetBuiltInContainerNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="afcd1bb7518e9e7076ea",
     ),
     ("official", "GetClassificationItemAvailability"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("classificationItemIds", "classificationItemAvailabilityList"),
         reviewed="66bdffb8e5662422b1d8",
     ),
-    ("official", "GetClassificationSystemIds"): CommandMetadata(HANDLE_PREFERRED, reviewed="60baaf6f3499e7071455"),
+    ("official", "GetClassificationSystemIds"): CommandMetadata(
+        HANDLE_PREFERRED, only_reads=True, reviewed="60baaf6f3499e7071455"
+    ),
     ("official", "GetClassificationSystems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("classificationSystemIds", "classificationSystems"),
         reviewed="14cd7ac2c7433c3006ef",
     ),
     ("official", "GetComponentsOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "componentsOfElements"),
         reviewed="06338aec405a4fb5a928",
     ),
     ("official", "GetCompositeAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="d789f8c4daa0c046bfbf",
     ),
     ("official", "GetDetailNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="ada8e3afb25066d850bc",
     ),
     ("official", "GetDetailsOfClassificationItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("classificationItemIds", "classificationItems"),
         reviewed="31dedd030e6cae918bbb",
     ),
     ("official", "GetDetailsOfProperties"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("properties", "propertyDefinitions"),
         reviewed="155fe4656e560a9e49e4",
     ),
     ("official", "GetDocument3DNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="db7f2ade6070a57ecd07",
     ),
     ("official", "GetElementsRelatedToZones"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("zones", "elementsRelatedToZones"),
         reviewed="068c96decf2c73f258d8",
     ),
     ("official", "GetElevationNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="8a4348f5dcbaf2367b1b",
     ),
     ("official", "GetFillAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="75ebf9cf94f66b7b7e98",
     ),
     ("official", "GetInteriorElevationNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="0af706b0d81bca5a737a",
     ),
     ("official", "GetLayerAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="c0150152b3a228385be5",
     ),
-    ("official", "GetLayoutSettings"): CommandMetadata(SIZE_BASED, reviewed="e18dd61605cfaa9f62f2"),
+    ("official", "GetLayoutSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="e18dd61605cfaa9f62f2"),
     ("official", "GetLineAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="d11a549f2fb5ac172de8",
     ),
     ("official", "GetNavigatorItemsType"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItemIdAndTypeList"),
         reviewed="80c9c1130a5af1770d2e",
     ),
     ("official", "GetPenTableAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="1ade3d6247fd47844a9b",
     ),
-    ("official", "GetProductInfo"): CommandMetadata(SIZE_BASED, reviewed="27236b521c9fcd5512f9"),
+    ("official", "GetProductInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="27236b521c9fcd5512f9"),
     ("official", "GetProfileAttributePreview"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "previewImages"),
         reviewed="36ea5d031469adf86b1b",
     ),
     ("official", "GetPropertyDefinitionAvailability"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("propertyIds", "propertyDefinitionAvailabilityList"),
         reviewed="231bd7afa3348fce38dc",
     ),
     ("official", "GetPropertyGroups"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("propertyGroupIds", "propertyGroups"),
         reviewed="4034acd25feff679e9f4",
     ),
     ("official", "GetPropertyIds"): CommandMetadata(
         HANDLE_PREFERRED,
+        only_reads=True,
         positional=Positional("properties", "properties"),
         reviewed="9b908a47d07ce1889863",
     ),
-    ("official", "GetPublisherSetNames"): CommandMetadata(SIZE_BASED, reviewed="9a0708ae751d2ac9de19"),
+    ("official", "GetPublisherSetNames"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="9a0708ae751d2ac9de19"),
     ("official", "GetSectionNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="7fae98426114b1c3198f",
     ),
     ("official", "GetStoryNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="a8aed15639190177b495",
     ),
     ("official", "GetTypesOfElements"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("elements", "typesOfElements"),
         reviewed="b365fa52884fcc422824",
     ),
     ("official", "GetWorksheetNavigatorItems"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("navigatorItemIds", "navigatorItems"),
         reviewed="072984276a29f5921a88",
     ),
     ("official", "GetZoneCategoryAttributes"): CommandMetadata(
         SIZE_BASED,
+        only_reads=True,
         positional=Positional("attributeIds", "attributes"),
         reviewed="5b732c08c04e6ea028b8",
     ),
-    ("official", "IsAddOnCommandAvailable"): CommandMetadata(SIZE_BASED, reviewed="b89b0a8a0b35e73808b5"),
+    ("official", "IsAddOnCommandAvailable"): CommandMetadata(
+        SIZE_BASED, only_reads=True, reviewed="b89b0a8a0b35e73808b5"
+    ),
     ("official", "MoveNavigatorItem"): CommandMetadata(SIZE_BASED, reviewed="e9c50b5ffe6abd72721d"),
     ("official", "RenameAttributeFolders"): CommandMetadata(
         HANDLE_PREFERRED,

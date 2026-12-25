@@ -60,7 +60,7 @@ async def result_read(
     description=(
         "Filter, join, reshape, count or total retained results with one SQLite select statement, without contacting "
         "Archicad. Returns a new resultHandle and the first rows. Pass its rows to a command with "
-        '{"$handle": resultHandle, "path": ["rows"]}. A Get command leaves out columns it does not take and lists '
+        '{"$handle": resultHandle, "path": ["rows"]}. A command that only reads leaves out columns it does not take and lists '
         "them under ignoredColumns. Any other command refuses them.\n"
         "- tables maps a table name to a retained list. Each item is a row; row is its zero-based position and error "
         "says what failed. Every response with a handle, also from this tool, lists its columns under summary.tables.\n"

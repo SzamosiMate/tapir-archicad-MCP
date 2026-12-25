@@ -82,7 +82,7 @@ Failed items are left out, and every answer returns to the position of its item:
 
 - **Failed items are not sent.** A reference to a list passes its successful items. The result still has a position for every item, and its summary counts the successful, failed, and skipped ones.
 - **Results stay aligned.** An item that was never sent reads as `{"skipped": "upstream_failed"}` in `result_read`. A reference to such an item is refused, and so is one to a null.
-- **Extra fields.** A command whose Archicad name starts with `Get` leaves out fields it does not take and lists them under `summary.ignoredColumns`. All other commands refuse them, because a misspelled field could change what they do.
+- **Extra fields.** A command that only reads leaves out fields it does not take and lists them under `summary.ignoredColumns`. Commands that change something refuse them, because a misspelled field could change what they do.
 - **Other lists.** Some commands do not answer in the order of their input, and some take a second list. Incomplete items of these lists are left out and counted under `summary.notSent`. If a command matches two lists by position, such as elements and their highlight colors, incomplete items would shift the pairs, so the call is refused.
 
 A call that uses a reference always returns a result handle. A handle is a snapshot: after the project changes, read again.
