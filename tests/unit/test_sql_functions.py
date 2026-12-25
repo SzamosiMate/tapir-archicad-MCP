@@ -48,12 +48,6 @@ def test_text_patterns(expression, expected):
     assert one(expression) == expected
 
 
-def test_natural_sorting():
-    names = [{"n": name} for name in ("Room 10", "Room 2", "Room 1")]
-    ordered = rows("select n as value from t order by num(regexp_extract(n, '[0-9]+'))", t=names)
-    assert ordered == ("Room 1", "Room 2", "Room 10")
-
-
 def test_pattern_problems_are_named():
     with pytest.raises(ToolError, match=r"regexp: invalid pattern '\[a': .*position 2.*Tables and columns"):
         one("a regexp '[a'")

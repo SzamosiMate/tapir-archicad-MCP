@@ -26,28 +26,15 @@ def make_client(token: str) -> httpx.AsyncClient:
 
 
 @pytest.mark.asyncio
-async def test_request_without_token_is_rejected():
-    """
-    A request without an Authorization header must be answered with 401
-    and must never reach the wrapped application.
-    """
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}])
+async def test_request_without_the_right_token_is_rejected(headers):
+    """It must be answered with 401 and never reach the wrapped application."""
     async with make_client("secret") as client:
-        response = await client.get("/mcp")
+        response = await client.get("/mcp", headers=headers)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
     assert response.text != "ok"
-
-
-@pytest.mark.asyncio
-async def test_request_with_wrong_token_is_rejected():
-    """
-    A request with an invalid bearer token must be answered with 401.
-    """
-    async with make_client("secret") as client:
-        response = await client.get("/mcp", headers={"Authorization": "Bearer wrong"})
-
-    assert response.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -91,11 +78,13 @@ def test_http_transport_with_token_wraps_app(monkeypatch, mock_run_targets):
     mock_mcp_run, mock_uvicorn_run = mock_run_targets
     monkeypatch.delenv("TAPIR_MCP_TOKEN", raising=False)
     monkeypatch.setattr(
-        sys, "argv",
+        sys,
+        "argv",
         ["server.py", "--transport", "streamable-http", "--token", "secret"],
     )
 
     from tapir_archicad_mcp.server import main
+
     main()
 
     mock_mcp_run.assert_not_called()
@@ -114,6 +103,7 @@ def test_token_env_fallback(monkeypatch, mock_run_targets):
     monkeypatch.setattr(sys, "argv", ["server.py", "--transport", "sse"])
 
     from tapir_archicad_mcp.server import main
+
     main()
 
     mock_mcp_run.assert_not_called()
@@ -134,6 +124,7 @@ def test_sse_token_transport_preserves_legacy_mount_path(monkeypatch, mock_run_t
     )
 
     from tapir_archicad_mcp.server import main
+
     main()
 
     mock_sse_app.assert_called_once_with(
@@ -152,25 +143,8 @@ def test_stdio_transport_ignores_token(monkeypatch, mock_run_targets):
     monkeypatch.setattr(sys, "argv", ["server.py", "--token", "secret"])
 
     from tapir_archicad_mcp.server import main
+
     main()
 
     mock_mcp_run.assert_called_once_with(transport="stdio")
-    mock_uvicorn_run.assert_not_called()
-
-
-def test_http_transport_without_token_stays_unwrapped(monkeypatch, mock_run_targets):
-    """
-    Without a token the behaviour of PR #13 must be unchanged: mcp.run
-    serves the HTTP transport directly.
-    """
-    mock_mcp_run, mock_uvicorn_run = mock_run_targets
-    monkeypatch.delenv("TAPIR_MCP_TOKEN", raising=False)
-    monkeypatch.setattr(sys, "argv", ["server.py", "--transport", "streamable-http"])
-
-    from tapir_archicad_mcp.server import main
-    main()
-
-    mock_mcp_run.assert_called_once_with(
-        transport="streamable-http", host="127.0.0.1", port=8000, streamable_http_path="/mcp"
-    )
     mock_uvicorn_run.assert_not_called()

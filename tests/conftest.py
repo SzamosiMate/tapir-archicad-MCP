@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from multiconn_archicad import ArchicadLocation, Port, ProductInfo, SoloProjectID
+from multiconn_archicad import Port, ProductInfo
 
 import tapir_archicad_mcp.model_configuration  # noqa: F401
 from tapir_archicad_mcp.context import job_store_instance, multi_conn_instance
@@ -40,8 +40,6 @@ class FakeArchicad:
         self._canned_responses: dict[str, dict] = {}
         self.core = SimpleNamespace(post_tapir_command=self._post_tapir_command)
         self.product_info = ProductInfo(version=28, buildNumber=6003, languageCode="USA")
-        self.archicad_location = ArchicadLocation(archicadLocation="/Applications/GRAPHISOFT/Archicad 28/ARCHICAD")
-        self.archicad_id = SoloProjectID(projectName="FakeProject", projectPath="/path/to/fake_project.pln")
 
     def on_tapir_command(self, command: str, response: dict) -> None:
         """Registers the canned response returned for a Tapir command."""
@@ -72,7 +70,6 @@ def fake_archicad():
     multi_conn = SimpleNamespace(
         refresh=SimpleNamespace(all_ports=Mock()),
         connect=SimpleNamespace(all=Mock()),
-        active=headers,
         open_port_headers=headers,
     )
 

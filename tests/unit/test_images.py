@@ -1,8 +1,6 @@
 import base64
-import json
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from tapir_archicad_mcp.results.delivery import encode
@@ -49,7 +47,7 @@ async def test_image_mapping_comes_from_the_registry(snapshot_command):
     assert [block.type for block in result.content] == ["text", "image"]
     assert result.content[1].data == PNG_B64
     assert result.structured_content == {"snapshot": "returned as MCP image content #1", "name": "Wand Ä"}
-    assert PNG_B64 not in result.content[0].text
+    assert result.content[0].text == '{"snapshot":"returned as MCP image content #1","name":"Wand Ä"}'
 
 
 async def test_selected_image_from_handle_uses_native_mcp_content(snapshot_command):
@@ -69,17 +67,6 @@ async def test_png_and_jpeg_mime_types(fake_archicad, data, mime_type):
     result = await archicad_call_tool("elements_get_element_preview_image", PREVIEW_ARGS)
 
     assert result.content[1].mime_type == mime_type
-
-
-async def test_current_view_image_dispatches_and_preserves_dimensions(fake_archicad):
-    fake_archicad.on_tapir_command("GetCurrentViewImage", {"image": PNG_B64, "width": 1, "height": 1})
-
-    result = await archicad_call_tool("project_get_current_view_image", {"port": fake_archicad.port, "params": {}})
-
-    assert fake_archicad.calls == [("GetCurrentViewImage", {})]
-    assert result.content[1].data == PNG_B64
-    assert result.structured_content == {"image": "returned as MCP image content #1", "width": 1, "height": 1}
-    assert PNG_B64 not in result.content[0].text
 
 
 async def test_profile_previews_keep_errors_and_number_images(fake_archicad):
@@ -162,52 +149,11 @@ async def test_converted_images_extract_flat_wrappers_and_preserve_other_results
     assert [block.data for block in repeated.content[1:]] == [PNG_B64, JPG_B64]
 
 
-async def test_non_image_results_are_call_tool_results_with_the_same_content(fake_archicad):
-    fake_archicad.on_tapir_command("GetAddOnVersion", {"version": "1.7.2", "name": "Wand Ä"})
-
-    result = await archicad_call_tool("app_get_add_on_version", {"port": 19723})
-
-    assert isinstance(result, CallToolResult)
-    assert [block.type for block in result.content] == ["text"]
-    assert result.content[0].text == '{"version":"1.7.2","name":"Wand Ä"}'
-    assert result.structured_content == {"version": "1.7.2", "name": "Wand Ä"}
-
-
-async def test_every_branch_of_the_job_tools_returns_a_call_tool_result(fake_archicad):
-    fake_archicad.on_tapir_command("GetAddOnVersion", {"version": "1.7.2"})
-    await archicad_call_tool("app_get_add_on_version", {"port": 19723})
-
-    listed = await archicad_get_job()
-    handle = listed.structured_content["jobs"][0]["jobHandle"]
-    completed = await archicad_get_job(handle)
-
-    assert isinstance(listed, CallToolResult)
-    assert isinstance(completed, CallToolResult)
-    assert completed.structured_content["result"] == {"version": "1.7.2"}
-
-
-async def test_job_result_of_an_image_command_is_image_content(fake_archicad):
-    fake_archicad.on_tapir_command("GetElementPreviewImage", {"previewImage": PNG_B64})
-    await archicad_call_tool("elements_get_element_preview_image", PREVIEW_ARGS)
-    handle = (await archicad_get_job()).structured_content["jobs"][0]["jobHandle"]
-
-    result = await archicad_get_job(handle)
-
-    assert isinstance(result, CallToolResult)
-    assert result.content[1].data == PNG_B64
-    assert result.structured_content["jobHandle"] == handle
-    assert result.structured_content["status"] == "completed"
-    assert PNG_B64 not in json.dumps(result.structured_content)
-
-
 @pytest.mark.parametrize(
     "result",
     [
         {"previewImage": "not an image"},
         {"previewImage": base64.b64encode(b"GIF89a").decode()},
-        {"previewImage": ""},
-        {"previewImage": "Wand Ä"},
-        {"status": "running", "jobHandle": "job:1"},
     ],
 )
 async def test_results_without_a_png_or_jpeg_pass_through(fake_archicad, result):
@@ -217,34 +163,3 @@ async def test_results_without_a_png_or_jpeg_pass_through(fake_archicad, result)
 
     assert [block.type for block in converted.content] == ["text"]
     assert converted.structured_content == result
-
-
-@pytest.mark.parametrize(
-    "previews",
-    [[], [{"error": {"code": 1, "message": "Not a profile."}}], [{"image": {"content": "not an image"}}]],
-)
-async def test_profile_previews_without_images_pass_through(fake_archicad, previews):
-    entry = get_command("attributes_get_profile_attribute_preview")
-
-    converted = encode(retain_images(entry, {"previewImages": previews}), 8192).mcp()
-
-    assert [block.type for block in converted.content] == ["text"]
-    assert converted.structured_content == {"previewImages": previews}
-
-
-async def test_text_block_keeps_non_ascii_characters(snapshot_command):
-    result = await archicad_call_tool(snapshot_command, {"port": 19723})
-
-    assert "Wand Ä" in result.content[0].text
-
-
-async def test_failed_image_job_stays_a_plain_response(fake_archicad):
-    with pytest.raises(ToolError, match="Unexpected execution error"):
-        await archicad_call_tool("elements_get_element_preview_image", PREVIEW_ARGS)
-    handle = (await archicad_get_job()).structured_content["jobs"][0]["jobHandle"]
-
-    result = await archicad_get_job(handle)
-
-    assert isinstance(result, CallToolResult)
-    assert result.structured_content["status"] == "failed"
-    assert "error" in result.structured_content

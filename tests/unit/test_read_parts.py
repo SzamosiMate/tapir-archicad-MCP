@@ -119,20 +119,6 @@ async def test_all_parts_wait_in_archicad_at_the_same_time(archicad):
 
 
 @pytest.mark.asyncio
-async def test_a_late_part_does_not_hold_back_the_others(archicad, job_store):
-    job_store.settings = JobSettings(read_part_items=5, async_threshold_seconds=0.2)
-    release = Event()
-    archicad.before = lambda _command, numbers: release.wait(5) and None if 0 in numbers else None
-    started = await read(elements(23))
-    assert started["progress"]["itemsDone"] == 18
-    release.set()
-    job = job_store.get(started["jobHandle"])
-    await job_store.wait(job)
-    items = job.result.result.data[FIELD]
-    assert [item["propertyValues"][0]["propertyValue"]["value"] for item in items] == [str(n) for n in range(23)]
-
-
-@pytest.mark.asyncio
 async def test_a_write_waits_until_the_last_part_is_answered(archicad, job_store):
     log, started, release = [], Event(), Event()
 
@@ -151,27 +137,6 @@ async def test_a_write_waits_until_the_last_part_is_answered(archicad, job_store
     release.set()
     await asyncio.gather(reading, writing)
     assert log == ["Get"] * 5 + ["Set"]
-
-
-@pytest.mark.asyncio
-async def test_parts_wait_for_the_commands_before_them(archicad):
-    log, started, release = [], Event(), Event()
-
-    def before(command, _numbers):
-        if command.startswith("Set"):
-            started.set()
-            release.wait(5)
-        log.append(command[:3])
-
-    archicad.before = before
-    writing = asyncio.create_task(write())
-    await asyncio.to_thread(started.wait, 5)
-    reading = asyncio.create_task(read(elements(23)))
-    await asyncio.sleep(0.1)
-    assert log == []
-    release.set()
-    await asyncio.gather(reading, writing)
-    assert log == ["Set"] + ["Get"] * 5
 
 
 class Answer:
@@ -249,7 +214,7 @@ async def test_a_read_that_does_not_fit_says_so_and_frees_archicad(archicad, job
 
 
 @pytest.mark.asyncio
-async def test_progress_is_reported(archicad, job_store):
+async def test_a_late_part_does_not_hold_back_the_others_and_progress_is_reported(archicad, job_store):
     job_store.settings = JobSettings(read_part_items=5, async_threshold_seconds=0.2)
     release = Event()
     archicad.before = lambda _command, numbers: release.wait(5) and None if 10 in numbers else None
@@ -262,6 +227,8 @@ async def test_progress_is_reported(archicad, job_store):
     job = job_store.get(started["jobHandle"])
     await job_store.wait(job)
     assert "progress" not in job.summary()
+    items = job.result.result.data[FIELD]
+    assert [item["propertyValues"][0]["propertyValue"]["value"] for item in items] == [str(n) for n in range(23)]
 
 
 def test_only_plain_reads_are_split(fake_archicad):

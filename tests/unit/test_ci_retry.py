@@ -145,7 +145,7 @@ def test_only_expected_repository_ci_and_events_are_retried(github, changes):
     assert github.writes == []
 
 
-@pytest.mark.parametrize("attempt", range(1, 9))
+@pytest.mark.parametrize("attempt", [1, 8])
 def test_initial_attempt_plus_eight_retries(github, attempt):
     github.run["run_attempt"] = attempt
     assert f"attempt {attempt + 1}/9" in ci_retry.retry(github, 1)

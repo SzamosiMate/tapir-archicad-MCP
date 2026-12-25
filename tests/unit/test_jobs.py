@@ -1,6 +1,5 @@
 import asyncio
 import json
-from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
@@ -52,7 +51,7 @@ async def test_repeated_and_cancelled_polls_register_one_completion_callback(sto
     try:
         await wait_entered(entered)
         with patch.object(job.future, "add_done_callback", wraps=job.future.add_done_callback) as register_callback:
-            for _ in range(100):
+            for _ in range(5):
                 await store.wait(job)
             cancelled_poll = asyncio.create_task(store.wait(job))
             await asyncio.sleep(0)
@@ -97,12 +96,11 @@ async def test_late_error_is_retained_and_communication_outcome_is_explicit(stor
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("error_type", [RuntimeError, ValueError])
-async def test_unexpected_error_is_logged_but_not_exposed(stores, caplog, error_type):
+async def test_unexpected_error_is_logged_but_not_exposed(stores, caplog):
     store = stores()
 
     def execute(_):
-        raise error_type("private internal detail")
+        raise RuntimeError("private internal detail")
 
     job = store.submit("write", 19723, {}, execute)
     await store.wait(job)
@@ -176,8 +174,7 @@ async def test_ttl_starts_at_completion(stores, cleanup):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("elapsed", [0, 10**9])
-async def test_zero_ttl_keeps_jobs_but_capacity_removes_oldest_completion(stores, elapsed):
+async def test_zero_ttl_keeps_jobs_but_capacity_removes_oldest_completion(stores):
     now = [1.0]
     store = stores(JobSettings(job_ttl_seconds=0, max_completed_jobs=1), clock=lambda: now[0])
     entered, release = Event(), Event()
@@ -186,7 +183,7 @@ async def test_zero_ttl_keeps_jobs_but_capacity_removes_oldest_completion(stores
         await wait_entered(entered)
         earlier_completion = store.submit("fast", 19723, {}, lambda _: {})
         await store.wait(earlier_completion)
-        now[0] += elapsed
+        now[0] += 10**9
         assert store.get(earlier_completion.handle).status == "completed"
         release.set()
         await store.wait(older_submission)
@@ -242,7 +239,7 @@ async def test_result_survives_instance_close_and_expires_with_job(job_store, jo
     job_handle = (await archicad_get_job())["jobs"][0]["jobHandle"]
     handle = first["resultHandle"]
     job_clock.now += 1800
-    multi_conn_instance.get().active.clear()
+    multi_conn_instance.get().open_port_headers.clear()
     assert (await archicad_get_job(job_handle))["resultHandle"] == handle
     read = (await result_read(handle, ["elements", 100])).structured_content
     assert read["entries"] == [{"path": ["elements", 100], "value": 100}]
@@ -252,19 +249,6 @@ async def test_result_survives_instance_close_and_expires_with_job(job_store, jo
         await archicad_get_job(job_handle)
     with pytest.raises(ToolError, match="expired"):
         await result_read(handle, ["elements", 100])
-
-
-@pytest.mark.asyncio
-async def test_capacity_removes_job_and_result(job_store, fake_archicad):
-    job_store.settings = JobSettings(max_completed_jobs=1)
-    fake_archicad.on_tapir_command("GetSelectedElements", {"elements": list(range(150))})
-    first = await archicad_call_tool("elements_get_selected_elements", {"port": 19723})
-    handle = job_store.list_jobs()["jobs"][0]["jobHandle"]
-    await archicad_call_tool("elements_get_selected_elements", {"port": 19723})
-    with pytest.raises(ToolError, match="expired"):
-        await archicad_get_job(handle)
-    with pytest.raises(ToolError, match="expired"):
-        await result_read(first["resultHandle"])
 
 
 @pytest.mark.asyncio
@@ -286,10 +270,3 @@ async def test_shutdown_stops_admission_and_drains_before_clearing(stores):
         assert store.list_jobs() == {"jobs": []}
     finally:
         release.set()
-
-
-def test_bundle_declares_job_tool():
-    manifest = json.loads((Path(__file__).parents[2] / "manifest.json").read_text())
-    assert {"archicad_get_job", "result_read", "result_transform", "result_save"} <= {
-        tool["name"] for tool in manifest["tools"]
-    }

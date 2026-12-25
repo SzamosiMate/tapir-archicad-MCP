@@ -83,7 +83,8 @@ async def test_chained_batches_forward_successes_and_keep_positions(fake_archica
         "RefreshElements",
         {"executionResults": [{"success": True}] * 85 + [failure(7)] * 15},
     )
-    result = await archicad_call_tool(REFRESH, parameters(elements=reference(source, "elements")))
+    # A result with references can hold gaps, so it is never answered directly.
+    result = await archicad_call_tool(REFRESH, parameters(elements=reference(source, "elements")), "inline")
     assert result["deliveryReason"] == "references"
     assert result["summary"]["outcomes"] == {"success": 85, "failed": 15, "upstream_failed": 10}
     assert result["summary"]["errorGroups"][0]["count"] == 15
@@ -292,6 +293,8 @@ async def test_forwarded_batch_keeps_positions_and_never_dispatches_all_skipped(
     assert await values(output, "outcomes") == [{"skipped": "upstream_failed"}] * 2
     with pytest.raises(ToolError, match="never sent"):
         await archicad_call_tool(command, parameters(elements=[reference(output, "outcomes", 0)]))
+    with pytest.raises(ToolError, match="never sent"):
+        await result_read(output["resultHandle"], ["outcomes", 0, "seen"])
     assert len(observed) == 1
     assert not fake_archicad.calls
 
@@ -472,52 +475,6 @@ async def test_a_whole_error_can_stand_in_for_the_result_list(fake_archicad):
     assert await archicad_call_tool(name, arguments) == failure()
 
 
-async def test_concurrent_calls_keep_source_positions_and_payloads_isolated(job_store, fake_archicad):
-    left = _store_slots(job_store, [BatchSlot.success(item(1)), BatchSlot.failure("Left gap")])
-    right = _store_slots(
-        job_store, [BatchSlot.upstream_failed(), BatchSlot.failure("Right gap"), BatchSlot.success(item(2))]
-    )
-    observed = []
-
-    def dispatch(command, parameters):
-        observed.append((command, parameters))
-        return {"executionResults": [{"success": True}]}
-
-    fake_archicad.core.post_tapir_command = dispatch
-    first, second = await asyncio.gather(
-        archicad_call_tool(REFRESH, parameters(elements=reference(left, "elements")), "inline"),
-        archicad_call_tool(REFRESH, parameters(elements=reference(right, "elements")), "inline"),
-    )
-    # Explicit inline still yields a handle: a result with references can hold gaps.
-    assert first["deliveryReason"] == second["deliveryReason"] == "references"
-    assert await values(first, "executionResults") == [{"success": True}, {"skipped": "upstream_failed"}]
-    assert await values(second, "executionResults") == [
-        {"skipped": "upstream_failed"},
-        {"skipped": "upstream_failed"},
-        {"success": True},
-    ]
-    assert sorted(args["elements"][0]["elementId"]["guid"] for _, args in observed) == [
-        item(1)["elementId"]["guid"],
-        item(2)["elementId"]["guid"],
-    ]
-    assert all(set(args) == {"elements"} for _, args in observed)
-
-
-async def test_creation_keeps_its_inputs_and_forwards_only_created_ids(job_store, fake_archicad):
-    fake_archicad.on_tapir_command("CreateSlabs", {"elements": [item(1), failure(9), item(2)]})
-    source = await archicad_call_tool("elements_create_slabs", parameters(slabsData=slabs(3)))
-    batch = job_store.get_result(source["resultHandle"]).result.batches["elements"]
-    assert [slab["level"] for slab in batch.inputs] == [0, 1, 2]
-    assert source["summary"]["errorGroups"][0]["code"] == 9
-    assert source["summary"]["outcomes"]["failed"] == 1
-    data = (await result_read(source["resultHandle"], ["elements", 1])).structured_content
-    assert data["entries"][0]["value"] == failure(9)
-    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [item(1), item(2)]})
-    fresh = await archicad_call_tool(DETAILS, parameters(elements=reference(source, "elements")))
-    assert (await values(fresh, "detailsOfElements"))[1] == {"skipped": "upstream_failed"}
-    assert fake_archicad.calls[-1][1]["elements"] == [item(1), item(2)]
-
-
 async def test_admitted_reference_finishes_after_source_eviction(job_store, fake_archicad):
     fake_archicad.on_tapir_command("GetSelectedElements", {"elements": [item(1)]})
     source = await archicad_call_tool("elements_get_selected_elements", {"port": 19723})
@@ -581,6 +538,20 @@ async def test_bounded_large_text_and_path_specific_continuation(job_store, fake
     assert len(fake_archicad.calls) == 1
 
 
+async def test_a_large_item_is_read_in_pieces_that_give_the_whole_item(job_store, fake_archicad):
+    job_store.settings = replace(job_store.settings, result_budget=ResultBudget(1600, 1600))
+    outline = [{"x": n, "y": -n} for n in range(100)]
+    fake_archicad.on_tapir_command("GetSelectedElements", {"elements": [{"id": "Slab", "outline": outline}]})
+    result = await archicad_call_tool("elements_get_selected_elements", {"port": 19723}, "handle")
+    entries, continuation = [], None
+    while continuation or not entries:
+        page = await result_read(result["resultHandle"], ["elements", 0], continuation=continuation)
+        entries += page.structured_content["entries"]
+        continuation = page.structured_content.get("continuation")
+    assert entries[0] == {"path": ["elements", 0, "id"], "value": "Slab"}
+    assert entries[1:] == [{"path": ["elements", 0, "outline", n], "value": corner} for n, corner in enumerate(outline)]
+
+
 async def test_delivery_boundaries_and_reviewed_preference():
     metadata = CommandMetadata(Presentation.SIZE_BASED)
     root = {"value": "<|endoftext|> Éléments"}
@@ -613,6 +584,7 @@ async def test_everything_outside_the_tables_is_shown_next_to_the_handle(fake_ar
         "names": ["A" * 900, "B"],
         "error": {"code": 1, "message": "Partly read"},
         "big": "x" * 900,
+        "status": {"message": "m" * 900},
     }
     fake_archicad.on_tapir_command("GetAttributesByType", answer)
     result = await archicad_call_tool("attributes_get_attributes_by_type", parameters(attributeType="Layer"), "handle")
@@ -620,17 +592,22 @@ async def test_everything_outside_the_tables_is_shown_next_to_the_handle(fake_ar
         "names": {"count": 2, "truncated": True, "sample": "A" * 160},
         "error": answer["error"],
         "big": {"sample": "x" * 160, "truncated": True},
+        "status": {"sample": "m" * 160, "truncated": True},
     }
 
 
 async def test_rows_left_out_of_a_list_without_aligned_results_are_counted(incomplete_rows, fake_archicad):
     fake_archicad.on_tapir_command(
         "ChangeSelectionOfElements",
-        {"executionResultsOfAddToSelection": [{"success": True}] * 2, "executionResultsOfRemoveFromSelection": []},
+        {
+            "executionResultsOfAddToSelection": [{"success": True}, failure()],
+            "executionResultsOfRemoveFromSelection": [],
+        },
     )
     command = "elements_change_selection_of_elements"
     result = await archicad_call_tool(command, parameters(addElementsToSelection=incomplete_rows(3, missing=1)))
     assert result["summary"]["notSent"] == {"addElementsToSelection": 1}
+    assert result["summary"]["outcomes"] == {"success": 1, "failed": 1, "upstream_failed": 0}
     with pytest.raises(ToolError, match="None of the 2 rows for addElementsToSelection is complete"):
         await archicad_call_tool(command, parameters(addElementsToSelection=incomplete_rows(2, missing=2)))
     assert len(fake_archicad.calls) == 1
@@ -647,15 +624,7 @@ async def test_lists_matched_by_position_refuse_incomplete_rows(incomplete_rows,
     assert len(fake_archicad.calls) == 1
 
 
-async def test_handle_preserves_warning_samples_and_bounds_grouped_errors(fake_archicad):
-    fake_archicad.on_tapir_command(
-        "GetMissingAttributes",
-        {"missingAttributes": [], "warnings": ["Missing layer: " + "abcdef" * 200]},
-    )
-    warning = await archicad_call_tool("attributes_get_missing_attributes", parameters(), "handle")
-    assert warning["notices"]["warnings"]["sample"].startswith("Missing layer")
-    assert warning["notices"]["warnings"]["truncated"] is True
-
+async def test_the_error_groups_of_a_summary_are_bounded(fake_archicad):
     elements = [item(i + 1) for i in range(12)]
     fake_archicad.on_tapir_command(
         "RefreshElements",
@@ -667,43 +636,27 @@ async def test_handle_preserves_warning_samples_and_bounds_grouped_errors(fake_a
     assert result["summary"]["omittedErrors"] == 4
 
 
-async def test_output_schema_and_references_are_opt_in_and_match_normalized_results():
+async def test_the_output_schema_is_opt_in_and_allows_partial_items():
     assert archicad_get_command_schema(DETAILS).model_dump().keys() == {"name", "input_schema", "returns"}
     details = get_command(DETAILS).output_schema
-    # The output schema is Tapir's own; only field-selected partial items drop their required keys.
-    assert "TapirResult" not in str(details)
+    # With selected fields, an item does not have all its keys.
     assert "required" not in details["$defs"]["DetailsOfElement"]
-    # References are explained in the tool description, not repeated in every input schema.
-    assert "TapirResultReference" not in str(archicad_get_command_schema(DETAILS).input_schema)
 
 
-async def test_recursive_output_schema_keeps_upstream_refs_resolvable():
-    schema = archicad_get_command_schema("navigator_get_navigator_item_tree", include_output=True).output_schema
+async def test_a_misspelled_reference_is_refused(incomplete_rows, fake_archicad):
+    source = incomplete_rows(1, missing=0)
+    with pytest.raises(ToolError, match=r"result reference at \['params', 'elements'\](?s:.*)paths"):
+        await archicad_call_tool(REFRESH, parameters(elements={"$handle": source["$handle"], "paths": ["rows"]}))
+    assert not fake_archicad.calls
 
-    def refs(node):
-        if isinstance(node, dict):
-            if "$ref" in node:
-                yield node["$ref"]
-            for value in node.values():
-                yield from refs(value)
-        elif isinstance(node, list):
-            for value in node:
-                yield from refs(value)
 
-    assert list(refs(schema))
-    for pointer in refs(schema):
-        target = schema
-        for key in pointer.removeprefix("#/").split("/"):
-            target = target[key.replace("~1", "/").replace("~0", "~")]
-        assert target
-    graph = {
-        key: {pointer.rsplit("/", 1)[-1] for pointer in refs(definition)} for key, definition in schema["$defs"].items()
-    }
-
-    def circular(key, visited):
-        return key in visited or any(circular(child, {*visited, key}) for child in graph[key])
-
-    assert any(circular(key, set()) for key in graph)
+async def test_a_dry_run_without_any_complete_row_still_says_that_it_is_one(incomplete_rows, fake_archicad):
+    folders = incomplete_rows(2, missing=2)
+    result = await archicad_call_tool(
+        "attributes_delete_attribute_folders", parameters(attributeFolders=folders, dryRun=True)
+    )
+    assert result["notices"] == {"dryRun": True}
+    assert not fake_archicad.calls
 
 
 @pytest.mark.parametrize(

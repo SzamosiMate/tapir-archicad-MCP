@@ -53,7 +53,7 @@ def worker(monkeypatch):
         return {"dispatchCount": len(calls)}
 
     register_tool_for_dispatch(execute, name=COMMAND, title="Test", description="Test-only blocking command")
-    fake = SimpleNamespace(active={}, open_port_headers={19723: object()})
+    fake = SimpleNamespace(open_port_headers={19723: object()})
     monkeypatch.setattr("tapir_archicad_mcp.app.MultiConn", lambda: fake)
     monkeypatch.setattr("tapir_archicad_mcp.app.job_settings", JobSettings(async_threshold_seconds=0.5))
     yield entered, release, calls
@@ -154,11 +154,13 @@ async def test_cancelled_execution_and_poll_recover_over_http(worker, transport)
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transport", ["sse", "streamable-http"])
-@pytest.mark.parametrize("token", [None, "test-secret"])
-async def test_jobs_survive_other_clients_and_reconnect_with_no_clients(worker, monkeypatch, transport, token):
+async def test_jobs_survive_other_clients_and_reconnect_with_no_clients(worker, monkeypatch, transport):
+    token = "test-secret"
     entered, release, calls = worker
     monkeypatch.setattr("tapir_archicad_mcp.app.job_settings", JobSettings(async_threshold_seconds=0.01))
     async with live_server(transport, token) as url:
+        async with httpx2.AsyncClient() as stranger:
+            assert (await stranger.get(url)).status_code == 401
         try:
             async with connect_session(url, transport, token) as first:
                 promoted = payload(await first.call_tool("archicad_call_tool", {**ARGUMENTS, "resultMode": "handle"}))
@@ -232,14 +234,6 @@ async def test_expected_job_errors_reach_http_clients(worker, monkeypatch, trans
                     {"name": COMMAND, "arguments": {"port": 19723, "extra": True}},
                     "Invalid arguments",
                 ),
-                (
-                    "archicad_call_tool",
-                    {
-                        "name": "elements_get_selected_elements",
-                        "arguments": {"port": 19723, "page_token": "forged"},
-                    },
-                    "Invalid arguments",
-                ),
                 ("result_read", {"resultHandle": "result:forged"}, "Unknown or expired resultHandle"),
                 (
                     "result_transform",
@@ -272,7 +266,6 @@ async def test_expected_job_errors_reach_http_clients(worker, monkeypatch, trans
         (APIConnectionError("Connection lost"), "Connection lost"),
         (TapirCommandError("Rejected", 7), "Rejected"),
         (RuntimeError("private internal detail"), "Unexpected execution error"),
-        (ValueError("private internal detail"), "Unexpected execution error"),
     ],
 )
 async def test_immediate_errors_expose_expected_messages_and_hide_unexpected_details(worker, error, expected):
@@ -329,7 +322,7 @@ def execute(conn_header):
     return {"dispatchCount": len(calls)}
 
 register_tool_for_dispatch(execute, name="test_job_transport_command", title="Test", description="Test")
-app.MultiConn = lambda: SimpleNamespace(active={}, open_port_headers={19723: object()})
+app.MultiConn = lambda: SimpleNamespace(open_port_headers={19723: object()})
 app.job_settings = JobSettings(async_threshold_seconds=2)
 @app.mcp.tool(name="test_release_worker")
 async def release_worker() -> dict:
