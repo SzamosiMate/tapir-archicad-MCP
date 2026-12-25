@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 322" width="540" role="img" aria-labelledby="title desc">
+  <title id="title">A failed item is not sent, and every answer returns to its position</title>
+  <desc id="desc">Five items are stored, and C has failed. A, B, D and E are sent. Their four answers return to positions 1, 2, 4 and 5 of the result. Position 3 is marked as not sent.</desc>
+  <style>
+    text { font: 16px Arial, sans-serif; fill: #17233a; text-anchor: middle; }
+    .head { font-weight: 650; }
+    .item { fill: #d9e7f5; stroke: #3974b1; }
+    .answer { fill: #3974b1; fill-opacity: 0.45; stroke: #3974b1; }
+    .missing { fill: none; stroke: #bf680f; stroke-width: 2; stroke-dasharray: 5 4; }
+    .arrow { fill: none; stroke: #516074; stroke-width: 1.5; }
+    .tip { fill: #516074; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #eff4fc; }
+      .item { fill: #22344c; stroke: #77a9ed; }
+      .answer { fill: #77a9ed; stroke: #77a9ed; }
+      .missing { stroke: #f6a456; }
+      .arrow { stroke: #b7c5d8; }
+      .tip { fill: #b7c5d8; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="tip" /></marker>
+  </defs>
+  <text x="54" y="34" class="head">Stored</text>
+  <text x="198" y="34" class="head">Sent</text>
+  <text x="342" y="34" class="head">Answers</text>
+  <text x="486" y="34" class="head">Result</text>
+  <rect x="6" y="62" width="96" height="38" rx="3" class="item" />
+  <text x="54" y="87">A</text>
+  <rect x="6" y="114" width="96" height="38" rx="3" class="item" />
+  <text x="54" y="139">B</text>
+  <rect x="6" y="166" width="96" height="38" rx="3" class="missing" />
+  <text x="54" y="191">C failed</text>
+  <rect x="6" y="218" width="96" height="38" rx="3" class="item" />
+  <text x="54" y="243">D</text>
+  <rect x="6" y="270" width="96" height="38" rx="3" class="item" />
+  <text x="54" y="295">E</text>
+  <rect x="150" y="62" width="96" height="38" rx="3" class="item" />
+  <text x="198" y="87">A</text>
+  <rect x="294" y="62" width="96" height="38" rx="3" class="answer" />
+  <text x="342" y="87">a</text>
+  <path d="M106 81L144 81" class="arrow" marker-end="url(#tip)" />
+  <path d="M250 81L288 81" class="arrow" marker-end="url(#tip)" />
+  <path d="M394 81L432 81" class="arrow" marker-end="url(#tip)" />
+  <rect x="150" y="114" width="96" height="38" rx="3" class="item" />
+  <text x="198" y="139">B</text>
+  <rect x="294" y="114" width="96" height="38" rx="3" class="answer" />
+  <text x="342" y="139">b</text>
+  <path d="M106 133L144 133" class="arrow" marker-end="url(#tip)" />
+  <path d="M250 133L288 133" class="arrow" marker-end="url(#tip)" />
+  <path d="M394 133L432 133" class="arrow" marker-end="url(#tip)" />
+  <rect x="150" y="166" width="96" height="38" rx="3" class="item" />
+  <text x="198" y="191">D</text>
+  <rect x="294" y="166" width="96" height="38" rx="3" class="answer" />
+  <text x="342" y="191">d</text>
+  <path d="M106 237L144 185" class="arrow" marker-end="url(#tip)" />
+  <path d="M250 185L288 185" class="arrow" marker-end="url(#tip)" />
+  <path d="M394 185L432 237" class="arrow" marker-end="url(#tip)" />
+  <rect x="150" y="218" width="96" height="38" rx="3" class="item" />
+  <text x="198" y="243">E</text>
+  <rect x="294" y="218" width="96" height="38" rx="3" class="answer" />
+  <text x="342" y="243">e</text>
+  <path d="M106 289L144 237" class="arrow" marker-end="url(#tip)" />
+  <path d="M250 237L288 237" class="arrow" marker-end="url(#tip)" />
+  <path d="M394 237L432 289" class="arrow" marker-end="url(#tip)" />
+  <rect x="438" y="62" width="96" height="38" rx="3" class="answer" />
+  <text x="486" y="87">a</text>
+  <rect x="438" y="114" width="96" height="38" rx="3" class="answer" />
+  <text x="486" y="139">b</text>
+  <rect x="438" y="166" width="96" height="38" rx="3" class="missing" />
+  <text x="486" y="191">not sent</text>
+  <rect x="438" y="218" width="96" height="38" rx="3" class="answer" />
+  <text x="486" y="243">d</text>
+  <rect x="438" y="270" width="96" height="38" rx="3" class="answer" />
+  <text x="486" y="295">e</text>
+</svg>
