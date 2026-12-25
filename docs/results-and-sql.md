@@ -81,7 +81,7 @@ Failed items are left out, and every answer returns to the position of its item:
 ![Five stored items, of which C failed. The other four are sent, and their answers return to positions 1, 2, 4 and 5 of the result. Position 3 is marked as not sent.](images/result-positions.svg)
 
 - **Failed items are not sent.** A reference to a list passes its successful items. The result still has a position for every item, and its summary counts the successful, failed, and skipped ones.
-- **Results stay aligned.** An item that was never sent reads as `{"skipped": "upstream_failed"}` in `result_read`. A reference to such an item is refused.
+- **Results stay aligned.** An item that was never sent reads as `{"skipped": "upstream_failed"}` in `result_read`. A reference to such an item is refused, and so is one to a null.
 - **Extra fields.** A command whose Archicad name starts with `Get` leaves out fields it does not take and lists them under `summary.ignoredColumns`. All other commands refuse them, because a misspelled field could change what they do.
 - **Other lists.** Some commands do not answer in the order of their input, and some take a second list. Incomplete items of these lists are left out and counted under `summary.notSent`. If a command matches two lists by position, such as elements and their highlight colors, incomplete items would shift the pairs, so the call is refused.
 
@@ -124,7 +124,7 @@ The response has a new handle, the number of rows, and the first rows. Pass it t
 | 2 | 3e9b… | *null* | *null* | Element not found |
 
 - `row` is the position in the list, starting at 0. `error` says what failed.
-- A row starts with the input that was sent, followed by the fields of its result, so every result knows its element. A result field with the name of a sent one is called `result.<name>`.
+- A row starts with the input that was sent, followed by the fields of its result, so every result knows its element. A result field with the name of a sent one is called `result.<name>`. If a command was given a filter instead of a list, nothing was sent, and the fields keep their names.
 - Column names describe nesting. `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON. Quote these names with backticks.
 - `entryNames` gives the entries of a list inside each item a column of their own. For a property read, give one name per property, in the order they were read. The column holds the value. Other fields get columns such as `fire.propertyValue.status`.
 
@@ -142,7 +142,7 @@ gives items of the shape that the property write expects:
 {"elementId": {"guid": "57b8…"}, "propertyId": {"guid": "<property GUID>"}, "propertyValue": {"value": "REI 90"}}
 ```
 
-A row with a null is incomplete. It is not sent, but keeps its position and is counted as `upstream_failed`. This makes a difference between two cases:
+A row with a null, also one inside a list, is incomplete. It is not sent, but keeps its position and is counted as `upstream_failed`. This makes a difference between two cases:
 
 | In the query | Meaning |
 | --- | --- |
@@ -197,7 +197,7 @@ Arcs stay arcs, even when a cut goes through them, so a result can be written ba
 
 ### Limits
 
-- A query is stopped after 60 seconds by default, or when its tables or its answer need more space than all results may take.
+- A query is stopped after 60 seconds by default, including the time to load its tables, or when its tables or its answer need more space than all results may take.
 - A single value can have up to 10 MB. There is no limit on rows.
 - A text pattern that takes more than a second on one text is stopped.
 

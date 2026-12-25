@@ -45,6 +45,9 @@ def as_argument(value: Any) -> JsonValue:
     """Turn a stored value, including retained images, into a plain JSON argument."""
     if isinstance(value, Gap):
         raise ToolError("The selection contains a position that was never sent to Archicad.")
+    if value is None:
+        # A command reads a null as a field that was left out, and can then do something else, such as skip a dry run.
+        raise ToolError("The selection contains a null. Leave the field out, or select a row that is complete.")
     if isinstance(value, ImageContent):
         return value.data
     if isinstance(value, Mapping):
