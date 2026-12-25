@@ -76,6 +76,10 @@ A reference can replace any value inside `params`, at any depth. This reads the 
 
 `path` holds field names and zero-based indices. Omit it to select the whole result. The server inserts the stored data before validation, so it must have the shape the command expects at that spot.
 
+Failed items are left out, and every answer returns to the position of its item:
+
+![Five stored items, of which C failed. The other four are sent, and their answers return to positions 1, 2, 4 and 5 of the result. Position 3 is marked as not sent.](images/result-positions.svg)
+
 - **Failed items are not sent.** A reference to a list passes its successful items. The result still has a position for every item, and its summary counts the successful, failed, and skipped ones.
 - **Results stay aligned.** An item that was never sent reads as `{"skipped": "upstream_failed"}` in `result_read`. A reference to such an item is refused.
 - **Extra fields.** A command whose Archicad name starts with `Get` leaves out fields it does not take and lists them under `summary.ignoredColumns`. All other commands refuse them, because a misspelled field could change what they do.
