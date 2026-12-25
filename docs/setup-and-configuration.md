@@ -173,7 +173,7 @@ Handle summaries group errors by Archicad code. Counts distinguish failed items 
 Pass the new handle to `properties_set_property_values_of_elements` with `{"$handle": "result:…", "path": ["rows"]}`.
 
 - Every item of the list is a table row. It starts with the input that was sent, followed by the fields of its result. A result field with the name of a sent one is called `result.<name>`. `row` is its position and `error` says what failed.
-- Column names describe nesting: `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON. The names in the `select` build the output items the same way.
+- Column names describe nesting: `elementId.guid` is `guid` inside `elementId`. A name ending in `[]` holds a list as JSON or null, and anything else there is refused. The names in the `select` build the output items the same way.
 - `entryNames` is optional. It names the entries of the list inside each item, so each entry gets a column of its own. For a property read, give one name per property, in the order they were read. The column holds the value; other fields get columns such as `name.propertyValue.status`.
 - `properties_get_property_values_of_elements` returns rounded display text. To calculate, use `properties_get_typed_property_values_of_elements`, which returns exact numbers. Alternatively read with `useSIUnits: true` and convert with `num(x)`.
 - A row containing a null is not sent when the rows are passed to a command. It is counted as `upstream_failed` at its position.
@@ -204,7 +204,8 @@ Pass the new handle to `properties_set_property_values_of_elements` with `{"$han
 - `.xlsx` is for people. A formula has a value only after the file was saved in Excel. An error such as `#N/A` counts as an empty cell.
 - `.db` (SQLite) is for large or lasting data. It can hold several tables, and is queried without loading it.
 - `.csv` is for other programs. All its values are read as text, so use `num(x)` to calculate.
-- The first row of a sheet or CSV file holds the column names. An empty cell is null.
+- The first row of a sheet or CSV file holds the column names. An empty cell is null. An empty row between others keeps its position; empty rows at the end are left out.
+- Join an edited file by GUID, as above. Row numbers no longer match once somebody has sorted, added or deleted rows.
 - An existing file, or table of a `.db` file, is only replaced with `"overwrite": true`.
 - Files need the default `stdio` transport. Over HTTP they are refused, because they would be on the server's computer.
 

@@ -162,7 +162,9 @@ The last row is why undefined values become null when the table is built. They c
 - An outcome list gives rows with inputs and errors. Any other list is flattened as it is, and an object becomes one row.
 - `path` may be omitted when the result has exactly one list. Otherwise the error names the lists.
 - A position that was never sent keeps the input its source knows, and its `error` is `not sent`.
-- When a query result is used as a table, its rows are shown as they are. Its own `row` column, if any, becomes `result.row`.
+- When a query result is used as a table, its rows are shown as they are. Its own `row` column, if any, becomes `result.row`, and `result.result.row` if that name is taken.
+- A column of lists keeps its name with `[]` where a row has null. The text `null`, or any JSON that is not a list, is refused in such a column: sent to a command, it would count as a field that was left out on purpose.
+- The two commands that create classifications return their IDs in a second list. It follows the same input, so its rows show the inputs and skipped positions too. `follows_input` in the metadata says so.
 
 ### 5.3 Engine (`results/query.py`)
 

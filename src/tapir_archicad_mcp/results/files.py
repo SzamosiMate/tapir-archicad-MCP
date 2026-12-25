@@ -115,11 +115,17 @@ def _choose(source: FileTable, names: list[str]) -> str:
 
 
 def _records(path: Path, header: list[str | None], rows: Rows) -> Iterator[dict[str, Any]]:
-    """The rows below the column names. An empty cell is null, and an empty row is left out."""
+    """The rows below the column names. An empty cell is null. Empty rows at the end are left out."""
+    empty = 0
     with _explained(path):
         for row in rows:
-            if any(value is not None for value in row):
-                yield _record(path, header, row)
+            if all(value is None for value in row):
+                empty += 1
+                continue
+            # Between other rows they stay, so that every row keeps its position.
+            yield from (_record(path, header, ()) for _ in range(empty))
+            empty = 0
+            yield _record(path, header, row)
 
 
 def _header(path: Path, row: tuple) -> list[str | None]:

@@ -8,7 +8,7 @@ from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.records import cells, leaves
 from tapir_archicad_mcp.results.sql_functions import SIGNATURES
-from tapir_archicad_mcp.results.tables import Table, item_builder
+from tapir_archicad_mcp.results.tables import Table, item_builder, table_rows
 from tapir_archicad_mcp.tools.custom import result_tools
 
 pytestmark = pytest.mark.asyncio
@@ -99,7 +99,12 @@ async def test_names_of_expressions_are_not_nested():
     [
         ("select a, a from t", "two columns with the same name"),
         ("select a as `a[]`, a from t", "both with and without"),
-        ("select 'x' as `a[]` from t", "must hold JSON"),
+        ("select 'x' as `a[]` from t", "must hold a list"),
+        # As a null, this would be sent as if the field had been left out.
+        ("select 'null' as `a[]` from t", "must hold a list"),
+        ("select '{\"b\": 1}' as `a[]` from t", "must hold a list"),
+        ("select 'null' as `value[]` from t", "must hold a list"),
+        ("select 5 as `a[]` from t", "must hold a list"),
         ("select 5 as `a[]`, x'00' as b from t", "not text, a finite number or null"),
         ("select 9e999 as a from t", "not text, a finite number or null"),
         ("-- nothing", "one select statement"),
@@ -335,6 +340,44 @@ async def test_a_query_result_is_a_table_for_the_next_query(fake_archicad):
         {"row": 0, "result": {"row": 1}, "x": None, "error": "x: no value"},
         {"row": 1, "result": {"row": 0}, "x": "b", "error": None},
     ]
+
+
+async def test_every_select_star_gives_the_earlier_row_numbers_a_name_of_their_own():
+    result = run_query({"t": [{"a": "x"}]}, "select * from t")
+    for _ in range(2):
+        records, _ = table_rows("t", Table.model_validate(table({"resultHandle": "result:local"}, "rows")), result)
+        result = run_query({"t": records}, "select * from t")
+    columns = result.summary["tables"]["rows"]["columns"]
+    assert columns == ["row", "result.result.result.row", "result.result.row", "result.row", "a", "error"]
+    # The listed names are the real ones.
+    records, _ = table_rows("t", Table.model_validate(table({"resultHandle": "result:local"}, "rows")), result)
+    listed = ", ".join(f"`{column}`" for column in columns)
+    assert len(run_query({"t": records}, f"select {listed} from t").data["rows"]) == 1
+
+
+@pytest.mark.parametrize("lists", [("'[1]'", "null"), ("null", "'[]'"), ("null", "null")])
+async def test_a_missing_list_keeps_its_column(lists, fake_archicad):
+    source = await read(fake_archicad, [1], [[value("a")]], 1)
+    sql = " union all ".join(f"select {text} as `tags[]`, {text} as `a.b[]` from t" for text in lists)
+    first = await transform(sql, t=table(source))
+    second = await transform("select * from t", t=table(first))
+    assert first["summary"]["tables"]["rows"]["columns"] == ["row", "tags[]", "a.b[]", "error"]
+    assert second["summary"]["tables"]["rows"]["columns"] == ["row", "result.row", "tags[]", "a.b[]", "error"]
+    expected = [None if text == "null" else json.loads(text.strip("'")) for text in lists]
+    assert [(row["tags"], row["a"]["b"]) for row in second["summary"]["preview"]] == [(x, x) for x in expected]
+
+
+async def test_a_skipped_row_without_its_list_keeps_the_column(fake_archicad):
+    source = await read(fake_archicad, [1, 2], [[value("a")], [value("b")]], 1)
+    outline = """'[{"x": 0, "y": 0}, {"x": 1, "y": 0}, {"x": 1, "y": 1}]'"""
+    sql = f"select 0.5 as level, case row when 0 then {outline} end as `polygonCoordinates[]` from t"
+    slabs = await transform(sql, t=table(source))
+    fake_archicad.on_tapir_command("CreateSlabs", {"elements": [element(5)]})
+    params = {"slabsData": {"$handle": slabs["resultHandle"], "path": ["rows"]}}
+    created = await archicad_call_tool("elements_create_slabs", {"port": PORT, "params": params})
+    preview = (await transform("select * from t", t=table(created)))["summary"]["preview"]
+    assert [len(row["polygonCoordinates"] or ()) for row in preview] == [3, 0]
+    assert [row["error"] for row in preview] == [None, "not sent"]
 
 
 async def test_pairing_by_position_keeps_the_longer_list():

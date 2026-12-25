@@ -19,7 +19,7 @@ from generator_config import TAPIR_CONFIG
 from metadata_check import review_fingerprint, validate_source
 
 from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
-from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
+from tapir_archicad_mcp.results.contracts import CommandMetadata, OutcomeList, Positional, Presentation
 from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
 
 
@@ -83,6 +83,9 @@ def test_metadata_review_detects_added_removed_changed_and_stale_paths():
     exception = replace(contract, positional=None)
     with pytest.raises(ValueError, match="Declare it as positional, or give the reason"):
         validate_source("tapir", commands, document, {("tapir", "Example"): exception})
+    follower = replace(exception, reason="None.", outcome_lists=(OutcomeList("items", follows_input=True),))
+    with pytest.raises(ValueError, match="must be positional"):
+        validate_source("tapir", commands, document, {("tapir", "Example"): follower})
     explained = replace(exception, reason="Returns a matching subset.")
     validate_source("tapir", commands, document, {("tapir", "Example"): explained})
 

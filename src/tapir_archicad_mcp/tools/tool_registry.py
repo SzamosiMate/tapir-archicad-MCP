@@ -179,7 +179,7 @@ def _output_schema(output_model: ModelOrUnion, contract: Positional | None) -> d
 @cache
 def get_list_schemas(name: str) -> dict[str, ListSchema]:
     entry = get_tool_entry(name)
-    return list_schemas(get_tool_output_schema(name), get_tool_input_schema(name), entry.metadata.positional)
+    return list_schemas(get_tool_output_schema(name), get_tool_input_schema(name), entry.metadata)
 
 
 def get_tool_entry(name: str) -> ToolRegistryEntry:

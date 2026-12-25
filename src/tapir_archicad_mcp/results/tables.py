@@ -10,7 +10,7 @@ from typing import Any
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from tapir_archicad_mcp.results.contracts import Positional
+from tapir_archicad_mcp.results.contracts import CommandMetadata
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence, item_error
 from tapir_archicad_mcp.results.records import Columns, cells, column_names, leaves, make_record
 from tapir_archicad_mcp.results.references import Path, ResultReference, select
@@ -147,16 +147,16 @@ def expected_columns(schema: ListSchema) -> list[str]:
     )
 
 
-def list_schemas(output: dict[str, Any], inputs: dict[str, Any], contract: Positional | None) -> dict[str, ListSchema]:
+def list_schemas(output: dict[str, Any], inputs: dict[str, Any], metadata: CommandMetadata) -> dict[str, ListSchema]:
     """The fields of every returned list, from the JSON schemas of a command."""
     schemas = {}
     for part in _alternatives(output, output):
         for field, schema in part.get("properties", {}).items():
             for items in (option["items"] for option in _alternatives(schema, output) if "items" in option):
                 sent = {}
-                if contract is not None and field == contract.output_field:
+                if field in metadata.lists_by_input:
                     parameters = _alternatives(inputs["properties"]["params"], inputs)
-                    lists = [option["properties"].get(contract.input_field, {}) for option in parameters]
+                    lists = [option["properties"].get(metadata.positional.input_field, {}) for option in parameters]
                     sent = _schema_fields([item["items"] for item in lists if "items" in item], inputs)
                 returned = {
                     name: entries
@@ -244,7 +244,13 @@ def _field_path(name: str) -> tuple[str, ...]:
 
 
 def _parse_list(name: str, value: Any) -> Any:
+    if value is None:
+        return None
     try:
-        return None if value is None else json.loads(value)
+        parsed = json.loads(value)
     except (TypeError, ValueError):
-        raise ToolError(f"Column {name!r} must hold JSON, because its name ends in [].") from None
+        parsed = None
+    # The JSON text null is refused too. As a value it would pass for one that was left out on purpose.
+    if not isinstance(parsed, list):
+        raise ToolError(f"Column {name!r} must hold a list as JSON, because its name ends in [].")
+    return parsed

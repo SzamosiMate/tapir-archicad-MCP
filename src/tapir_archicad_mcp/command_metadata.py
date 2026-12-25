@@ -279,14 +279,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateClassificationItems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("newClassificationItems", "executionResults"),
-        outcome_lists=(OutcomeList("classificationItemIds"),),
+        outcome_lists=(OutcomeList("classificationItemIds", follows_input=True),),
         reason="classificationItemIds has the same order; an item whose children failed is an error only in executionResults.",
         reviewed="c8074dba83d1a8a9cbdc",
     ),
     ("tapir", "CreateClassificationSystems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("classificationSystemsWithItems", "executionResults"),
-        outcome_lists=(OutcomeList("classificationSystemIds"),),
+        outcome_lists=(OutcomeList("classificationSystemIds", follows_input=True),),
         reason="classificationSystemIds has the same order; a system whose items failed is an error only in executionResults.",
         reviewed="7e79c9a08e66423c0fca",
     ),
