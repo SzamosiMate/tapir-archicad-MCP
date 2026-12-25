@@ -79,6 +79,12 @@ class Batch:
     outcomes: BatchResult
     inputs: tuple | None = None
 
+    @property
+    def all_skipped(self) -> bool:
+        """There were items, but none can be sent. A list that was empty from the start is for Tapir to answer."""
+        slots = self.outcomes.slots
+        return bool(slots) and not any(slot.is_success for slot in slots)
+
 
 @dataclass(frozen=True)
 class ListSchema:

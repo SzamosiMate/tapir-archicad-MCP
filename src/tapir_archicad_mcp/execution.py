@@ -28,8 +28,7 @@ log = logging.getLogger(__name__)
 def execute(call: PreparedCall, job: Job, settings: JobSettings) -> StoredResult:
     command, axis = call.command, call.axis
     max_bytes = settings.max_result_bytes
-    if axis is not None and axis.outcomes.slots and not any(slot.is_success for slot in axis.outcomes.slots):
-        # Items were given, but none can be sent. A list that was empty from the start is for Tapir to answer.
+    if axis is not None and axis.all_skipped:
         return keep(normalize(command, skipped_response(command, call.params), axis), max_bytes)
 
     if parts := split(call, settings.read_part_items):
