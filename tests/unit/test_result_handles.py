@@ -14,6 +14,7 @@ from tapir_archicad_mcp.results.budget import ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
 from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery_reason
 from tapir_archicad_mcp.results.model import Batch, StoredResult
+from tapir_archicad_mcp.results.references import select
 from tapir_archicad_mcp.results.tables import Table
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
 from tapir_archicad_mcp.tools.custom.result_tools import result_read, result_transform
@@ -107,16 +108,103 @@ async def test_unsent_positions_keep_the_input_their_source_knows(job_store, fak
         assert fake_archicad.calls[-1] == ("RefreshElements", {"elements": [item(1)]})
 
 
-async def test_references_insert_items_unchanged(fake_archicad):
-    """Neither details nor acknowledgements are reduced to the identifiers a command expects."""
+@pytest.fixture
+def rows(incomplete_rows):
+    """A reference to the one row that a list of select expressions gives."""
+
+    async def query(expressions):
+        table = Table.model_validate(incomplete_rows(1, missing=0))
+        return reference(
+            (await result_transform({"t": table}, f"select {expressions} from t")).structured_content, "rows"
+        )
+
+    return query
+
+
+GUIDS = [str(UUID(int=n)) for n in range(1, 4)]
+
+
+async def test_columns_a_command_does_not_take_are_left_out_and_reported(rows, fake_archicad):
+    fake_archicad.on_tapir_command("SetPropertyValuesOfElements", {"executionResults": [{"success": True}]})
+    values = await rows(
+        f"'{GUIDS[0]}' as `elementId.guid`, 'W1' as `elementId.name`, '{GUIDS[1]}' as `propertyId.guid`, "
+        "'REI 90' as `propertyValue.value`, 'K1.03' as zone"
+    )
+    result = await archicad_call_tool(
+        "properties_set_property_values_of_elements", parameters(elementPropertyValues=values)
+    )
+    assert result["summary"]["ignoredColumns"] == {"elementPropertyValues": ["elementId.name", "zone"]}
+    assert fake_archicad.calls[-1][1]["elementPropertyValues"] == [
+        {"elementId": {"guid": GUIDS[0]}, "propertyId": {"guid": GUIDS[1]}, "propertyValue": {"value": "REI 90"}}
+    ]
+
+
+async def test_a_retained_result_is_not_changed_by_leaving_out_columns(fake_archicad):
     fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [{**item(1), "id": "Wall"}]})
     details = await archicad_call_tool(DETAILS, parameters(elements=[item(1)]), "handle")
     fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
+    result = await archicad_call_tool(REFRESH, parameters(elements=reference(details, "detailsOfElements")))
+    assert result["summary"]["ignoredColumns"] == {"elements": ["id"]}
+    assert fake_archicad.calls[-1][1]["elements"] == [item(1)]
+    assert (await values(details, "detailsOfElements"))[0]["id"] == "Wall"
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # Without a field that the command needs, the extra ones are likely to be its misspelled name.
+        "1 as elementID, 'W1' as id",
+        "1 as `elementId.id`, 'W1' as id",
+    ],
+)
+async def test_columns_are_not_left_out_if_the_item_is_still_wrong(fields, rows, fake_archicad):
+    with pytest.raises(ToolError, match=r"(?s)Resolved result references.*extra_forbidden.*params.elements.0.id"):
+        await archicad_call_tool(REFRESH, parameters(elements=await rows(fields)))
+    assert not fake_archicad.calls
+
+
+async def test_an_item_is_never_emptied(rows, fake_archicad):
+    # Every field of these keys is optional, so an empty key would pass.
+    keys = await rows("1 as referenceID")
+    with pytest.raises(ToolError, match="extra_forbidden"):
+        await archicad_call_tool(
+            "mep_delete_mep_preference_table_rows", parameters(tableId={"guid": GUIDS[0]}, keys=keys)
+        )
+    assert not fake_archicad.calls
+
+
+async def test_a_field_that_one_form_of_an_item_takes_is_not_extra(rows, fake_archicad):
+    # A library part is given either by libraryPartName or by elementId, and each form refuses the other's field.
+    fake_archicad.on_tapir_command("GetLibraryPartScripts", {"libraryPartScripts": [failure()]})
+    parts = await rows("'Chair' as libraryPartName, 'K1.03' as zone")
+    result = await archicad_call_tool("library_get_library_part_scripts", parameters(libraryParts=parts))
+    assert result["summary"]["ignoredColumns"] == {"libraryParts": ["zone"]}
+    assert fake_archicad.calls[-1][1]["libraryParts"] == [{"libraryPartName": "Chair"}]
+
+
+async def test_an_item_that_fits_two_forms_is_refused(rows, fake_archicad):
+    targets = await rows(f"'{GUIDS[0]}' as `elementId.guid`, 'Wall' as elementType")
+    with pytest.raises(ToolError, match="extra_forbidden"):
+        await archicad_call_tool("classifications_get_classification_item_visibility", parameters(targets=targets))
+    assert not fake_archicad.calls
+
+
+async def test_fields_written_in_the_call_itself_are_never_left_out(rows, fake_archicad):
+    with pytest.raises(ToolError, match="extra_forbidden"):
+        await archicad_call_tool(REFRESH, parameters(elements=[{**item(1), "id": "Wall"}]))
+    row = await rows(f"'{GUIDS[0]}' as `elementId.guid`, 'W1' as id")
+    with pytest.raises(ToolError, match="extra_forbidden"):
+        await archicad_call_tool(REFRESH, parameters(elements=row, forced=True))
+    assert not fake_archicad.calls
+
+
+async def test_references_insert_the_values_of_items_unchanged(fake_archicad):
+    """An acknowledgement is not turned into the identifier a command expects."""
+    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
     refreshed = await archicad_call_tool(REFRESH, parameters(elements=[item(1)]))
-    for ref in (reference(details, "detailsOfElements"), reference(refreshed, "executionResults")):
-        with pytest.raises(ToolError, match="Resolved result references"):
-            await archicad_call_tool(REFRESH, parameters(elements=ref))
-    assert len(fake_archicad.calls) == 2
+    with pytest.raises(ToolError, match="Resolved result references"):
+        await archicad_call_tool(REFRESH, parameters(elements=reference(refreshed, "executionResults")))
+    assert len(fake_archicad.calls) == 1
 
 
 async def test_nested_refs_and_literal_values_validate_before_dispatch(fake_archicad):
@@ -507,3 +595,16 @@ async def test_recursive_output_schema_keeps_upstream_refs_resolvable():
         return key in visited or any(circular(child, {*visited, key}) for child in graph[key])
 
     assert any(circular(key, set()) for key in graph)
+
+
+@pytest.mark.parametrize(
+    ("path", "message"),
+    [
+        (["rows"], r"at path \['rows'\]. The fields there: \['a', 'b'\]"),
+        (["a", 5], "It is a list of 2, so give an index from 0"),
+        (["b", "x"], "It is a single value"),
+    ],
+)
+async def test_a_wrong_path_says_what_is_there(path, message):
+    with pytest.raises(ToolError, match=message):
+        select({"a": [1, 2], "b": "text"}, path)

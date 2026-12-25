@@ -50,8 +50,8 @@ A dot means "inside". The backticks are needed because of the dot.
 ### Four rules to remember
 
 1. **Null means "no value".** A row containing a null is not sent to a command. It is counted as `upstream_failed`.
-2. **Select only what the command needs.** Extra columns are refused, and `error` is null on good rows, so `select *` would skip all of them. If a join can match several rows, check that no target appears twice.
-3. **Property values are text.** To calculate, read them with `properties_get_typed_property_values_of_elements`, which gives exact numbers in `name.propertyValue.value`. Or read with `useSIUnits: true` and use `num(x)`.
+2. **Do not pass `error` to a command.** It is null on good rows, so `select *` would skip all of them. Other columns that the command does not take, such as an ID you kept for reading, are left out and listed under `ignoredColumns`. Look at that list: a misspelled optional field is in it too. If a join can match several rows, check that no target appears twice.
+3. **Property values are text.** To calculate, read them with `properties_get_typed_property_values_of_elements`, which gives exact numbers. Or read with `useSIUnits: true` and use `num(x)`.
 4. **A handle is a snapshot.** After the model changes, read again.
 
 ## 2. The four tasks you asked for
@@ -358,6 +358,7 @@ select guid as `elementId.guid` from ranked where copy > 1
 | Copy between elements that share a value | `left join … on` that value |
 | Pick a part out of a code | `regexp_extract(name, '[0-9]+')`, and `num(…)` around it to sort or calculate |
 | Find the zone an object is in | `join … on st_contains(outline(…), x, y)` |
+| Find the nearest zone of each object | join them, `min(st_distance(…))` and `group by o.id`: the zone's columns come from the row with the minimum |
 | Merge or cut outlines | `st_union`, `st_difference`, then one row per piece with `json_each` |
 | Connect elements that touch or overlap | the pairs from `elements_get_collisions`, or boxes |
 | Choose a value by a rule | `case when … then … else … end` |
@@ -368,7 +369,7 @@ select guid as `elementId.guid` from ranked where copy > 1
 | Write only the differences | `where new is not old` |
 | Pass two matching lists to one command | `json_group_array(…) as "name[]"`, then `["rows", 0, "name"]` |
 | Know the columns | A command's schema lists them under `returns`, and every read under `summary.tables` |
-| Give the values of a property read their own columns | `"columns": ["fire", "area"]` next to the `$handle` |
+| Give the values of a property read their own columns | `"entryNames": ["fire", "area"]` next to the `$handle` |
 
 ### Shapes
 
@@ -377,6 +378,8 @@ select guid as `elementId.guid` from ranked where copy > 1
 ```sql
 outline(d.`details.polygonOutline[]`, d.`details.polygonArcs[]`, d.`details.holes[]`)
 ```
+
+Fills call the same lists `details.coordinates[]`, `details.arcs[]` and `details.holes[]`.
 
 This merges slabs and returns the fields that `elements_create_slabs` needs, one row for each separate piece:
 
@@ -422,6 +425,7 @@ The details and proposed fixes are in [Tapir bugs to fix](Tapir%20bugs%20to%20fi
 | `GetDetailsOfElements` returns `elementId` one level deeper than its schema says: `{"elementId": {"elementId": {"guid": …}}}` | Read `elementId.elementId.guid`, or get the IDs from `GetElementsByCriteria` |
 | A property created with an empty `availability` is read-only for every element | Copy the availability of a property that works |
 | Creating a property whose name already exists only says "failed to create the property" | Look the name up first |
+| `GetDetailsOfElements` with a filter for objects also returns the stamps of zones | Leave out rows where `details.ownerElementType` is `Zone` |
 | Selecting elements that are hidden in 3D reports success, but selects nothing | Show All in 3D first |
 | Creating a wall that shows on another story can open an "Information" dialog, which blocks all calls until someone closes it | Close it, and the waiting jobs finish by themselves. `SetDialogAutoClose` may prevent it, but was not tested |
 | `SaveCurrentWindowAsImage` does not work in demo mode, because demo mode cannot save | Pictures here are window captures |

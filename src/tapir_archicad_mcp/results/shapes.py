@@ -149,7 +149,10 @@ def _piece(points: list[dict], arcs: list[dict]) -> dict[str, Any]:
 def _read(text: str) -> Shape:
     circles: list[Circle] = []
     try:
-        geometry = shapely.union_all([_polygon(piece, circles) for piece in json.loads(text)])
+        pieces = json.loads(text)
+        # A single piece, as json_each takes it out of a shape, is a shape too.
+        pieces = [pieces] if isinstance(pieces, dict) else pieces
+        geometry = shapely.union_all([_polygon(piece, circles) for piece in pieces])
     except (ValueError, TypeError, KeyError, AttributeError):
         raise ValueError("not a shape. Make one with outline(points, arcs, holes)") from None
     shapely.prepare(geometry)

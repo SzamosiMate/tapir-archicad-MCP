@@ -37,6 +37,7 @@ _PREVIEW_LIST = 10
 _NOCASE = re.compile(
     r"""'[^']*'|"[^"]*"|`[^`]*`|\[[^]]*]|--[^\n]*|/\*(?s:.*?)\*/|(\bcollate\s+nocase\b)""", re.IGNORECASE
 )
+_ORDERED_SUBQUERY = re.compile(r"\(\s*select\b.*\border\s+by\b", re.IGNORECASE | re.DOTALL)
 _ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 
 
@@ -100,7 +101,7 @@ def run_query(
     except (sqlite3.Error, OverflowError) as exc:
         if is_full(exc):
             raise too_large(max_bytes) from None
-        raise ToolError(_explain(failures[0] if failures else str(exc), columns, max_seconds)) from None
+        raise ToolError(_explain(failures[0] if failures else str(exc), sql, columns, max_seconds)) from None
     finally:
         db.close()
 
@@ -112,8 +113,10 @@ def run_query(
         "sources": sources,
         "rowsWithNull": incomplete,
         "nulls": {name: nulls[name] for name in names if name in nulls},
-        "preview": _preview(first),
+        "preview": (preview := _preview(first)),
     }
+    if hidden := count - len(preview):
+        summary["rowsNotInPreview"] = hidden
     return stored(StoredResult({}, summary, schemas={"rows": schema}), storage, ("rows",))
 
 
@@ -153,13 +156,19 @@ def _fetch(db: sqlite3.Connection, sql: str) -> tuple[list[str], Iterator[tuple]
     return names, rows()
 
 
-def _explain(message: str, columns: dict[str, list[str]], max_seconds: float) -> str:
+def _explain(message: str, sql: str, columns: dict[str, list[str]], max_seconds: float) -> str:
     if message == "interrupted":
         return f"The query was stopped after {max_seconds:g} seconds. Check the join conditions."
     if any(text in message for text in ("not authorized", "authorization denied", "cannot modify")):
         return "Only reading is allowed: write one select statement over the given tables."
     if "no such function" in message:
         message += f". Besides SQLite's own functions there are {', '.join(SIGNATURES)}"
+    if "no such column" in message and _ORDERED_SUBQUERY.search(sql):
+        message += (
+            ". If it is a column of the outer query: SQLite cannot use one in the order by of a subquery. Join the "
+            "tables and group by the outer row instead. With a single min(x) or max(x), the other columns come from "
+            "the row that has it"
+        )
     listed = "; ".join(f"{name}: {', '.join(describe_columns(names))}" for name, names in columns.items())
     return f"SQL error: {message}. Tables and columns: {listed}."
 

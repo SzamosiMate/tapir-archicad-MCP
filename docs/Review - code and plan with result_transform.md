@@ -20,7 +20,7 @@ Today a reference can do two hidden things: `view: "inputs"` swaps the results f
 
 Remove both, with `input_identity_fields` (10 commands) and `output_identity_fields` (1 command). Step 7 planned to keep the second one. I now think it should go too, because it is an exception the agent cannot see.
 
-Cost: using a list of details as elements takes one query. Without it, the call is refused and nothing is sent. That error should mention `result_transform`.
+Cost: using a list of details as elements takes one query. Without it, the call is refused and nothing is sent. That error should mention `result_transform`. **Changed later:** fields the command does not take are now left out and reported.
 
 ### B. `result_read` becomes a path and a continuation
 
@@ -49,7 +49,7 @@ The plan stores the submitted properties and adds a contract with two field name
 Positional("elements", "propertyValuesForElements", ("ErrorItem",), cells="propertyValues")
 ```
 
-**Replaced later:** `columns` now names the entries of any list, so the metadata needs no field for it.
+**Replaced later:** `entryNames` (first called `columns`) now names the entries of any list, so the metadata needs no field for it.
 
 A wrong number of names still gives a clear error: "3 properties were read, 2 names given".
 

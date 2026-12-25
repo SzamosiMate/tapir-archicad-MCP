@@ -146,6 +146,8 @@ Integrate preparation bindings with the existing worker-owned execution path. Ke
 
 Apply the success mask of the forwarded batch to the declared controlling list only. Do not infer identity from equal list lengths, especially where duplicates or different orderings are possible.
 
+Fields of inserted data that the command does not take are left out and listed under `summary.ignoredColumns`. The command's own validation decides which these are, so there is no list to maintain. If an item can have one of several forms, a field is only left out if no form takes it. The call is refused as before if anything else is wrong, if an item would be left empty, or if the field was written in the call itself.
+
 Rows left out of any other list cannot appear in the results, so they are counted by argument under `summary.notSent`. If no row of such a list is complete, the command is not called. Lists that the command matches with each other by position accept complete rows only.
 
 Dispatch exactly once using concrete validated parameters. Recognize item errors by their shape: an item with nothing but an `error` and flags failed, and an item with data next to its error is kept and reported as `partial`. Use multiconn's result machinery and project with BatchResult.project_successes. The number of results is checked first: if it is wrong, the command has already run, so its answer is kept with a warning and not matched to the inputs.

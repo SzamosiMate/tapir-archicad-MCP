@@ -337,6 +337,8 @@ def _execute_tool(
             result = keep(result, max_bytes)
     if prepared.not_sent:
         result = replace(result, summary={**result.summary, "notSent": prepared.not_sent})
+    if prepared.ignored:
+        result = replace(result, summary={**result.summary, "ignoredColumns": prepared.ignored})
     return result
 
 

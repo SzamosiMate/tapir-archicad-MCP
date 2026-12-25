@@ -17,6 +17,7 @@ A log of what testing this MCP server uncovered, to be handed to a separate sess
 | 5 | `GetGDLParametersOfElements` | Returns errors that its schema does not allow | Live and in the source |
 | 6 | `CreatePropertyDefinitions` | Does not say that the name already exists | Live and in the source |
 | 7 | `SetPropertyValuesOfElements` | Drops the second value for the same property without an error | Live and in the source |
+| 8 | `GetDetailsOfElements` | The filter also returns zone stamps as objects | Live |
 
 ## 1. `GetDetailsOfElements`: `elementId` is nested twice
 
@@ -107,8 +108,19 @@ Creating a property whose name already exists in the group returns only `failed 
 
 Our server now counts an empty answer to a write as failed, so the dropped value is visible.
 
+## 8. `GetDetailsOfElements`: the filter also returns zone stamps
+
+**Send:** `{"filter": {"types": ["Object"]}, "fields": ["id"]}`
+
+**Returns:** 429 elements. `GetElementsByType` with `Object` returns 369 in the same project. The other 60 are the stamps of the zones.
+
+**Why it matters:** `GetElementsByType` and `GetElementsByCriteria` leave out objects that belong to another element, and their descriptions say so. This command returns them and does not say it. In the agent tests of 24 December 2026 this caused more wrong answers than anything else: agents counted one object too many in every room, or reported the stamps as equipment without a code. The stamps have `ownerElementType: "Zone"`, but nobody looks for that.
+
+**Fix:** leave them out here too, unless they are asked for. At least describe it.
+
 ## Small improvements
 
+- **`level` of slabs has two meanings:** in `CreateSlabs` it is the absolute height, in the details of a slab it is relative to the storey (`zCoordinate` is the absolute height). Two test agents copied `level` from one to the other, and the slab of storey 1 ended up on the ground. The description of either field could say which one it is.
 - **`DeleteNavigatorItems`:** it accepts `dryRun`, but the answer does not say that it was a dry run, as other delete commands do.
 - **`MoveDesignOptionsToAnotherSet`:** a missing `setName` gives two results for one item, because a `continue` is missing (`DesignOptionCommands.cpp:1669`). The schema requires the name, so this only happens without schema validation.
 - **Property without availability:** a property created with an empty `availability` cannot be written on any element. The write error only says it is read-only. The schema description could warn about this.

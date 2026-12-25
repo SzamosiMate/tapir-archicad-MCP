@@ -39,8 +39,10 @@ def value(text):
     return {"propertyValue": {"value": text}}
 
 
-def table(response, *path, columns=None):
-    return {"$handle": response["resultHandle"], "path": list(path)} | ({"columns": columns} if columns else {})
+def table(response, *path, names=None):
+    return {"$handle": response["resultHandle"], "path": list(path)} | (
+        {"entryNames": names} if names is not None else {}
+    )
 
 
 async def transform(sql, **tables):
@@ -96,8 +98,7 @@ async def test_names_of_expressions_are_not_nested():
     ("sql", "message"),
     [
         ("select a, a from t", "two columns with the same name"),
-        ("select a, a as `a.b` from t", "both as a value and as a parent"),
-        ("select a as `a[]`, a from t", "both as a value and as a parent"),
+        ("select a as `a[]`, a from t", "both with and without"),
         ("select 'x' as `a[]` from t", "must hold JSON"),
         ("select 5 as `a[]`, x'00' as b from t", "not text, a finite number or null"),
         ("select 9e999 as a from t", "not text, a finite number or null"),
@@ -116,7 +117,7 @@ async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_pr
         error("Element not found"),
     ]
     source = await read(fake_archicad, [1, 2, 3], answers)
-    result = await transform("select * from walls", walls=table(source, columns=["fire", "area"]))
+    result = await transform("select * from walls", walls=table(source, names=["fire", "area"]))
     columns = ["row", "result.row", "elementId.guid", "fire", "area", "error"]
     assert result["summary"]["tables"] == {"rows": {"rows": 3, "columns": columns}}
     assert result["summary"]["sources"] == {"walls": 3}
@@ -139,7 +140,7 @@ async def test_a_property_read_has_one_row_per_element_and_a_named_column_per_pr
 async def test_property_columns_must_match_the_read(fake_archicad, columns, message):
     source = await read(fake_archicad, [1], [[value("a"), value("b")]])
     with pytest.raises(ToolError, match=message):
-        await transform("select * from walls", walls=table(source, columns=columns))
+        await transform("select * from walls", walls=table(source, names=columns))
 
 
 async def test_without_columns_a_property_read_keeps_its_list(fake_archicad):
@@ -160,11 +161,41 @@ async def test_columns_name_the_entries_of_any_list(fake_archicad):
     name = "classifications_get_classifications_of_elements"
     source = await archicad_call_tool(name, {"port": PORT, "params": params}, "handle")
     sql = "select `use.classificationId.item` as item, fire, error from t"
-    result = await transform(sql, t=table(source, columns=["use", "fire"]))
+    result = await transform(sql, t=table(source, names=["use", "fire"]))
     assert result["summary"]["preview"] == [
         {"item": "i1", "fire": None, "error": "fire: Not classified"},
         {"item": None, "fire": None, "error": "Element not found"},
     ]
+
+
+async def test_a_typed_read_has_its_values_in_the_same_columns(fake_archicad):
+    def typed(status, **more):
+        return {"propertyValue": {"type": "number", "status": status} | more}
+
+    answers = [[typed("normal", value=1.5)], [typed("notAvailable")]]
+    items = [{"propertyValues": cells_} for cells_ in answers]
+    fake_archicad.on_tapir_command("GetTypedPropertyValuesOfElements", {"propertyValuesForElements": items})
+    params = {"elements": [element(1), element(2)], "properties": [prop(1)]}
+    name = "properties_get_typed_property_values_of_elements"
+    source = await archicad_call_tool(name, {"port": PORT, "params": params}, "handle")
+    sql = "select fire, `fire.propertyValue.status` as status from t"
+    result = await transform(sql, t=table(source, names=["fire"]))
+    assert result["summary"]["preview"] == [{"fire": 1.5, "status": "normal"}, {"fire": None, "status": "notAvailable"}]
+    # Both columns also come through select *, although fire cannot be a value and hold the status as well.
+    everything = await transform("select * from t", t=table(source, names=["fire"]))
+    again = await transform(sql, t=table(everything))
+    assert again["summary"]["preview"] == result["summary"]["preview"]
+
+
+async def test_no_entry_names_are_the_same_as_none(fake_archicad):
+    source = await read(fake_archicad, [1], [[value("a")]], 1)
+    result = await transform("select `propertyValues[]` as p from t", t=table(source, names=[]))
+    assert result["summary"]["tables"]["rows"]["rows"] == 1
+
+
+async def test_a_cut_preview_says_how_much_is_missing():
+    assert "rowsNotInPreview" not in run_query({"t": [{"a": 1}] * 20}, "select a from t").summary
+    assert run_query({"t": [{"a": 1}] * 28}, "select a from t").summary["rowsNotInPreview"] == 8
 
 
 async def test_the_list_must_be_named_when_a_result_has_several(fake_archicad):
@@ -173,8 +204,8 @@ async def test_the_list_must_be_named_when_a_result_has_several(fake_archicad):
     with pytest.raises(ToolError, match=r"several lists.*\['a', 'b'\]"):
         await transform("select * from t", t=table(source))
     assert (await transform("select * from t", t=table(source, "b")))["summary"]["preview"][0]["value"] == 2
-    with pytest.raises(ToolError, match="entries of one list inside each item"):
-        await transform("select * from t", t=table(source, "b", columns=["x"]))
+    with pytest.raises(ToolError, match=r"leave entryNames out.*Choose columns in the sql"):
+        await transform("select * from t", t=table(source, "b", names=["x"]))
 
 
 async def test_an_output_field_that_repeats_an_input_field_keeps_both(fake_archicad):
@@ -211,13 +242,13 @@ async def test_a_query_works_the_same_without_data(fake_archicad):
     with pytest.raises(ToolError, match=r"no such column: oops.*t: row, elementId.guid, nr, error"):
         await transform("select oops from t", t=table(none))
     values = await read(fake_archicad, [], [])
-    result = await transform("select fire from t", t=table(values, columns=["fire", "area"]))
+    result = await transform("select fire from t", t=table(values, names=["fire", "area"]))
     assert result["summary"]["preview"] == []
 
 
 async def test_an_optional_field_that_no_item_has_is_null(fake_archicad):
     source = await read(fake_archicad, [1], [[value("60 min")]], properties=1)
-    result = await transform("select fire, `error` from t", t=table(source, columns=["fire"]))
+    result = await transform("select fire, `error` from t", t=table(source, names=["fire"]))
     assert result["summary"]["preview"] == [{"fire": "60 min", "error": None}]
     details = {"detailsOfElements": [{"type": "Wall"}]}
     fake_archicad.on_tapir_command("GetDetailsOfElements", details)
@@ -239,8 +270,8 @@ async def test_a_lookup_copy_sends_complete_rows_and_reports_the_others(fake_arc
     copied = await transform(
         f"""select w.`elementId.guid`, '{guid(905)}' as `propertyId.guid`, z.fire as `propertyValue.value`
         from walls w left join zones z on z.apartment = w.apartment order by w.row""",
-        walls=table(walls, columns=["apartment"]),
-        zones=table(zones, columns=["apartment", "fire"]),
+        walls=table(walls, names=["apartment"]),
+        zones=table(zones, names=["apartment", "fire"]),
     )
     assert copied["deliveryReason"] == "query"
     assert copied["summary"]["rowsWithNull"] == 1 and copied["summary"]["nulls"] == {"propertyValue.value": 1}
@@ -273,7 +304,7 @@ async def test_successfully_written_elements_can_be_passed_on(fake_archicad):
 async def test_nothing_is_sent_when_no_row_is_complete(fake_archicad):
     source = await read(fake_archicad, [1], [[value("<Undefined>")]], 1)
     sql = f"select `elementId.guid`, '{guid(905)}' as `propertyId.guid`, x as `propertyValue.value` from t"
-    prepared = await transform(sql, t=table(source, columns=["x"]))
+    prepared = await transform(sql, t=table(source, names=["x"]))
     calls = len(fake_archicad.calls)
     written = await write(fake_archicad, prepared, [])
     assert len(fake_archicad.calls) == calls
@@ -282,7 +313,7 @@ async def test_nothing_is_sent_when_no_row_is_complete(fake_archicad):
 
 async def test_a_query_result_is_a_table_for_the_next_query(fake_archicad):
     source = await read(fake_archicad, [1, 2], [[value("b")], [value("<Undefined>")]], 1)
-    first = await transform("select row, x, error from t order by row desc", t=table(source, columns=["x"]))
+    first = await transform("select row, x, error from t order by row desc", t=table(source, names=["x"]))
     second = await transform("select * from t", t=table(first))
     # row is the position in this table; the earlier query's own row column is kept next to it.
     assert second["summary"]["preview"] == [
@@ -448,10 +479,10 @@ async def test_the_description_lists_every_extra_function():
 
 async def test_a_client_call_with_plain_json(fake_archicad):
     source = await read(fake_archicad, [1], [[value("a")]], 1)
-    arguments = {"tables": {"walls": table(source, columns=["x"])}, "sql": "select x as value from walls"}
+    arguments = {"tables": {"walls": table(source, names=["x"])}, "sql": "select x as value from walls"}
     result = await mcp.call_tool("result_transform", arguments)
     assert json.loads(result.content[0].text)["summary"]["preview"] == ["a"]
-    for tables in ({"bad name": table(source, columns=["x"])}, {}):
+    for tables in ({"bad name": table(source, names=["x"])}, {}):
         with pytest.raises(ToolError):
             await mcp.call_tool("result_transform", {"tables": tables, "sql": "select 1"})
 
