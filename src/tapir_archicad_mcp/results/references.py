@@ -6,25 +6,20 @@ ordinary validation. For a command that only reads, fields of the inserted data 
 reported.
 """
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot, SlotState
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 
+from tapir_archicad_mcp.command import Command
 from tapir_archicad_mcp.jobs import JobStore
-from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional
+from tapir_archicad_mcp.results.contracts import Positional
 from tapir_archicad_mcp.results.extra_fields import drop_extra_fields
 from tapir_archicad_mcp.results.model import Batch, Gap, StoredResult, as_argument, is_sequence
 from tapir_archicad_mcp.validation_errors import format_validation_error
-
-if TYPE_CHECKING:
-    # The registry module imports the tools package, which imports this module.
-    from tapir_archicad_mcp.tools.tool_registry import ToolRegistryEntry
 
 Index = Annotated[int, Field(strict=True, ge=0)]
 Path = Annotated[list[StrictStr | Index], Field(max_length=64)]
@@ -67,6 +62,9 @@ def _what_is_there(value: Any) -> str:
 
 @dataclass(frozen=True)
 class PreparedCall:
+    """A call that is ready to be sent. It is made once, when everything in it is known."""
+
+    command: Command
     arguments: BaseModel
     axis: Batch | None = None
     # A result built from references is always delivered by handle, so its gaps never reach the agent inline.
@@ -76,8 +74,16 @@ class PreparedCall:
     # Fields of the inserted data that the command does not take, by argument.
     ignored: dict[str, list[str]] = field(default_factory=dict)
 
+    @property
+    def port(self) -> int:
+        return self.arguments.port
 
-def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: JobStore) -> PreparedCall:
+    @property
+    def params(self) -> BaseModel | None:
+        return getattr(self.arguments, "params", None)
+
+
+def prepare_call(command: Command, arguments: dict, store: JobStore) -> PreparedCall:
     resolved: list[tuple] = []
     forwarded: dict[tuple, Batch] = {}
 
@@ -99,28 +105,29 @@ def prepare_call(name: str, entry: ToolRegistryEntry, arguments: dict, store: Jo
     concrete = dict(arguments)
     if "params" in concrete:
         concrete["params"] = resolve(concrete["params"], ("params",))
-    validated, ignored = _validate(name, entry, concrete, resolved)
-    axis = _axis(entry.metadata.positional, concrete.get("params"), forwarded, validated)
+    validated, ignored = _validate(command, concrete, resolved)
+    axis = _axis(command.metadata.positional, concrete.get("params"), forwarded, validated)
     return PreparedCall(
+        command=command,
         arguments=validated,
         axis=axis,
         referenced=bool(resolved),
-        not_sent=_not_sent(name, entry.metadata, forwarded, axis),
+        not_sent=_not_sent(command, forwarded, axis),
         ignored=ignored,
     )
 
 
-def _validate(name: str, entry: ToolRegistryEntry, arguments: dict, resolved: list[tuple]) -> tuple[BaseModel, dict]:
+def _validate(command: Command, arguments: dict, resolved: list[tuple]) -> tuple[BaseModel, dict]:
     try:
-        return entry.arguments_model.model_validate(arguments), {}
+        return command.arguments_model.model_validate(arguments), {}
     except ValidationError as exc:
         # The message is about the data as it came, also if leaving out fields does not help.
-        detail = format_validation_error(name, exc)
+        detail = format_validation_error(command.name, exc)
         # A write needs exact fields. Without a misspelled one it can do something else, such as remove a classification.
-        ignored = drop_extra_fields(arguments, exc, resolved) if entry.metadata.only_reads else {}
+        ignored = drop_extra_fields(arguments, exc, resolved) if command.metadata.only_reads else {}
     if ignored:
         try:
-            return entry.arguments_model.model_validate(arguments), ignored
+            return command.arguments_model.model_validate(arguments), ignored
         except ValidationError:
             pass
     if resolved:
@@ -141,8 +148,8 @@ def _reference(raw: dict, destination: tuple) -> ResultReference:
         raise ToolError(format_validation_error(f"result reference at {list(destination)}", exc)) from None
 
 
-def _not_sent(name: str, metadata: CommandMetadata, forwarded: dict, axis: Batch | None) -> dict[str, int]:
-    counts = {}
+def _not_sent(command: Command, forwarded: dict, axis: Batch | None) -> dict[str, int]:
+    metadata, counts = command.metadata, {}
     for destination, batch in forwarded.items():
         argument = ".".join(str(part) for part in destination[1:])
         total = len(batch.outcomes.slots)
@@ -151,13 +158,13 @@ def _not_sent(name: str, metadata: CommandMetadata, forwarded: dict, axis: Batch
             continue
         if argument in metadata.paired_inputs:
             raise ToolError(
-                f"{name} matches the lists {' and '.join(metadata.paired_inputs)} by position, and {missing} of the "
+                f"{command.name} matches the lists {' and '.join(metadata.paired_inputs)} by position, and {missing} of the "
                 f"{total} rows for {argument} are incomplete. Select only complete rows for every one of these lists."
             )
         if axis is not None and argument == metadata.positional.input_field:
             continue
         if missing == total:
-            raise ToolError(f"None of the {total} rows for {argument} is complete, so {name} was not called.")
+            raise ToolError(f"None of the {total} rows for {argument} is complete, so {command.name} was not called.")
         counts[argument] = missing
     return counts
 

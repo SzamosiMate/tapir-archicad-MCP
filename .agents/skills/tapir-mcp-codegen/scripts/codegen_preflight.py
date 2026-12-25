@@ -414,8 +414,7 @@ def validate_generated(release, configs, expected):
         require(entry.metadata is COMMAND_METADATA[entry.identity], f"Wrong metadata object: {name}")
         if entry.identity[0] == "custom":
             require(entry.output_model is not None, f"Missing custom result schema: {name}")
-            registry.get_tool_input_schema(name)
-            registry.get_tool_output_schema(name)
+            _ = entry.list_schemas  # Builds the input and the output schema too.
     for name, info in expected.items():
         source, title = info["source"], info["title"]
         entry = registry.TOOL_CALLABLE_REGISTRY[name]
@@ -438,8 +437,7 @@ def validate_generated(release, configs, expected):
             ("image_list_field", "image_lists"),
         ):
             require(getattr(entry, attribute) == getattr(config, setting).get(title), f"Wrong {attribute}: {name}")
-        registry.get_tool_input_schema(name)
-        registry.get_tool_output_schema(name)
+        _ = entry.list_schemas  # Builds the input and the output schema too.
     return len(expected)
 
 

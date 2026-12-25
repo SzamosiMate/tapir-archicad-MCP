@@ -1,23 +1,19 @@
 """Large reads in parts, so neither Archicad nor the server has to hold the whole answer at once."""
 
-from __future__ import annotations
-
 import math
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from multiconn_archicad.utilities.results.batch_results import BatchResult
 from pydantic import BaseModel
 
+from tapir_archicad_mcp.command import Command
 from tapir_archicad_mcp.results.model import Batch, ListSchema, OutcomeSummary, StoredResult
 from tapir_archicad_mcp.results.normalize import align, clean, count_outcomes, positional_summary
+from tapir_archicad_mcp.results.references import PreparedCall
 from tapir_archicad_mcp.results.storage import InputSource, Storage, stored
-
-if TYPE_CHECKING:
-    # The registry module imports the tools package, which imports this module.
-    from tapir_archicad_mcp.tools.tool_registry import ToolRegistryEntry
 
 # More commands than this were never seen waiting in Archicad's queue.
 MAX_PARTS = 1000
@@ -32,23 +28,24 @@ class Part:
     start: int
 
 
-def can_split(entry: ToolRegistryEntry) -> bool:
+def can_split(command: Command) -> bool:
     """A command that only reads, and returns nothing but one result per item."""
-    contract, output = entry.metadata.positional, entry.output_model
-    if contract is None or not entry.metadata.only_reads:
+    contract, output = command.metadata.positional, command.output_model
+    if contract is None or not command.metadata.only_reads:
         return False
-    if entry.metadata.paired_inputs or not (isinstance(output, type) and issubclass(output, BaseModel)):
+    if command.metadata.paired_inputs or not (isinstance(output, type) and issubclass(output, BaseModel)):
         return False
     fields = {info.alias or name for name, info in output.model_fields.items()}
     return fields <= {contract.output_field, "cancelled"}
 
 
-def split(entry: ToolRegistryEntry, params: BaseModel, axis: Batch | None, size: int) -> list[Part]:
+def split(call: PreparedCall, size: int) -> list[Part]:
     """Parts with up to `size` items to send, or none if the call is made as it is."""
-    if axis is None or not can_split(entry):
+    axis = call.axis
+    if axis is None or not can_split(call.command):
         return []
-    field = entry.metadata.positional.input_field
-    items = getattr(params, field)
+    field = call.command.metadata.positional.input_field
+    items = getattr(call.params, field)
     size = max(size, math.ceil(len(items) / MAX_PARTS))
     if len(items) <= size:
         return []
@@ -61,7 +58,7 @@ def split(entry: ToolRegistryEntry, params: BaseModel, axis: Batch | None, size:
         # Positions that are not sent belong to the part of the item before them.
         slots = slice(slot_start, slot_end)
         batch = Batch(BatchResult(axis.outcomes.slots[slots]), axis.inputs[slots])
-        part_params = params.model_copy(update={field: items[item_start:sent]})
+        part_params = call.params.model_copy(update={field: items[item_start:sent]})
         parts.append(Part(part_params, batch, slot_start))
 
     for index, slot in enumerate(axis.outcomes.slots):
@@ -76,10 +73,9 @@ def split(entry: ToolRegistryEntry, params: BaseModel, axis: Batch | None, size:
 
 
 def store_parts(
-    entry: ToolRegistryEntry,
+    command: Command,
     parts: list[Part],
     answers: Iterable[tuple[Part, Any]],
-    schemas: Mapping[str, ListSchema],
     max_bytes: int,
     report: Callable[[int, int], None],
 ) -> StoredResult:
@@ -87,7 +83,8 @@ def store_parts(
 
     `report` gets the number of items that were answered so far, and of all items.
     """
-    field = entry.metadata.positional.output_field
+    contract, schemas = command.metadata.positional, command.list_schemas
+    field = contract.output_field
     storage = Storage(max_bytes)
     summary = OutcomeSummary()
     others: dict[str, Any] = {}
@@ -98,8 +95,8 @@ def store_parts(
         done = 0
         report(done, total)
         for part, answer in answers:
-            sent = len(getattr(part.params, entry.metadata.positional.input_field))
-            data = {} if isinstance(answer, Exception) else clean(entry, answer, schemas)
+            sent = len(getattr(part.params, contract.input_field))
+            data = {} if isinstance(answer, Exception) else clean(command, answer)
             values = data.pop(field, None)
             if not isinstance(answer, Exception) and (values is None or len(values) != sent):
                 # Only this part is lost, because the others still line up with their inputs.

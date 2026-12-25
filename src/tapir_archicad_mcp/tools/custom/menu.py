@@ -15,10 +15,11 @@ from multiconn_archicad.models.tapir.commands import GetAppCommandsResult
 from multiconn_archicad.models.tapir.types import AppCommandId
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 
+from tapir_archicad_mcp.command import Command
 from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 from tapir_archicad_mcp.context import get_header
 from tapir_archicad_mcp.tools.custom.search_entry import RankedCommand, SearchEntry
-from tapir_archicad_mcp.tools.tool_registry import CommandArguments, ToolRegistryEntry
+from tapir_archicad_mcp.tools.tool_registry import CommandArguments
 
 MENU_IDENTITY = ("custom", "MenuAction")
 _MENU_ID = re.compile(r"menu_([0-9]{1,10})(?:_([0-9]{1,10})_([0-9]{1,10}))?")
@@ -188,7 +189,7 @@ def _connection_menu(port: int, header: ConnHeader) -> dict[str, MenuEntry]:
     return entries
 
 
-def menu_tool_entry(name: str) -> ToolRegistryEntry:
+def menu_command(name: str) -> Command:
     """Resolve the argument shape offline. Only the target connection can authorize an ID."""
     match = _MENU_ID.fullmatch(name)
     if match:
@@ -196,7 +197,8 @@ def menu_tool_entry(name: str) -> ToolRegistryEntry:
         key = AppCommandId(commandId=command, developerId=developer, productId=product)
         if name == _identifier(key):
             toggle = _is_toggle(key)
-            return ToolRegistryEntry(
+            return Command(
+                name=name,
                 callable=partial(execute_menu, name),
                 params_model=ToggleParameters if toggle else ActionParameters,
                 arguments_model=ToggleArguments if toggle else ActionArguments,

@@ -1,17 +1,12 @@
 """Build MCP tool results: compact JSON text, structured content and native image blocks."""
 
-from __future__ import annotations
-
 import base64
 import json
-from typing import TYPE_CHECKING
 
 from mcp.types import CallToolResult, ImageContent, TextContent
 from pydantic import JsonValue
 
-if TYPE_CHECKING:
-    # The tools package imports this module while it loads.
-    from tapir_archicad_mcp.tools.tool_registry import ToolRegistryEntry
+from tapir_archicad_mcp.command import Command
 
 
 def _image_content(data: JsonValue) -> ImageContent | None:
@@ -30,15 +25,17 @@ def _image_content(data: JsonValue) -> ImageContent | None:
     return None
 
 
-def retain_images(entry: ToolRegistryEntry, result: dict[str, JsonValue]) -> dict:
+def retain_images(command: Command, result: dict[str, JsonValue]) -> dict:
     """Keep supported images as native media nodes inside the stored result."""
     replacements = {}
-    fields = (entry.image_field,) if isinstance(entry.image_field, str) else entry.image_field or ()
+    fields = (command.image_field,) if isinstance(command.image_field, str) else command.image_field or ()
     for field in fields:
         if (image := _image_content(result.get(field))) is not None:
             replacements[field] = image
 
-    list_fields = (entry.image_list_field,) if isinstance(entry.image_list_field, str) else entry.image_list_field or ()
+    list_fields = (
+        (command.image_list_field,) if isinstance(command.image_list_field, str) else command.image_list_field or ()
+    )
     for field in list_fields:
         values = result.get(field)
         if not isinstance(values, list):

@@ -12,7 +12,7 @@ from tapir_archicad_mcp.tools.custom.result_tools import result_read
 from tapir_archicad_mcp.tools.tool_registry import (
     TOOL_CALLABLE_REGISTRY,
     TOOL_DISCOVERY_CATALOG,
-    get_tool_entry,
+    get_command,
     register_tool_for_dispatch,
 )
 
@@ -91,7 +91,7 @@ async def test_profile_previews_keep_errors_and_number_images(fake_archicad):
         ]
     }
 
-    converted = encode(retain_images(get_tool_entry("attributes_get_profile_attribute_preview"), result), 8192).mcp()
+    converted = encode(retain_images(get_command("attributes_get_profile_attribute_preview"), result), 8192).mcp()
 
     assert [block.type for block in converted.content] == ["text", "image", "image"]
     assert [block.data for block in converted.content[1:]] == [PNG_B64, JPG_B64]
@@ -211,7 +211,7 @@ async def test_job_result_of_an_image_command_is_image_content(fake_archicad):
     ],
 )
 async def test_results_without_a_png_or_jpeg_pass_through(fake_archicad, result):
-    entry = get_tool_entry("elements_get_element_preview_image")
+    entry = get_command("elements_get_element_preview_image")
 
     converted = encode(retain_images(entry, result), 8192).mcp()
 
@@ -224,7 +224,7 @@ async def test_results_without_a_png_or_jpeg_pass_through(fake_archicad, result)
     [[], [{"error": {"code": 1, "message": "Not a profile."}}], [{"image": {"content": "not an image"}}]],
 )
 async def test_profile_previews_without_images_pass_through(fake_archicad, previews):
-    entry = get_tool_entry("attributes_get_profile_attribute_preview")
+    entry = get_command("attributes_get_profile_attribute_preview")
 
     converted = encode(retain_images(entry, {"previewImages": previews}), 8192).mcp()
 

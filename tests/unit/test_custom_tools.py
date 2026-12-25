@@ -31,7 +31,7 @@ from tapir_archicad_mcp.tools.custom.models import (
     CommandSchema,
     DiscoveryResult,
 )
-from tapir_archicad_mcp.tools.tool_registry import get_tool_entry, register_tool_for_dispatch
+from tapir_archicad_mcp.tools.tool_registry import get_command, register_tool_for_dispatch
 
 # ============================================================================
 # Helpers & Fixtures
@@ -148,7 +148,7 @@ def test_reregistered_command_keeps_discovery_and_runtime_models_in_sync():
     register_tool_for_dispatch(without_params, name=name, title="Before", description="Before")
     register_tool_for_dispatch(with_params, name=name, title="After", description="After", params_model=Params)
 
-    assert get_tool_entry(name).params_model is Params
+    assert get_command(name).params_model is Params
     discovery_schema = archicad_get_command_schema(name).input_schema
 
     assert discovery_schema["$defs"].keys() == {"Params"}

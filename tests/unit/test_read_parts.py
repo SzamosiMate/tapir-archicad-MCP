@@ -13,13 +13,14 @@ from multiconn_archicad.errors import TapirCommandError
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 from payloads import archicad_call_tool
 
+from tapir_archicad_mcp import execution
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.jobs import JobSettings
 from tapir_archicad_mcp.request_lifecycle import archicad_lock
 from tapir_archicad_mcp.results.model import Batch
 from tapir_archicad_mcp.results.parts import MAX_PARTS, Part, can_split, split
-from tapir_archicad_mcp.tools.custom import functions
-from tapir_archicad_mcp.tools.tool_registry import get_tool_entry
+from tapir_archicad_mcp.results.references import PreparedCall
+from tapir_archicad_mcp.tools.tool_registry import get_command
 
 READ = "properties_get_property_values_of_elements"
 WRITE = "properties_set_property_values_of_elements"
@@ -180,15 +181,15 @@ class Answer:
 def test_answers_that_wait_are_not_in_memory(monkeypatch):
     sent, in_memory = [], WeakSet()
 
-    def dispatch(*_):
+    def send(*_):
         answer = Answer()
         in_memory.add(answer)
         sent.append(1)
         return answer
 
-    monkeypatch.setattr(functions, "_dispatch_command", dispatch)
+    monkeypatch.setattr(execution, "_send", send)
     parts = [Part(None, None, n) for n in range(20)]
-    with closing(functions._send_parts("read", None, {}, 19723, parts)) as answers:
+    with closing(execution._send_parts(None, parts)) as answers:
         received = [next(answers)]
         end = time.monotonic() + 5
         while (len(sent) < 20 or in_memory) and time.monotonic() < end:
@@ -265,7 +266,7 @@ async def test_progress_is_reported(archicad, job_store):
 
 def test_only_plain_reads_are_split(fake_archicad):
     def names(*commands):
-        return [can_split(get_tool_entry(name)) for name in commands]
+        return [can_split(get_command(name)) for name in commands]
 
     assert names(READ, "elements_get_details_of_elements") == [True, True]
     # A write is one undo step, and connections are a second list next to the results.
@@ -274,10 +275,11 @@ def test_only_plain_reads_are_split(fake_archicad):
 
 def test_a_very_long_list_gets_larger_parts_instead_of_more(fake_archicad):
     count = MAX_PARTS * 2 + 1
-    entry = get_tool_entry(READ)
-    params = entry.params_model.model_construct(elements=list(range(count)), properties=[])
+    command = get_command(READ)
+    params = command.params_model.model_construct(elements=list(range(count)), properties=[])
     axis = Batch(BatchResult(tuple(BatchSlot.success(None) for _ in range(count))), tuple(range(count)))
-    parts = split(entry, params, axis, 1)
+    call = PreparedCall(command, command.arguments_model.model_construct(port=19723, params=params), axis)
+    parts = split(call, 1)
     assert len(parts) <= MAX_PARTS
     assert [n for part in parts for n in part.params.elements] == list(range(count))
-    assert split(entry, params, axis, count) == []
+    assert split(call, count) == []

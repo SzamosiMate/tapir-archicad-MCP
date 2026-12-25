@@ -31,7 +31,7 @@ Read these repository sources as needed:
 
 - `scripts/generator_config.py`: dependency-derived metadata URLs, group prefixes, exclusions, and images. Read every inline exclusion reason before deciding which release changes affect it.
 - `scripts/generate_tools.py` and `scripts/format.py`: wrapper generation and formatting.
-- `tool_results.py` and `tools/tool_registry.py` in the runtime package describe image handling and registration.
+- `tool_results.py`, `command.py` and `tools/tool_registry.py` in the runtime package describe image handling, schemas and registration.
 - `tools/custom/functions.py` and `tools/custom/models.py` under the same package when assessing discovery overlap; compare what the agent can retrieve, not merely metadata held internally.
 
 Record the initial pin, installed version, generated command names/config, and staged/untracked paths. Preserve session work as the starting point. Distinguish it from HEAD and from the source release's API; earlier changes in the same chat are not new upstream additions.

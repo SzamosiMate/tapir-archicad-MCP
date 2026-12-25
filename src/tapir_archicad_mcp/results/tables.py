@@ -4,13 +4,11 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator
-from itertools import chain
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from tapir_archicad_mcp.results.contracts import CommandMetadata
 from tapir_archicad_mcp.results.model import ListSchema, StoredResult, is_sequence, item_error
 from tapir_archicad_mcp.results.records import Columns, cells, column_names, leaves, make_record
 from tapir_archicad_mcp.results.references import Path, ResultReference, select
@@ -145,59 +143,6 @@ def expected_columns(schema: ListSchema) -> list[str]:
     return list(
         dict.fromkeys(f"{group}.…" if groups[group := column.split(".")[0]] > 10 else column for column in columns)
     )
-
-
-def list_schemas(output: dict[str, Any], inputs: dict[str, Any], metadata: CommandMetadata) -> dict[str, ListSchema]:
-    """The fields of every returned list, from the JSON schemas of a command."""
-    schemas = {}
-    for part in _alternatives(output, output):
-        for field, schema in part.get("properties", {}).items():
-            for items in (option["items"] for option in _alternatives(schema, output) if "items" in option):
-                sent = {}
-                if field in metadata.lists_by_input:
-                    parameters = _alternatives(inputs["properties"]["params"], inputs)
-                    lists = [option["properties"].get(metadata.positional.input_field, {}) for option in parameters]
-                    sent = _schema_fields([item["items"] for item in lists if "items" in item], inputs)
-                returned = {
-                    name: entries
-                    for name, entries in _schema_fields([items], output).items()
-                    if name.split(".")[0] != "error"
-                }
-                schemas[field] = ListSchema(
-                    sent,
-                    tuple(returned),
-                    {name: tuple(_entry_fields(entries, output)) for name, entries in returned.items() if entries},
-                )
-    return schemas
-
-
-def _entry_fields(entries: list[dict], document: dict[str, Any]) -> dict:
-    options = chain.from_iterable(_alternatives(schema, document) for schema in entries)
-    return _schema_fields([option for option in options if "error" not in option.get("properties", {})], document)
-
-
-def _alternatives(schema: dict[str, Any], document: dict[str, Any]) -> list[dict[str, Any]]:
-    if "$ref" in schema:
-        return _alternatives(document["$defs"][schema["$ref"].rsplit("/", 1)[-1]], document)
-    options = schema.get("anyOf") or schema.get("oneOf")
-    return [part for option in options for part in _alternatives(option, document)] if options else [schema]
-
-
-def _schema_fields(schemas: list[dict], document: dict[str, Any], prefix: str = "", parents: tuple = ()) -> dict:
-    """Dotted names, each with the schemas of its entries if it is a list."""
-    fields: dict[str, list[dict]] = {}
-    for option in chain.from_iterable(_alternatives(schema, document) for schema in schemas):
-        if option.get("type") == "null":
-            continue
-        if option.get("properties") and not any(option is parent for parent in parents):
-            for key, child in option["properties"].items():
-                name = f"{prefix}.{key}" if prefix else key
-                fields |= _schema_fields([child], document, name, (*parents, option))
-        elif option.get("type") == "array":
-            fields.setdefault(f"{prefix or 'value'}[]", []).append(option.get("items", {}))
-        else:
-            fields.setdefault(prefix or "value", [])
-    return fields
 
 
 def _only_list(name: str, result: StoredResult) -> list[str]:
