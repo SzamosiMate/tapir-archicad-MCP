@@ -5,6 +5,7 @@ import sqlite3
 import zipfile
 from contextlib import closing
 from pathlib import Path
+from time import sleep
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -15,7 +16,7 @@ from pydantic import ValidationError
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.jobs import JobSettings
 from tapir_archicad_mcp.results import files
-from tapir_archicad_mcp.results.files import FileTable, open_table, save_table
+from tapir_archicad_mcp.results.files import FileTable, save_table
 from tapir_archicad_mcp.results.query import run_query
 
 GUID = "f18fa98c-bfc2-4e15-8779-3d1e77606a31"
@@ -31,7 +32,7 @@ def save(path, records=ROWS, overwrite=False, **target):
 
 
 def query(sql, path, **target):
-    return list(run_query({"t": open_table(FileTable(file=str(path), **target))}, sql).data["rows"])
+    return list(run_query({"t": FileTable(file=str(path), **target)}, sql).data["rows"])
 
 
 def workbook(path, *rows, sheets=("Sheet",)):
@@ -165,7 +166,7 @@ def test_a_database_holds_several_tables(tmp_path):
     save(path, [{"a": 2}], table="zones")
     with pytest.raises(ToolError, match=r"Choose a table.*'walls', 'zones'"):
         query("select a from t", path)
-    tables = {name: open_table(FileTable(file=str(path), table=name)) for name in ("walls", "ZONES")}
+    tables = {name: FileTable(file=str(path), table=name) for name in ("walls", "ZONES")}
     sql = "select w.a, z.a as b from walls w, zones z"
     assert list(run_query(tables, sql).data["rows"]) == [{"a": 1, "b": 2}]
 
@@ -210,7 +211,7 @@ def test_a_file_without_rows_keeps_its_columns(tmp_path, ending):
         path.write_text("room,net area\n", encoding="utf-8")
     else:
         workbook(path, ["room", "net area"])
-    result = run_query({"t": open_table(FileTable(file=str(path)))}, "select room, `net area` from t")
+    result = run_query({"t": FileTable(file=str(path))}, "select room, `net area` from t")
     assert result.summary["tables"]["rows"] == {"rows": 0, "columns": ["row", "room", "net area", "error"]}
 
 
@@ -247,6 +248,35 @@ def test_empty_rows_at_the_end_are_left_out(tmp_path):
     book = workbook(tmp_path / "a.xlsx", ["a", "b"], [1, 2], [None, None], [None, None])
     (tmp_path / "a.csv").write_text("a,b\n1,2\n,\n\n", encoding="utf-8")
     assert len(query("select a from t", book)) == len(query("select a from t", tmp_path / "a.csv")) == 1
+
+
+@pytest.mark.parametrize("ending", [".csv", ".xlsx"])
+def test_loading_empty_rows_counts_as_query_time(tmp_path, ending):
+    path = tmp_path / f"a{ending}"
+    if ending == ".csv":
+        path.write_text("a,b\n1,2\n" + ",\n" * 200_000, encoding="utf-8")
+    else:
+        # Excel stores the number of a row, so all rows above it are read as empty ones.
+        book = Workbook()
+        book.active.append(["a", "b"])
+        book.active.cell(200_000, 1, 1)
+        book.save(path)
+    with pytest.raises(ToolError, match="Loading table 't' took longer than the 0.05 seconds"):
+        run_query({"t": FileTable(file=str(path))}, "select a from t", max_seconds=0.05)
+    # On Windows, this fails while the file is still open.
+    path.unlink()
+
+
+def test_opening_a_file_counts_as_query_time(tmp_path, monkeypatch):
+    path = workbook(tmp_path / "a.xlsx", ["a"], [1])
+
+    def slow(*args, **kwargs):
+        sleep(0.1)
+        return load_workbook(*args, **kwargs)
+
+    monkeypatch.setattr(files, "load_workbook", slow)
+    with pytest.raises(ToolError, match="Loading table 't' took longer"):
+        run_query({"t": FileTable(file=str(path))}, "select a from t", max_seconds=0.1)
 
 
 def test_formulas_give_the_value_that_excel_stored(tmp_path):

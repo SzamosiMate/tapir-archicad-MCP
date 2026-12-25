@@ -21,7 +21,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from tapir_archicad_mcp.results.database import DatabaseTable, FileRows, Source, fill_table, guid_rule, quote, read_only
+from tapir_archicad_mcp.results.database import DatabaseTable, FileRows, fill_table, guid_rule, quote, read_only, until
 from tapir_archicad_mcp.results.storage import is_full, open_database, too_large
 
 _EXCEL_ROWS, _EXCEL_COLUMNS, _EXCEL_TEXT = 1_048_576, 16_384, 32_767
@@ -83,13 +83,13 @@ def _explained(path: Path) -> Iterator[None]:
 # Reading.
 
 
-def open_table(source: FileTable) -> Source:
-    """A table that is queried where it is, or rows to load."""
+def open_table(source: FileTable, deadline: float) -> DatabaseTable | FileRows:
+    """A table that is queried where it is, or rows to load until the deadline. Empty rows take time too."""
     if source.format == ".db":
         with _explained(source.path):
             return DatabaseTable(source.path, _database_table(source))
     with _explained(source.path):
-        rows = _csv_rows(source) if source.format == ".csv" else _excel_rows(source)
+        rows = until(deadline, _csv_rows(source) if source.format == ".csv" else _excel_rows(source))
         header = _header(source.path, next(rows, ()))
     return FileRows([name for name in header if name], _records(source.path, header, rows))
 

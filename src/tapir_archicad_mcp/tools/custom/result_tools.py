@@ -12,7 +12,7 @@ from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import job_store_instance
 from tapir_archicad_mcp.jobs import Job, JobStore
 from tapir_archicad_mcp.results.delivery import Completion, deliver_job
-from tapir_archicad_mcp.results.files import FileTable, open_table, save_table
+from tapir_archicad_mcp.results.files import FileTable, save_table
 from tapir_archicad_mcp.results.model import StoredResult
 from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.reading import read_result
@@ -113,7 +113,7 @@ async def result_transform(
         sources, possible = {}, {}
         for name, table in tables.items():
             if isinstance(table, FileTable):
-                sources[name] = open_table(table)
+                sources[name] = table
             else:
                 sources[name], possible[name] = table_rows(name, table, results[name])
         limits = store.settings

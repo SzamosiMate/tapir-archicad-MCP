@@ -121,7 +121,7 @@ Every query gets its own temporary database. The tables are filled first, and on
 - `num` returns null for anything that is not a finite number. The `cast` of SQLite would turn `SW-1` into 0.
 - GUID columns use the built-in `nocase`, because Archicad and the sent inputs can write the same GUID differently. A Python function would be too slow for millions of rows, so the accent-aware `collate nocase` of the query runs under another name.
 - `regexp` uses the `regex` package. The `re` module of Python cannot be stopped: a bad pattern on 32 characters still ran after 6 seconds, and would block the whole server.
-- One call of a slow function cannot be interrupted, so the time limit applies after it returns.
+- One call of a slow function cannot be interrupted, so the time limit applies after it returns. The same goes for opening an Excel file. Its rows are checked one by one, also the empty ones.
 - The function list in the tool description is generated from the code that registers the functions.
 
 A lookup over 50,000 rows takes 0.3 s, including building the tables.

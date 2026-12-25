@@ -2,7 +2,8 @@
 
 import re
 import sqlite3
-from collections.abc import Iterable, Mapping
+import time
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from itertools import batched
 from pathlib import Path
@@ -33,8 +34,16 @@ class FileRows:
     records: Iterable[dict[str, Any]]
 
 
-# What a table of a query can be filled from.
-Source = DatabaseTable | FileRows | Iterable[dict[str, Any]]
+class TimeIsUp(Exception):
+    pass
+
+
+def until[Row](deadline: float, rows: Iterable[Row]) -> Iterator[Row]:
+    """SQLite only watches the time while it works itself, not while it is given rows."""
+    for row in rows:
+        if time.monotonic() > deadline:
+            raise TimeIsUp
+        yield row
 
 
 def quote(name: str) -> str:
