@@ -495,8 +495,8 @@ async def test_admitted_reference_finishes_after_source_eviction(job_store, fake
     pending = await archicad_call_tool(DETAILS, parameters(elements=reference(source, "elements")), "handle")
     try:
         assert await asyncio.to_thread(entered.wait, 2)
-        fake_archicad.on_tapir_command("GetAddOnVersion", {"version": "2"})
-        await archicad_call_tool("app_get_add_on_version", {"port": 19723}, "handle")
+        # Another command would wait for this one, but a query does not need Archicad.
+        await asyncio.to_thread(job_store.submit("query", None, {}, lambda _: {}).future.result, 5)
         with pytest.raises(ToolError, match="expired"):
             await result_read(source["resultHandle"])
     finally:

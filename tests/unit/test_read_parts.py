@@ -15,7 +15,7 @@ from payloads import archicad_call_tool
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.jobs import JobSettings
-from tapir_archicad_mcp.request_lifecycle import ArchicadGate
+from tapir_archicad_mcp.request_lifecycle import archicad_lock
 from tapir_archicad_mcp.results.model import Batch
 from tapir_archicad_mcp.results.parts import MAX_PARTS, Part, can_split, split
 from tapir_archicad_mcp.tools.custom import functions
@@ -199,12 +199,10 @@ def test_answers_that_wait_are_not_in_memory(monkeypatch):
     assert all(isinstance(answer, Answer) for _, answer in received)
 
 
-def test_the_gate_is_per_archicad_and_opens_after_an_error():
-    gate = ArchicadGate()
-    with pytest.raises(ValueError), gate.alone(1), gate.shared(2), gate.alone(3):
-        raise ValueError
-    with gate.shared(1), gate.shared(1), gate.shared(3):
-        pass
+def test_every_archicad_has_a_lock_of_its_own():
+    with archicad_lock(1), archicad_lock(2):
+        assert archicad_lock(1).locked()
+    assert not archicad_lock(1).locked()
 
 
 @pytest.mark.asyncio
@@ -241,7 +239,7 @@ async def test_a_read_fails_when_every_part_fails(archicad):
 
 
 @pytest.mark.asyncio
-async def test_a_read_that_does_not_fit_says_so_and_opens_the_gate(archicad, job_store):
+async def test_a_read_that_does_not_fit_says_so_and_frees_archicad(archicad, job_store):
     job_store.settings = JobSettings(read_part_items=500, max_result_bytes=50_000)
     with pytest.raises(ToolError, match=r"has finished in Archicad.*results may take"):
         await read(elements(2000))

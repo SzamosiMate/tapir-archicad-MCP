@@ -25,7 +25,7 @@ from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import get_header, job_store_instance, multi_conn_instance
 from tapir_archicad_mcp.jobs import Job, JobStatus, JobStore
-from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle, archicad_gate
+from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle, archicad_lock
 from tapir_archicad_mcp.results.delivery import ResultMode, complete, deliver
 from tapir_archicad_mcp.results.model import StoredResult
 from tapir_archicad_mcp.results.normalize import normalize, skipped_response
@@ -321,7 +321,7 @@ def _execute_tool(
         call_args["params"] = arguments.params
     if parts := split(tool_entry, call_args.get("params"), axis, store.settings.read_part_items):
         with (
-            archicad_gate.alone(port),
+            archicad_lock(port),
             DispatchLifecycle(name, port, job_handle),
             _answer_can_be_lost(),
             closing(_send_parts(name, tool_entry, call_args, port, parts)) as answers,
@@ -330,7 +330,7 @@ def _execute_tool(
                 tool_entry, parts, answers, schemas, max_bytes, lambda *done: store.report(job_handle, *done)
             )
     else:
-        with archicad_gate.shared(port), DispatchLifecycle(name, port, job_handle):
+        with archicad_lock(port), DispatchLifecycle(name, port, job_handle):
             raw = _dispatch_command(name, tool_entry, call_args, port)
         result = normalize(tool_entry, raw, axis, schemas)
         with _answer_can_be_lost():

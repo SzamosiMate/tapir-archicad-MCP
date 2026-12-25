@@ -91,13 +91,13 @@ Building tables in pure SQL would be about ten times faster, but would need a se
 
 ## Large reads
 
-Archicad answers a call in one piece. A read of more than 5,000 items is therefore sent in parts, and each part is stored as it arrives (`results/parts.py`, and `ArchicadGate` in `request_lifecycle.py`).
+Archicad answers a call in one piece. A read of more than 5,000 items is therefore sent in parts, and each part is stored as it arrives (`results/parts.py`, and `archicad_lock` in `request_lifecycle.py`).
 
 **What is split:** Commands that only read, answer in input order, and return nothing but that list. 204 commands qualify. The metadata says which ones only read (`only_reads`), because the name does not always tell: `GetDefaultDesignOption` creates a temporary slab. Writes are never split, because every call is one undo step.
 
 **All parts are sent at once.** Archicad runs one command at a time and lets the others wait, and nobody can edit the project while it works. So if all parts are waiting before the first one is done, only a command that arrives between them can change the project.
 
-- Commands of this server to the same Archicad are held back until the last part is answered.
+- This server sends one command at a time to each Archicad, or all parts of one read, so its own commands cannot come between them. A lock does this. Letting ordinary commands wait in Archicad's queue instead would be faster, but only for calls that are made at the same time: 20 small reads took 0.18 s instead of 0.54 s, and 20 reads of 100 elements 2.9 s instead of 3.5 s.
 - Commands of other programs can slip in while the parts are being sent. This is accepted.
 - A waiting command cannot be taken back, even if its sender disconnects. So a long read cannot be cancelled.
 - There are never more than 1,000 parts, the longest queue that was tested. A longer list gets larger parts.
