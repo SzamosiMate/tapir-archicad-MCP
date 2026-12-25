@@ -26,6 +26,8 @@ class OutcomeList:
 
     field: str
     unit: str = "item"
+    # A second answer to the items of the positional input, in the same order, such as the IDs of what was created.
+    follows_input: bool = False
 
 
 @dataclass(frozen=True)
@@ -38,3 +40,10 @@ class CommandMetadata:
     outcome_lists: tuple[OutcomeList, ...] = ()
     reason: str = ""
     reviewed: str = ""
+
+    @property
+    def lists_by_input(self) -> tuple[str, ...]:
+        """The returned lists that have one entry for each item of the positional input."""
+        if self.positional is None:
+            return ()
+        return (self.positional.output_field, *(other.field for other in self.outcome_lists if other.follows_input))

@@ -20,7 +20,7 @@ from mcp.types import ImageContent
 from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
 
 from tapir_archicad_mcp.results.model import GAP, Batch, Gap, ListSchema, StoredResult, is_sequence
-from tapir_archicad_mcp.results.records import Columns, leaves, make_record
+from tapir_archicad_mcp.results.records import Columns, item_fields, make_record
 
 _IMAGE = "$image"
 
@@ -83,7 +83,7 @@ class Storage:
         def encoded() -> Iterator[tuple]:
             nonlocal length
             for position, success, sent, item in rows:
-                columns.add(leaves(item) if own_inputs else make_record(sent, item, schema))
+                columns.add(item_fields(item, schema) if own_inputs else make_record(sent, item, schema))
                 yield (
                     position,
                     success,
@@ -169,7 +169,7 @@ class StoredList(Sequence):
 
     def records(self) -> Iterator[dict[str, Any]]:
         for _, sent, item in self._rows():
-            yield leaves(item) if self._info.own_inputs else make_record(sent, item, self.schema)
+            yield item_fields(item, self.schema) if self._info.own_inputs else make_record(sent, item, self.schema)
 
     def batch(self) -> Batch:
         """The outcomes and inputs, loaded for one call. Every item that is not a success counts as failed earlier."""

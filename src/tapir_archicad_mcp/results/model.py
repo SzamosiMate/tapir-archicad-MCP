@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, ClassVar
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -85,6 +86,14 @@ class ListSchema:
     returned: tuple[str, ...] = ()
     # The fields of the entries of each list inside an item.
     entries: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    @cached_property
+    def _fields(self) -> frozenset[str]:
+        return frozenset((*self.sent, *self.returned))
+
+    def null_field(self, field: str) -> str:
+        """A null does not show that a list belongs there. Its column still has the name of the list."""
+        return f"{field}[]" if field not in self._fields and f"{field}[]" in self._fields else field
 
     def column(self, field: str) -> str:
         """A returned field that has the name of a sent one gets a name of its own."""

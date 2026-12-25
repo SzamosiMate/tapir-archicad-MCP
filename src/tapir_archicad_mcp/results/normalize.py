@@ -35,33 +35,35 @@ def normalize(
     entry: ToolRegistryEntry, raw: Any, axis: Batch | None, schemas: Mapping[str, ListSchema]
 ) -> StoredResult:
     data = clean(entry, raw, schemas)
-    batches = {}
-    summary = OutcomeSummary()
-    for declaration in entry.metadata.outcome_lists:
-        if (values := data.get(declaration.field)) is not None:
-            batch = Batch(BatchResult.from_items(_outcomes(declaration.field, values)))
-            batches[declaration.field] = batch
-            count_outcomes(summary, batch, declaration.unit)
+    batches: dict[str, Batch] = {}
+    warnings = []
 
-    contract = entry.metadata.positional
-    # The list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
-    if contract and (raw := data.get(contract.output_field)) is not None:
-        notice = {}
-        if axis is not None and isinstance(raw, list) and len(raw) != (sent := axis.outcomes.count(SlotState.SUCCESS)):
+    def add(field: str, axis: Batch | None) -> None:
+        # A list is absent when the whole response is an error, as ImportAttributesFromProject can answer.
+        if (values := data.get(field)) is None:
+            return
+        sent = axis.outcomes.count(SlotState.SUCCESS) if axis is not None else None
+        if sent is not None and isinstance(values, list) and len(values) != sent:
             # The command has already run, so its answer is kept without matching it to the inputs.
-            notice["warning"] = f"Archicad returned {len(raw)} results for {sent} items; they may not line up."
+            warnings.append(f"Archicad returned {len(values)} {field} for {sent} items; they may not line up.")
             axis = None
-        batch, items = align(contract.output_field, raw, axis)
-        batches[contract.output_field] = batch
-        # The positional summary covers its aligned list only.
-        summary = OutcomeSummary()
-        count_outcomes(summary, batch, "item")
-        return StoredResult(
-            {**data, contract.output_field: items},
-            {**positional_summary(len(items), summary), **notice},
-            batches,
-            schemas,
-        )
+        batches[field], data[field] = align(field, values, axis)
+
+    for declaration in entry.metadata.outcome_lists:
+        add(declaration.field, axis if declaration.follows_input else None)
+    summary = OutcomeSummary()
+    if contract := entry.metadata.positional:
+        add(contract.output_field, axis)
+        if (batch := batches.get(contract.output_field)) is not None:
+            # The positional summary covers its own list only.
+            count_outcomes(summary, batch, "item")
+            notice = {"warning": " ".join(warnings)} if warnings else {}
+            count = len(batch.outcomes.slots)
+            return StoredResult(data, {**positional_summary(count, summary), **notice}, batches, schemas)
+
+    for declaration in entry.metadata.outcome_lists:
+        if (batch := batches.get(declaration.field)) is not None:
+            count_outcomes(summary, batch, declaration.unit)
 
     ordinary: dict[str, Any] = {"kind": "ordinary"}
     if batches:
@@ -78,7 +80,7 @@ def clean(entry: ToolRegistryEntry, raw: Any, schemas: Mapping[str, ListSchema])
     data = json_value(raw) if raw is not None else {}
     if not isinstance(data, dict):
         raise TypeError("Expected an object as the command result.")
-    data = retain_images(entry, data)
+    data = dict(retain_images(entry, data))
     for field, schema in schemas.items():
         # Only items that report success must say something. A read may have nothing to say about an element.
         if "success" in schema.returned and isinstance(data.get(field), list):

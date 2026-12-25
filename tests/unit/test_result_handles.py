@@ -14,6 +14,7 @@ from tapir_archicad_mcp.results.budget import ResultBudget
 from tapir_archicad_mcp.results.contracts import CommandMetadata, Positional, Presentation
 from tapir_archicad_mcp.results.delivery import Completion, ResultMode, delivery_reason
 from tapir_archicad_mcp.results.model import Batch, StoredResult
+from tapir_archicad_mcp.results.query import run_query
 from tapir_archicad_mcp.results.references import select
 from tapir_archicad_mcp.results.tables import Table
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
@@ -295,6 +296,54 @@ async def test_forwarded_batch_keeps_positions_and_never_dispatches_all_skipped(
     assert not fake_archicad.calls
 
 
+def new_classifications(store, rows_with_description):
+    """Rows for new classification items A, B and C. One without a description is not sent."""
+    names = " union all ".join(f"select '{name}' as name" for name in "ABC")
+    listed = ", ".join(f"'{name}'" for name in rows_with_description)
+    sql = (
+        f"select '{UUID(int=9)}' as `classificationSystemId.guid`, name as `classificationItemDetails.id`, "
+        f"name as `classificationItemDetails.name`, case when name in ({listed}) then 'new' end as "
+        f"`classificationItemDetails.description` from ({names})"
+    )
+    job = store.submit("rows", None, {}, lambda _: Completion(run_query({"t": []}, sql), "query", {}))
+    job.future.result(timeout=2)
+    return {"$handle": job.result_handle, "path": ["rows"]}
+
+
+async def test_created_ids_keep_the_position_of_their_inputs(job_store, fake_archicad):
+    create = "classifications_create_classification_items"
+    rows = new_classifications(job_store, "AC")
+    created = item(3, "classificationItem")
+    # C exists, although one of its children failed.
+    answer = {"executionResults": [failure(), failure()], "classificationItemIds": [failure(), created]}
+    fake_archicad.on_tapir_command("CreateClassificationItems", answer)
+    result = await archicad_call_tool(create, parameters(newClassificationItems=rows))
+    assert len(fake_archicad.calls[-1][1]["newClassificationItems"]) == 2
+    assert await values(result, "classificationItemIds") == [failure(), {"skipped": "upstream_failed"}, created]
+    tables = {"t": Table.model_validate(reference(result, "classificationItemIds"))}
+    sql = "select `classificationItemDetails.name` as name, `classificationItemId.guid` as id, error from t"
+    joined = (await result_transform(tables, sql)).structured_content["summary"]["preview"]
+    assert joined == [
+        {"name": "A", "id": None, "error": "Unavailable item"},
+        {"name": "B", "id": None, "error": "not sent"},
+        {"name": "C", "id": str(UUID(int=3)), "error": None},
+    ]
+
+    # Each list is checked on its own.
+    fake_archicad.on_tapir_command("CreateClassificationItems", {**answer, "classificationItemIds": [created]})
+    result = await archicad_call_tool(create, parameters(newClassificationItems=rows))
+    assert (
+        result["summary"]["warning"] == "Archicad returned 1 classificationItemIds for 2 items; they may not line up."
+    )
+    assert [len(await values(result, name)) for name in answer] == [3, 1]
+
+    # Without any item to send, both lists only have gaps.
+    calls = len(fake_archicad.calls)
+    result = await archicad_call_tool(create, parameters(newClassificationItems=new_classifications(job_store, "")))
+    assert [await values(result, name) for name in answer] == [[{"skipped": "upstream_failed"}] * 3] * 2
+    assert len(fake_archicad.calls) == calls
+
+
 async def test_an_empty_input_list_is_answered_by_tapir(fake_archicad):
     """Some commands return more than their list, so an empty one is not answered here."""
     fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": []})
@@ -309,7 +358,7 @@ async def test_a_wrong_number_of_results_keeps_the_answer_but_not_the_inputs(job
     )
     fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
     result = await archicad_call_tool(REFRESH, parameters(elements=reference(origin, "elements")))
-    assert result["summary"]["warning"] == "Archicad returned 1 results for 2 items; they may not line up."
+    assert result["summary"]["warning"] == "Archicad returned 1 executionResults for 2 items; they may not line up."
     assert result["summary"]["outcomes"] == {"success": 1, "failed": 0, "upstream_failed": 0}
     assert await values(result, "executionResults") == [{"success": True}]
     assert job_store.get_result(result["resultHandle"]).result.batches["executionResults"].inputs is None

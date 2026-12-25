@@ -48,15 +48,20 @@ def cells(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def item_fields(item: Any, schema: ListSchema) -> dict[str, Any]:
+    """The leaves of an item, with the same names whether a list is there or null."""
+    return {schema.null_field(name) if value is None else name: value for name, value in _leaves(item, "")}
+
+
 def make_record(sent: Any, item: Any, schema: ListSchema) -> dict[str, Any]:
     """The input that was sent, the fields of its result, and its error."""
-    record = leaves(sent) if sent is not None else {}
+    record = item_fields(sent, schema) if sent is not None else {}
     if isinstance(item, Gap):
         return record | {"error": "not sent"}
     error = item_error(item)
     if error is not None:
         item = {key: value for key, value in item.items() if key != "error"}
-    record |= {schema.column(name): value for name, value in _leaves(item, "")}
+    record |= {schema.column(name): value for name, value in item_fields(item, schema).items()}
     return record if error is None else record | {"error": error["message"]}
 
 
@@ -75,7 +80,7 @@ class Columns:
         if record.get("error") is None:
             self.good = True
             for name, value in record.items():
-                if name.endswith("[]") and not self.lists.get(name):
+                if name.endswith("[]") and value is not None and not self.lists.get(name):
                     self.lists[name] = is_sequence(value) and any(map(_has_fields, value))
 
 
@@ -89,4 +94,9 @@ def _has_fields(entry: Any) -> bool:
 
 def column_names(fields: Mapping[str, Any]) -> list[str]:
     """Every table has its own row and error, so a field that is called row is renamed."""
-    return ["row", *("result.row" if name.lower() == "row" else name for name in fields if name != "error"), "error"]
+    taken = {name.lower() for name in fields}
+    row = "result.row"
+    # A second select * finds the row of the first one already renamed.
+    while row in taken:
+        row = f"result.{row}"
+    return ["row", *(row if name.lower() == "row" else name for name in fields if name != "error"), "error"]

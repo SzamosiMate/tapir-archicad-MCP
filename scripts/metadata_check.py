@@ -119,6 +119,8 @@ def validate_command(name: str, command: dict, document: dict, metadata: Command
         raise ValueError("Results follow the input list by default. Declare it as positional, or give the reason.")
     for outcome in metadata.outcome_lists:
         _array_items(output, outcome.field, document)
+        if outcome.follows_input and not metadata.positional:
+            raise ValueError(f"{outcome.field!r} follows the input, so the command must be positional.")
     if len(metadata.paired_inputs) == 1:
         raise ValueError("Paired inputs are at least two lists.")
     for field in metadata.paired_inputs:

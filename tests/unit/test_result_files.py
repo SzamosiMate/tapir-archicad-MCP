@@ -227,11 +227,26 @@ def test_excel_values_become_what_a_query_expects(tmp_path):
         [None] * 8,
         [None, None, None, None, None, 4, 1.5],
     )
-    first, second = query("select * from t", path)
+    first, empty, second = query("select * from t", path)
     assert first["day"] == "2026-12-24" and first["moment"] == "2026-12-24 08:30:00" and first["time"] == "08:30:00"
     assert (first["yes"], first["missing"], first["whole"], first["mixed"]) == (1, None, 3, 3.0)
     assert type(first["whole"]) is int and type(first["mixed"]) is float
-    assert (second["row"], second["whole"]) == (1, 4)
+    assert (empty["row"], empty["whole"]) == (1, None)
+    assert (second["row"], second["whole"]) == (2, 4)
+
+
+@pytest.mark.parametrize("ending", [".db", ".xlsx", ".csv"])
+def test_an_empty_row_keeps_the_position_of_the_others(tmp_path, ending):
+    save(tmp_path / f"a{ending}", [{"code": code} for code in (None, "A", None, None, "B")])
+    assert [row["code"] for row in query("select code from t order by row", tmp_path / f"a{ending}")] == [
+        *(None, "A", None, None, "B")
+    ]
+
+
+def test_empty_rows_at_the_end_are_left_out(tmp_path):
+    book = workbook(tmp_path / "a.xlsx", ["a", "b"], [1, 2], [None, None], [None, None])
+    (tmp_path / "a.csv").write_text("a,b\n1,2\n,\n\n", encoding="utf-8")
+    assert len(query("select a from t", book)) == len(query("select a from t", tmp_path / "a.csv")) == 1
 
 
 def test_formulas_give_the_value_that_excel_stored(tmp_path):

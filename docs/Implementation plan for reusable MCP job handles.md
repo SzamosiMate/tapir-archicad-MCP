@@ -352,6 +352,7 @@ Measured with 200,000 elements and five properties, one million values:
 - The column names are written as they are, such as `elementId.guid`, so a loaded table can be passed to a command.
 - All columns except `row` are written, and `error` only if there is one.
 - An empty cell is null, so a row with one is not written to Archicad. An Excel error, such as `#N/A` of a lookup without a match, is null too.
+- An empty row between others keeps its position. Empty rows at the end are left out.
 - Dates in Excel become text such as `2026-12-24`.
 - Text stays text: a code like `001` keeps its zeros in Excel, and a text starting with `=` does not become a formula.
 - A formula without a calculated value is an error that names the cell. It means that the file was never opened and saved in Excel.
