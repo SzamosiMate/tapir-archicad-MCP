@@ -58,8 +58,8 @@ def _name_entries(
 ) -> tuple[Iterator[dict[str, Any]], list[str]]:
     """Give each entry of the one list inside the items a column of its own.
 
-    The column holds the value of the entry: its field called value, or its only field. Other fields get columns such
-    as fire.propertyValue.status.
+    The column holds the value of the entry: its field called value, the name of its chosen option, or its only field.
+    Other fields get columns such as fire.propertyValue.status.
     """
     if len({column.lower() for column in columns} - {"row", "error"}) != len(columns):
         raise ToolError(f"Table {name!r}: entryNames must be different from each other and from 'row' and 'error'.")
@@ -100,7 +100,8 @@ def _name_entries(
 
 
 def _is_value(field: str) -> bool:
-    return field.split(".")[-1].removesuffix("[]") == "value"
+    # The option of a typed read has its name in one of the last two.
+    return field.split(".")[-1].removesuffix("[]") in ("value", "nonLocalizedValue", "displayValue")
 
 
 def _entry_columns(columns: list[str], entries: list, several: bool) -> dict[str, Any]:

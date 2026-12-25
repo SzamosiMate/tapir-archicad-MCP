@@ -2,7 +2,8 @@
 
 Preparation walks the raw JSON arguments, never the command models. Each `{"$handle": ...}` object is replaced
 by the stored data it selects; everything else stays literal. The concrete arguments then pass the command's
-ordinary validation. Only fields of the inserted data that the command does not take are left out and reported.
+ordinary validation. For a command that only reads, fields of the inserted data that it does not take are left out and
+reported.
 """
 
 from __future__ import annotations
@@ -109,7 +110,8 @@ def _validate(name: str, entry: ToolRegistryEntry, arguments: dict, resolved: li
     except ValidationError as exc:
         # The message is about the data as it came, also if leaving out fields does not help.
         detail = format_validation_error(name, exc)
-        ignored = drop_extra_fields(arguments, exc, resolved)
+        # A write needs exact fields. Without a misspelled one it can do something else, such as remove a classification.
+        ignored = drop_extra_fields(arguments, exc, resolved) if entry.only_reads else {}
     if ignored:
         try:
             return entry.arguments_model.model_validate(arguments), ignored

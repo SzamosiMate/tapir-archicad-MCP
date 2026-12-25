@@ -50,7 +50,7 @@ A dot means "inside". The backticks are needed because of the dot.
 ### Four rules to remember
 
 1. **Null means "no value".** A row containing a null is not sent to a command. It is counted as `upstream_failed`.
-2. **Do not pass `error` to a command.** It is null on good rows, so `select *` would skip all of them. Other columns that the command does not take, such as an ID you kept for reading, are left out and listed under `ignoredColumns`. Look at that list: a misspelled optional field is in it too. If a join can match several rows, check that no target appears twice.
+2. **Do not pass `error` to a command.** It is null on good rows, so `select *` would skip all of them. A `Get` command leaves out other columns it does not take, such as an ID you kept for reading, and lists them under `ignoredColumns`. Any other command refuses them, because a misspelled field could change what it does. If a join can match several rows, check that no target appears twice.
 3. **Property values are text.** To calculate, read them with `properties_get_typed_property_values_of_elements`, which gives exact numbers. Or read with `useSIUnits: true` and use `num(x)`.
 4. **A handle is a snapshot.** After the model changes, read again.
 

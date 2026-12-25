@@ -20,7 +20,7 @@ Today a reference can do two hidden things: `view: "inputs"` swaps the results f
 
 Remove both, with `input_identity_fields` (10 commands) and `output_identity_fields` (1 command). Step 7 planned to keep the second one. I now think it should go too, because it is an exception the agent cannot see.
 
-Cost: using a list of details as elements takes one query. Without it, the call is refused and nothing is sent. That error should mention `result_transform`. **Changed later:** fields the command does not take are now left out and reported.
+Cost: using a list of details as elements takes one query. Without it, the call is refused and nothing is sent. That error should mention `result_transform`. **Changed later:** a `Get` command now leaves out fields it does not take and reports them.
 
 ### B. `result_read` becomes a path and a continuation
 

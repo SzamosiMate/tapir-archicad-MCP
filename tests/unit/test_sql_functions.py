@@ -2,6 +2,7 @@ import json
 import math
 import random
 import time
+from itertools import pairwise
 
 import pytest
 import shapely
@@ -250,6 +251,45 @@ def test_turned_neighbours_merge_cleanly(home):
         assert corners_and_arcs(union.finalize()) == [[(4, 0)]]
 
 
+@pytest.mark.parametrize("home", [0, 650_000])
+def test_an_arc_that_neighbours_divide_differently_leaves_no_gaps(home):
+    pick = random.Random(1)
+    for _ in range(25):
+        radius, angle, turn = pick.uniform(1, 30), pick.uniform(0.3, 2.9), pick.uniform(0, 6)
+
+        def at(share, distance=radius, angle=angle):
+            return distance * math.cos(angle * share), distance * math.sin(angle * share)
+
+        def placed(ring, turn=turn):
+            return shape(turned(ring, turn, home, home))
+
+        # A round room, and rooms around it that each have a part of its arc.
+        middle = placed(element([(0, 0), at(0), at(1)], [(1, angle)]))
+        cuts = [0, *sorted(pick.uniform(0.05, 0.95) for _ in range(pick.randint(1, 3))), 1]
+        around = [
+            placed(
+                element(
+                    [at(a), at(a, 2 * radius), at(b, 2 * radius), at(b)],
+                    [(1, angle * (b - a)), (3, -angle * (b - a))],
+                )
+            )
+            for a, b in pairwise(cuts)
+        ]
+        union = Union()
+        for part in (middle, *around):
+            union.step(part)
+            if part != middle:
+                assert ShapeFunctions().intersection(middle, part) is None
+                assert corners_and_arcs(ShapeFunctions().difference(middle, part)) == [[(3, 1)]]
+        assert corners_and_arcs(union.finalize()) == [[(3, 1)]]
+
+
+def test_small_holes_and_narrow_pieces_are_kept():
+    wall, slot = shape(box(0, 0, 10, 0.3)), shape(box(1, 0.1, 9, 0.101))
+    assert corners_and_arcs(one("st_difference(a, b)", a=wall, b=slot)) == [[(4, 0), (4, 0)]]
+    assert corners_and_arcs(one("st_intersection(a, b)", a=wall, b=slot)) == [[(4, 0)]]
+
+
 def test_null_means_no_shape():
     assert one("st_area(outline(null, null, null))") is None
     crossing = json.dumps(points((0, 0), (1, 1), (1, 0), (0, 1)))
@@ -280,6 +320,12 @@ def test_null_means_no_shape():
 def test_wrong_arguments_say_what_is_expected(expression, message):
     with pytest.raises(ToolError, match=message.replace("(", r"\(")):
         one(expression, **box(0, 0, 1, 1))
+
+
+@pytest.mark.parametrize("cutter", [None, shape(box(5, 0, 6, 1)), shape(box(0.5, 0, 6, 1))])
+def test_a_difference_is_always_a_list_of_pieces(cutter):
+    piece = json.dumps(json.loads(shape(box(0, 0, 1, 1)))[0])
+    assert len(json.loads(one("st_difference(a, b)", a=piece, b=cutter))) == 1
 
 
 def test_a_single_piece_is_a_shape_too():

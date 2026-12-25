@@ -153,7 +153,7 @@ The last row is why undefined values become null when the table is built. They c
 
 ### 5.1 Lists inside an item
 
-`entryNames` works on any items that hold one list, so no command needs to be declared for it: property values, typed property values, classifications and category values all have this shape. The column holds the value of the entry: its field called `value`, or its only field. Other fields get columns such as `name.propertyValue.status`. A wrong number of names is an error that gives both counts.
+`entryNames` works on any items that hold one list, so no command needs to be declared for it: property values, typed property values, classifications and category values all have this shape. The column holds the value of the entry: the name of its chosen option, its field called `value`, or its only field. Other fields get columns such as `name.propertyValue.status`. A wrong number of names is an error that gives both counts.
 
 ### 5.2 Tables (`results/tables.py`)
 
@@ -184,7 +184,7 @@ Each output row is a slot of an ordinary batch: a row containing a null counts a
 
 ### 5.6 Simplify command references
 
-Done. A reference has only `$handle` and `path` and inserts items unchanged, except for fields the command does not take (added later: they are left out and reported). `result_read` takes one path. Two things now need a query, so the tool description and the refused call point to `result_transform`:
+Done. A reference has only `$handle` and `path` and inserts items unchanged, except that a `Get` command leaves out fields it does not take and reports them (added later). `result_read` takes one path. Two things now need a query, so the tool description and the refused call point to `result_transform`:
 
 - The elements that were written successfully: ``select `elementId.guid` from written where error is null``.
 - Details used as elements: ``select `elementId.guid` from details``.

@@ -124,26 +124,47 @@ def rows(incomplete_rows):
 GUIDS = [str(UUID(int=n)) for n in range(1, 4)]
 
 
-async def test_columns_a_command_does_not_take_are_left_out_and_reported(rows, fake_archicad):
-    fake_archicad.on_tapir_command("SetPropertyValuesOfElements", {"executionResults": [{"success": True}]})
-    values = await rows(
-        f"'{GUIDS[0]}' as `elementId.guid`, 'W1' as `elementId.name`, '{GUIDS[1]}' as `propertyId.guid`, "
-        "'REI 90' as `propertyValue.value`, 'K1.03' as zone"
-    )
-    result = await archicad_call_tool(
-        "properties_set_property_values_of_elements", parameters(elementPropertyValues=values)
-    )
-    assert result["summary"]["ignoredColumns"] == {"elementPropertyValues": ["elementId.name", "zone"]}
-    assert fake_archicad.calls[-1][1]["elementPropertyValues"] == [
-        {"elementId": {"guid": GUIDS[0]}, "propertyId": {"guid": GUIDS[1]}, "propertyValue": {"value": "REI 90"}}
-    ]
+async def test_columns_a_read_does_not_take_are_left_out_and_reported(rows, fake_archicad):
+    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [failure()]})
+    elements = await rows(f"'{GUIDS[0]}' as `elementId.guid`, 'W1' as `elementId.name`, 'K1.03' as zone")
+    result = await archicad_call_tool(DETAILS, parameters(elements=elements))
+    assert result["summary"]["ignoredColumns"] == {"elements": ["elementId.name", "zone"]}
+    assert fake_archicad.calls[-1][1]["elements"] == [{"elementId": {"guid": GUIDS[0]}}]
+
+
+@pytest.mark.parametrize(
+    ("command", "argument", "fields"),
+    [
+        # Without the misspelled classificationItemId, this would remove the classification.
+        (
+            "classifications_set_classifications_of_elements",
+            "elementClassifications",
+            (
+                f"'{GUIDS[1]}' as `classificationId.classificationSystemId.guid`, "
+                f"'{GUIDS[2]}' as `classificationId.classificationItemID.guid`"
+            ),
+        ),
+        # dryRun belongs next to the list. Without it, this would really write.
+        (
+            "properties_set_property_values_of_elements",
+            "elementPropertyValues",
+            f"'{GUIDS[1]}' as `propertyId.guid`, 'REI 90' as `propertyValue.value`, true as dryRun",
+        ),
+        # In a select *, only the row that failed has no null.
+        ("elements_delete_elements", "elements", "'Not available' as error"),
+    ],
+)
+async def test_a_command_that_writes_needs_exact_columns(command, argument, fields, rows, fake_archicad):
+    items = await rows(f"'{GUIDS[0]}' as `elementId.guid`, {fields}")
+    with pytest.raises(ToolError, match="extra_forbidden"):
+        await archicad_call_tool(command, parameters(**{argument: items}))
+    assert not fake_archicad.calls
 
 
 async def test_a_retained_result_is_not_changed_by_leaving_out_columns(fake_archicad):
     fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [{**item(1), "id": "Wall"}]})
     details = await archicad_call_tool(DETAILS, parameters(elements=[item(1)]), "handle")
-    fake_archicad.on_tapir_command("RefreshElements", {"executionResults": [{"success": True}]})
-    result = await archicad_call_tool(REFRESH, parameters(elements=reference(details, "detailsOfElements")))
+    result = await archicad_call_tool(DETAILS, parameters(elements=reference(details, "detailsOfElements")))
     assert result["summary"]["ignoredColumns"] == {"elements": ["id"]}
     assert fake_archicad.calls[-1][1]["elements"] == [item(1)]
     assert (await values(details, "detailsOfElements"))[0]["id"] == "Wall"
@@ -159,7 +180,7 @@ async def test_a_retained_result_is_not_changed_by_leaving_out_columns(fake_arch
 )
 async def test_columns_are_not_left_out_if_the_item_is_still_wrong(fields, rows, fake_archicad):
     with pytest.raises(ToolError, match=r"(?s)Resolved result references.*extra_forbidden.*params.elements.0.id"):
-        await archicad_call_tool(REFRESH, parameters(elements=await rows(fields)))
+        await archicad_call_tool(DETAILS, parameters(elements=await rows(fields)))
     assert not fake_archicad.calls
 
 
@@ -167,9 +188,7 @@ async def test_an_item_is_never_emptied(rows, fake_archicad):
     # Every field of these keys is optional, so an empty key would pass.
     keys = await rows("1 as referenceID")
     with pytest.raises(ToolError, match="extra_forbidden"):
-        await archicad_call_tool(
-            "mep_delete_mep_preference_table_rows", parameters(tableId={"guid": GUIDS[0]}, keys=keys)
-        )
+        await archicad_call_tool("mep_get_mep_preference_table_rows", parameters(tableId={"guid": GUIDS[0]}, keys=keys))
     assert not fake_archicad.calls
 
 
@@ -191,10 +210,10 @@ async def test_an_item_that_fits_two_forms_is_refused(rows, fake_archicad):
 
 async def test_fields_written_in_the_call_itself_are_never_left_out(rows, fake_archicad):
     with pytest.raises(ToolError, match="extra_forbidden"):
-        await archicad_call_tool(REFRESH, parameters(elements=[{**item(1), "id": "Wall"}]))
+        await archicad_call_tool(DETAILS, parameters(elements=[{**item(1), "id": "Wall"}]))
     row = await rows(f"'{GUIDS[0]}' as `elementId.guid`, 'W1' as id")
     with pytest.raises(ToolError, match="extra_forbidden"):
-        await archicad_call_tool(REFRESH, parameters(elements=row, forced=True))
+        await archicad_call_tool(DETAILS, parameters(elements=row, forced=True))
     assert not fake_archicad.calls
 
 
