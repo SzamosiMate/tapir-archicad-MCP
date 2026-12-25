@@ -405,6 +405,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateGridElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("gridElements", "elements"),
+        reason="The index at the start of a warning counts the sent grid elements, without skipped rows.",
         reviewed="8b6520dbcb895dee95ef",
     ),
     ("tapir", "CreateGroups"): CommandMetadata(
@@ -474,7 +475,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="51b180e1e08a52574c35",
     ),
     ("tapir", "CreateLayout"): CommandMetadata(
-        SIZE_BASED, positional=Positional("layoutsData", "databases"), reviewed="b207ba2523510af2872e"
+        HANDLE_PREFERRED, positional=Positional("layoutsData", "databases"), reviewed="b207ba2523510af2872e"
     ),
     ("tapir", "CreateLevelDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -1287,7 +1288,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "GetElementTable"): CommandMetadata(
         SIZE_BASED,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
-        reason="Rows follow the selection the command makes, not an input list; offset and nextOffset page upstream.",
+        reason="Rows follow elements if given, but criteria leave some out, and offset and nextOffset page upstream.",
         reviewed="93b929ed1ac6b7ffaef4",
     ),
     ("tapir", "GetElementTrims"): CommandMetadata(
@@ -2368,7 +2369,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             OutcomeList("attributeExecutionResults"),
             OutcomeList("folderExecutionResults"),
         ),
-        reason="Independent attribute and folder outcome lists; there is no shared controlling axis.",
+        reason="Each list follows its own input, attributeIds and attributeFolders; there is no shared one.",
         reviewed="bc110be4eac3e8cc80ca",
     ),
     ("tapir", "MoveDesignOptionsToAnotherSet"): CommandMetadata(
