@@ -1,11 +1,13 @@
 """Run one read-only SQL query over table rows, in a temporary SQLite database of its own."""
 
+import json
 import math
 import re
 import sqlite3
 import time
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -52,11 +54,14 @@ def run_query(
     max_seconds: float = 60,
     max_bytes: int = 4 * 1024**3,
 ) -> StoredResult:
-    """Rows with a null count as not successful, so a command they are passed to skips and reports them.
+    """Rows with a null, also inside a list, count as not successful. A command they are passed to skips and reports
+    them.
 
     `possible` names the columns a table can have. One that no row has now, but the sql mentions, is null everywhere.
     """
+    deadline = time.monotonic() + max_seconds
     db = open_database(max_bytes)
+    db.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     columns: dict[str, list[str]] = {}
     sources: dict[str, int] = {}
     storage = Storage(max_bytes)
@@ -70,28 +75,32 @@ def run_query(
         build = item_builder(names)
         for position, row in enumerate(answer):
             item = build(row)
-            complete = None not in row
-            if not complete:
+            missing = [name for name, value in zip(names, row, strict=True) if _has_null(name, value)]
+            if missing:
                 incomplete += 1
-                nulls.update(name for name, value in zip(names, row, strict=True) if value is None)
+                nulls.update(missing)
             if len(first) < PREVIEW_ROWS:
                 first.append(item)
-            yield position, complete, None, item
+            yield position, not missing, None, item
 
     try:
         files: dict[Path, str] = {}
         for name, source in tables.items():
             expected = (possible or {}).get(name, [])
-            columns[name], sources[name] = _load_table(db, name, source, files, sql, expected)
+            columns[name], sources[name] = _load_table(db, name, _until(deadline, source), files, sql, expected)
 
-        _restrict_query(db, max_seconds, failures)
+        _restrict_query(db, deadline, failures)
         names, answer = _fetch(db, sql)
         schema = ListSchema(returned=tuple(name for name in names if name != "error"))
         storage.add_list("rows", rows(names, answer), schema, input_source=InputSource.QUERY_ROW)
     except (sqlite3.Error, OverflowError) as exc:
         if is_full(exc):
             raise too_large(max_bytes) from None
-        raise ToolError(_explain(failures[0] if failures else str(exc), sql, columns, max_seconds)) from None
+        message = failures[0] if failures else str(exc)
+        if message == "interrupted" and (loading := [name for name in tables if name not in columns]):
+            message = f"Loading table {loading[0]!r} took longer than the {max_seconds:g} seconds a query may take."
+            raise ToolError(f"{message} Use a smaller table, or start the server with --query-max-seconds.") from None
+        raise ToolError(_explain(message, sql, columns, max_seconds)) from None
     finally:
         db.close()
 
@@ -109,6 +118,19 @@ def run_query(
     if hidden := count - len(preview):
         summary["rowsNotInPreview"] = hidden
     return stored(StoredResult({}, summary, schemas={"rows": schema}), storage, ("rows",))
+
+
+def _has_null(name: str, value: Any) -> bool:
+    if value is None:
+        return True
+    # The text is only parsed again if it can hold a null.
+    return name.endswith("[]") and "null" in value and _contains_null(json.loads(value))
+
+
+def _contains_null(value: Any) -> bool:
+    if isinstance(value, (list, dict)):
+        return any(map(_contains_null, value.values() if isinstance(value, dict) else value))
+    return value is None
 
 
 def _load_table(
@@ -130,6 +152,20 @@ def _load_table(
     return columns, count
 
 
+def _until(deadline: float, source: Source) -> Source:
+    """SQLite only watches the time while it works itself, not while it is given rows."""
+
+    def watched(records: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+        for record in records:
+            if time.monotonic() > deadline:
+                raise sqlite3.OperationalError("interrupted")
+            yield record
+
+    if isinstance(source, DatabaseTable):
+        return source
+    return replace(source, records=watched(source.records)) if isinstance(source, FileRows) else watched(source)
+
+
 def _mentions(sql: str, column: str) -> bool:
     # The first test is cheap: element details have thousands of columns.
     return column.lower() in sql.lower() and bool(
@@ -137,14 +173,12 @@ def _mentions(sql: str, column: str) -> bool:
     )
 
 
-def _restrict_query(db: sqlite3.Connection, max_seconds: float, failures: list[str]) -> None:
-    deadline = time.monotonic() + max_seconds
+def _restrict_query(db: sqlite3.Connection, deadline: float, failures: list[str]) -> None:
     add_functions(db, deadline, failures)
     db.create_collation("accents", collate_accents)
     # Without this, a mistyped column in double quotes is silently read as text.
     db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
-    db.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     # Last: from here on, only reading is possible.
     db.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in _ALLOWED else sqlite3.SQLITE_DENY)
 

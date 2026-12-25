@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import typing
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from multiconn_archicad.utilities.results.batch_results import BatchError, BatchResult, SlotState
@@ -34,6 +35,9 @@ _UNANSWERED = {
 def normalize(
     entry: ToolRegistryEntry, raw: Any, axis: Batch | None, schemas: Mapping[str, ListSchema]
 ) -> StoredResult:
+    if axis is None:
+        # Nothing was sent, for example with a filter instead of a list, so the result fields need no other name.
+        schemas = {name: replace(schema, sent={}) for name, schema in schemas.items()}
     data = clean(entry, raw, schemas)
     batches: dict[str, Batch] = {}
     warnings = []

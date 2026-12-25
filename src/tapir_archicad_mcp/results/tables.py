@@ -77,8 +77,9 @@ def _name_entries(
         if not lists or schema.column(list_name) == lists[0]
         for field in entry_fields
     ]
+    # The schema decides, because an optional field can be missing from every entry. A query result has no such schema.
+    multiple_fields = len(fields) > 1 or any(found.lists.values())
     # Entries with several fields, of which none is the value, have no column with only their name.
-    multiple_fields = any(found.lists.values())
     has_value_column = not multiple_fields or any(map(_is_value, fields))
     defaults = dict.fromkeys(columns) if has_value_column else {}
 
@@ -97,7 +98,7 @@ def _name_entries(
 
     others = [column for column in schema.columns() if not column.endswith("[]")]
     details = [f"{column}.{field}" for column in columns for field in fields if not _is_value(field)]
-    return named(), [*others, *columns, *(details if multiple_fields or not lists else ())]
+    return named(), [*others, *columns, *(details if multiple_fields else ())]
 
 
 def _is_value(field: str) -> bool:
@@ -112,12 +113,10 @@ def _entry_columns(columns: list[str], entries: list, multiple_fields: bool) -> 
             problems.append(f"{column}: {error['message']}")
             continue
         fields = leaves(entry)
-        if multiple_fields and fields:
-            values |= {column if _is_value(field) else f"{column}.{field}": value for field, value in fields.items()}
-        elif (value := next(iter(fields.values()), None)) is None:
+        if all(value is None for value in fields.values()):
             problems.append(f"{column}: no value")
-        else:
-            values[column] = value
+        for field, value in fields.items():
+            values[f"{column}.{field}" if multiple_fields and not _is_value(field) else column] = value
     return values | {"error": "; ".join(problems) or None}
 
 

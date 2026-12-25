@@ -1,4 +1,5 @@
 import json
+from itertools import count
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -207,6 +208,26 @@ async def test_a_chosen_option_is_in_the_named_column(kind, fake_archicad):
     assert result["summary"]["preview"] == [{"fire": "REI 60"}]
 
 
+async def test_named_entries_have_the_same_columns_whatever_is_missing(fake_archicad):
+    """An unclassified element has no item, which must not turn its system into the value."""
+    system = {"classificationSystemId": {"guid": guid(5)}}
+    classified = system | {"classificationItemId": {"guid": guid(6)}}
+    name = "classifications_get_classifications_of_elements"
+    sql = "select `use.classificationSystemId.guid` as system, `use.classificationItemId.guid` as item from t"
+    for entries in ([system], [system, classified]):
+        answers = [{"classificationIds": [entry]} for entry in entries]
+        fake_archicad.on_tapir_command("GetClassificationsOfElements", {"elementClassifications": answers})
+        params = {"elements": [element(n) for n in range(len(entries))], "classificationSystemIds": [system]}
+        source = await archicad_call_tool(name, {"port": PORT, "params": params}, "handle")
+        result = await transform(sql, t=table(source, names=["use"]))
+        assert (
+            result["summary"]["preview"]
+            == [{"system": guid(5), "item": None}, {"system": guid(5), "item": guid(6)}][: len(entries)]
+        )
+        with pytest.raises(ToolError, match="no such column: use"):
+            await transform("select use from t", t=table(source, names=["use"]))
+
+
 async def test_no_entry_names_are_the_same_as_none(fake_archicad):
     source = await read(fake_archicad, [1], [[value("a")]], 1)
     result = await transform("select `propertyValues[]` as p from t", t=table(source, names=[]))
@@ -233,6 +254,16 @@ async def test_an_output_field_that_repeats_an_input_field_keeps_both(fake_archi
     source = await archicad_call_tool(REFRESH, {"port": PORT, "params": {"elements": [element(1)]}}, "handle")
     result = await transform("select `elementId.guid` as a, `result.elementId.guid` as b from t", t=table(source))
     assert result["summary"]["preview"] == [{"a": guid(1), "b": guid(2)}]
+
+
+async def test_a_read_without_an_input_list_has_its_own_ids(fake_archicad):
+    zone = {**element(1), "type": "Zone"}
+    fake_archicad.on_tapir_command("GetDetailsOfElements", {"detailsOfElements": [zone]})
+    params = {"filter": {"types": ["Zone"]}, "fields": ["elementId", "type"]}
+    source = await archicad_call_tool("elements_get_details_of_elements", {"port": PORT, "params": params}, "handle")
+    assert source["summary"]["tables"]["detailsOfElements"]["columns"] == ["row", "elementId.guid", "type", "error"]
+    result = await transform("select `elementId.guid` from t", t=table(source))
+    assert result["summary"]["preview"] == [element(1)]
 
 
 async def test_a_column_means_the_same_in_every_row(fake_archicad):
@@ -308,6 +339,35 @@ async def test_a_lookup_copy_sends_complete_rows_and_reports_the_others(fake_arc
         {"id": guid(2), "error": "not sent"},
         {"id": guid(3), "error": "Locked"},
     ]
+
+
+async def test_a_null_never_reaches_a_command(fake_archicad):
+    """Without the null, the first call would remove a classification, and the second would not be a dry run."""
+    source = await read(fake_archicad, [1], [[value("a")]], 1)
+    system = f"'{guid(5)}' as `classificationId.classificationSystemId.guid`"
+    row = await transform(
+        f"select `elementId.guid`, {system}, null as `classificationId.classificationItemId`, null as dryRun from t",
+        t=table(source),
+    )
+    calls = len(fake_archicad.calls)
+
+    def selected(*path):
+        return {"$handle": row["resultHandle"], "path": ["rows", 0, *path]}
+
+    classify = "classifications_set_classifications_of_elements"
+    with pytest.raises(ToolError, match="contains a null"):
+        await archicad_call_tool(classify, {"port": PORT, "params": {"elementClassifications": [selected()]}})
+    params = {"elementPropertyValues": [{**element(1), **prop(1), **value("x")}], "dryRun": selected("dryRun")}
+    with pytest.raises(ToolError, match="contains a null"):
+        await archicad_call_tool(WRITE, {"port": PORT, "params": params})
+    assert len(fake_archicad.calls) == calls
+
+
+async def test_a_null_inside_a_list_makes_a_row_incomplete():
+    sql = "select json_group_array(json_object('guid', a)) as `ids[]`, 'null' as name from t group by a"
+    result = run_query({"t": [{"a": None}, {"a": "x"}, {"a": "null"}]}, sql)
+    assert (result.summary["rowsWithNull"], result.summary["nulls"]) == (1, {"ids[]": 1})
+    assert [slot.is_success for slot in result.batches["rows"].outcomes.slots] == [False, True, True]
 
 
 async def test_successfully_written_elements_can_be_passed_on(fake_archicad):
@@ -476,6 +536,8 @@ async def test_runaway_queries_are_stopped():
     endless = "with recursive c(x) as (select 1 union all select x + 1 from c) select max(x) from c"
     with pytest.raises(ToolError, match="stopped after 0.2 seconds"):
         rows(endless, {"max_seconds": 0.2}, t=records)
+    with pytest.raises(ToolError, match="Loading table 't' took longer than the 0.05 seconds"):
+        rows("select 1", {"max_seconds": 0.05}, t=({"a": n} for n in count()))
     # The limit counts bytes, so the table itself fits and its product with itself does not.
     with pytest.raises(ToolError, match="results may take 1 MB"):
         rows("select a.a from t a, t b", {"max_bytes": 1_000_000}, t=records)

@@ -50,12 +50,14 @@ There are two public handle types. A `job:…` handle identifies an execution, a
 ## Tables
 
 - One row per item: `row`, the input that was sent, the fields of the result, and `error`.
-- The schema of the command decides the column names, not the data. So a column has the same name in every row and every call, and an empty list keeps its columns.
+- The schema of the command decides the column names, not the data, also for named entries. So a column has the same name in every row and every call that sends a list, and an empty list keeps its columns.
+- A call with a filter instead of a list sends no items, so its result fields need no `result.` in front.
 - A result field with the name of a sent one is called `result.<name>`. Both have to stay: in `DuplicateAttributes`, the input `attributeId` is the original and the output `attributeId` is the copy.
 - A position that was never sent keeps its input, so the row still says which element it was.
 - `entryNames` works on any items that hold one list. No command has to be declared for it.
 - A column whose name ends in `[]` accepts a list or null. Anything else is refused, because a command could read it as a field that was left out on purpose.
 - The rows of a query are an ordinary batch. A row with a null counts as not successful, and this is the whole connection to the alignment above.
+- A reference never inserts a null. A command would read it as a field that was left out: a missing classification item removes the classification, and a missing `dryRun` writes.
 
 **`<Undefined>` becomes null** when the table is built. A copy to a text property would otherwise store the text `<Undefined>` as a real value. This and the other rules for property values come from real writes in Archicad, read with `useSIUnits: true`:
 
