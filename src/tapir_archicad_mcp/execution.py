@@ -10,9 +10,11 @@ from tempfile import TemporaryFile
 from typing import IO, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
+from multiconn_archicad import ConnHeader
 from multiconn_archicad.errors import AddOnCommandUnavailable, APIErrorBase
 from pydantic import BaseModel
 
+from tapir_archicad_mcp.command import Command
 from tapir_archicad_mcp.context import get_header
 from tapir_archicad_mcp.jobs import Job, JobSettings
 from tapir_archicad_mcp.request_lifecycle import DispatchLifecycle, archicad_lock
@@ -90,10 +92,9 @@ def _send_parts(call: PreparedCall, parts: list[Part]) -> Iterator[tuple[Part, A
 
 def _send(call: PreparedCall, params: BaseModel | None) -> Any:
     command = call.command
-    arguments = {"params": params} if command.params_model else {}
     header = get_header(call.port)
     try:
-        return command.callable(conn_header=header, **arguments)
+        return _run(command, header, params)
     except AddOnCommandUnavailable as e:
         raise ToolError(
             f"Command '{command.name}' is not available in the installed Tapir Add-On on port {call.port}. "
@@ -106,3 +107,15 @@ def _send(call: PreparedCall, params: BaseModel | None) -> Any:
     except Exception as e:
         log.error(f"Error executing dispatched tool {command.name}: {e}")
         raise
+
+
+def _run(command: Command, header: ConnHeader, params: BaseModel | None) -> Any:
+    if command.handler is not None:
+        arguments = {"params": params} if command.params_model else {}
+        return command.handler(conn_header=header, **arguments)
+
+    source, name = command.identity
+    parameters = params.model_dump(mode="json", by_alias=True, exclude_none=True) if command.params_model else {}
+    if source == "official":
+        return header.core.post_command(command=f"API.{name}", parameters=parameters)
+    return header.core.post_tapir_command(command=name, parameters=parameters)

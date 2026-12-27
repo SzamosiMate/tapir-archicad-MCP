@@ -44,7 +44,8 @@ def _build_tool_arguments_model(name: str, params_model: ModelOrUnion) -> type[B
 
 
 def register_tool_for_dispatch(
-    func: Callable,
+    handler: Callable | None = None,
+    *,
     name: str,
     title: str,
     description: str,
@@ -57,8 +58,12 @@ def register_tool_for_dispatch(
 ):
     """
     Orchestrates the registration of a tool, populating both the internal
-    callable registry and the searchable discovery catalog.
+    command registry and the searchable discovery catalog.
+
+    A command without a handler is posted to Archicad under its identity.
     """
+    if handler is None and identity is None:
+        raise ValueError(f"Tool {name} needs a handler or an identity.")
     if name in TOOL_CALLABLE_REGISTRY:
         log.warning(f"Tool {name} already registered. Overwriting.")
 
@@ -67,7 +72,6 @@ def register_tool_for_dispatch(
     arguments_model = _build_tool_arguments_model(name, params_model)
     TOOL_CALLABLE_REGISTRY[name] = Command(
         name=name,
-        callable=func,
         params_model=params_model,
         arguments_model=arguments_model,
         output_model=output_model,
@@ -75,6 +79,7 @@ def register_tool_for_dispatch(
         identity=identity,
         image_field=image_field,
         image_list_field=image_list_field,
+        handler=handler,
     )
 
     TOOL_DISCOVERY_CATALOG[name] = {

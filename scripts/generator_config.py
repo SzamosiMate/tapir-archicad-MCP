@@ -40,7 +40,6 @@ class ApiSourceConfig:
     model_names_url: str
     schema_url: str
     output_dir: Path
-    api_call_method: str
     group_mapping: dict[str, str]
     prefix_to_strip: str = ""
     image_fields: dict[str, str | tuple[str, ...]] = field(default_factory=dict)
@@ -54,7 +53,6 @@ TAPIR_CONFIG = ApiSourceConfig(
     model_names_url=f"{MULTICONN_SOURCE_URL}/tapir/schema/_command_model_names.json",
     schema_url=f"{MULTICONN_SOURCE_URL}/tapir/schema/tapir_master_schema.json",
     output_dir=ROOT_DIR / "src" / "tapir_archicad_mcp" / "tools" / "generated" / "tapir",
-    api_call_method="post_tapir_command",
     group_mapping={
         # Elements
         "Element Creation Commands": "elements",
@@ -148,7 +146,6 @@ OFFICIAL_CONFIG = ApiSourceConfig(
     model_names_url=f"{MULTICONN_SOURCE_URL}/official/schema/_command_model_names.json",
     schema_url=f"{MULTICONN_SOURCE_URL}/official/schema/official_api_master_schema.json",
     output_dir=ROOT_DIR / "src" / "tapir_archicad_mcp" / "tools" / "generated" / "official",
-    api_call_method="post_command",
     prefix_to_strip="API.",
     group_mapping={
         "View Map Commands": "view",

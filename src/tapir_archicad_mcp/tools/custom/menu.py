@@ -199,7 +199,7 @@ def menu_command(name: str) -> Command:
             toggle = _is_toggle(key)
             return Command(
                 name=name,
-                callable=partial(execute_menu, name),
+                handler=partial(execute_menu, name),
                 params_model=ToggleParameters if toggle else ActionParameters,
                 arguments_model=ToggleArguments if toggle else ActionArguments,
                 # Every menu identifier shares one reviewed contract.

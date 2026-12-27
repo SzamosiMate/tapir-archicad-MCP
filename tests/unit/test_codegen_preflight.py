@@ -14,7 +14,7 @@ SPEC = importlib.util.spec_from_file_location(
 preflight = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(preflight)
 
-from generate_tools import _generate_tool_function_code
+from generate_tools import _generate_registration_code
 from generator_config import TAPIR_CONFIG
 from metadata_check import review_fingerprint, validate_source
 
@@ -102,16 +102,16 @@ def test_a_get_command_that_does_not_only_read_needs_a_reason():
         validate_source("tapir", commands, document, {("tapir", "GetExample"): allowed})
 
 
-def test_generated_wrapper_registers_result_model_and_shared_reviewed_metadata():
+def test_generated_registration_has_result_model_and_shared_reviewed_metadata():
     name = "RefreshElements"
     models = {name + "Parameters", name + "Result"}
-    wrapper = _generate_tool_function_code(
-        {"name_camel": name, "name_for_api": name, "group": "Element Commands", "description": "Refresh elements."},
+    registration = _generate_registration_code(
+        {"name_camel": name, "group": "Element Commands", "description": "Refresh elements."},
         models,
         TAPIR_CONFIG,
     )
-    assert 'identity=("tapir", "RefreshElements")' in wrapper
-    assert "output_model=RefreshElementsResult" in wrapper
+    assert 'identity=("tapir", "RefreshElements")' in registration
+    assert "output_model=RefreshElementsResult" in registration
     entry = get_command("elements_refresh_elements")
     assert entry.metadata is COMMAND_METADATA["tapir", name]
     assert entry.metadata.positional.output_field == "executionResults"

@@ -272,9 +272,9 @@ async def test_forwarded_batch_keeps_positions_and_never_dispatches_all_skipped(
 
     register_tool_for_dispatch(
         execute,
-        command,
-        command,
-        "Tests forwarded alignment",
+        name=command,
+        title=command,
+        description="Tests forwarded alignment",
         params_model=Params,
         metadata=CommandMetadata(Presentation.SIZE_BASED, positional=Positional("elements", "outcomes", ())),
     )
