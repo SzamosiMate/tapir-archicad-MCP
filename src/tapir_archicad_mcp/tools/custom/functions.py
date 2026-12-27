@@ -233,7 +233,8 @@ def archicad_get_command_schema(command_name: str, include_output: bool = False)
         "Use result_transform to filter, join or reshape results first. "
         "A call that uses a reference always returns a resultHandle, "
         'whose summary counts the outcomes; positions that were not sent read as {"skipped": ...}. '
-        "Long executions return status='running' and a jobHandle; retrieve them with archicad_get_job. "
+        "A long execution continues in the background. If it returns status='running' and a jobHandle, retrieve it "
+        "with archicad_get_job. If your client follows it as a task, wait for the result instead of polling. "
         "If a response is lost or cancelled, list jobs with archicad_get_job() before retrying a write. "
         "Cancelling this request does not cancel an admitted execution. "
         "A read of many items is sent in parts and shows its progress in archicad_get_job. Until it ends, it cannot be "

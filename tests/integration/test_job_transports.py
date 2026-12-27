@@ -7,15 +7,19 @@ import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 from threading import Event
 from types import SimpleNamespace
+from typing import Literal
 
 import httpx2
 import pytest
 import uvicorn
-from mcp import Client, ClientSession
+from mcp import Client, ClientSession, MCPError
+from mcp.client.extension import ClientExtension, ResultClaim
 from mcp.client.sse import sse_client
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
+from mcp.types import CallToolResult, Request, RequestParams, Result
 from multiconn_archicad.errors import AddOnCommandUnavailable, APIConnectionError, TapirCommandError
+from pydantic import ConfigDict
 
 from tapir_archicad_mcp.app import mcp
 from tapir_archicad_mcp.context import job_store_instance
@@ -303,6 +307,136 @@ async def test_slow_promotion_and_concurrent_polls_dispatch_once_through_mcp_cli
         finally:
             release.set()
     assert len(calls) == 1
+
+
+class TaskParams(RequestParams):
+    task_id: str
+
+
+class TaskRequest(Request[TaskParams, str]):
+    name_param = "taskId"
+
+
+class CreatedTask(Result):
+    result_type: Literal["task"] = "task"
+    task_id: str
+    status: str
+    ttl_ms: int | None
+    poll_interval_ms: int
+
+
+class TaskState(Result):
+    model_config = ConfigDict(extra="allow")
+
+
+class TasksClient(ClientExtension):
+    """Hands a created task to the test instead of following it."""
+
+    identifier = "io.modelcontextprotocol/tasks"
+
+    def claims(self):
+        async def resolve(task, _context):
+            return CallToolResult(content=[], structured_content={"task": task.model_dump()})
+
+        return [ResultClaim(result_type="task", model=CreatedTask, resolve=resolve)]
+
+
+async def task_request(client, method, task_id):
+    request = TaskRequest(method=method, params=TaskParams(task_id=task_id))
+    return (await client.session.send_request(request, TaskState)).model_dump(by_alias=True)
+
+
+async def finished_task(client, task_id):
+    async with asyncio.timeout(3):
+        while (task := await task_request(client, "tasks/get", task_id))["status"] == "working":
+            await asyncio.sleep(0.01)
+    return task
+
+
+@pytest.fixture
+def task_settings(monkeypatch):
+    # A client without tasks would wait much longer than these tests take.
+    settings = JobSettings(async_threshold_seconds=30, task_threshold_seconds=0.05)
+    monkeypatch.setattr("tapir_archicad_mcp.app.job_settings", settings)
+
+
+@asynccontextmanager
+async def tasks_client(transport):
+    if transport == "in-process":
+        async with Client(mcp, extensions=[TasksClient()]) as client:
+            yield client
+    else:
+        async with live_server(transport) as url, Client(url, extensions=[TasksClient()]) as client:
+            yield client
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("transport", ["in-process", "streamable-http"])
+async def test_slow_command_becomes_a_task_that_delivers_its_result(worker, task_settings, transport):
+    _, release, calls = worker
+    async with tasks_client(transport) as client:
+        try:
+            created = (await client.call_tool("archicad_call_tool", ARGUMENTS)).structured_content["task"]
+            assert created["status"] == "working" and created["ttl_ms"] is None and created["poll_interval_ms"] == 2000
+            handle = created["task_id"]
+            running = await task_request(client, "tasks/get", handle)
+            assert running["resultType"] == "complete" and running["statusMessage"] == f"{COMMAND} is running"
+            # Acknowledged, but the command is already with Archicad.
+            await task_request(client, "tasks/cancel", handle)
+            await task_request(client, "tasks/update", handle)
+            release.set()
+            task = await finished_task(client, handle)
+            assert task["status"] == "completed" and task["ttlMs"] >= 86_400_000
+            assert not task["result"].get("isError")
+            assert json.loads(task["result"]["content"][0]["text"]) == {"dispatchCount": 1}
+            # The job store knows it under the same handle, and a fast command still answers directly.
+            assert payload(await client.call_tool("archicad_get_job", {"job_handle": handle}))["status"] == "completed"
+            assert payload(await client.call_tool("archicad_call_tool", ARGUMENTS)) == {"dispatchCount": 2}
+        finally:
+            release.set()
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_failed_command_is_a_completed_task_with_an_error_result(worker, task_settings):
+    _, release, _ = worker
+
+    def execute(conn_header):
+        release.wait(10)
+        raise TapirCommandError("Rejected", 7)
+
+    register_tool_for_dispatch(execute, name=COMMAND, title="Test", description="Test-only failing command")
+    async with tasks_client("in-process") as client:
+        created = (await client.call_tool("archicad_call_tool", ARGUMENTS)).structured_content["task"]
+        release.set()
+        task = await finished_task(client, created["task_id"])
+        assert task["status"] == "completed" and task["result"]["isError"]
+        assert "Rejected" in task["result"]["content"][0]["text"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options", [{}, {"mode": "legacy", "extensions": [TasksClient()]}])
+async def test_client_without_tasks_gets_a_job_handle(worker, monkeypatch, options):
+    _, release, _ = worker
+    settings = JobSettings(async_threshold_seconds=0.05, task_threshold_seconds=30)
+    monkeypatch.setattr("tapir_archicad_mcp.app.job_settings", settings)
+    async with Client(mcp, **options) as client:
+        promoted = payload(await client.call_tool("archicad_call_tool", ARGUMENTS))
+        assert promoted["status"] == "running" and promoted["jobHandle"].startswith("job:")
+        with pytest.raises(MCPError) as error:
+            await task_request(client, "tasks/get", promoted["jobHandle"])
+        # Missing capability, or an unknown method on an older connection.
+        assert error.value.code == (-32601 if options else -32021)
+        release.set()
+
+
+@pytest.mark.asyncio
+async def test_unknown_task_is_an_invalid_parameter(worker, task_settings):
+    async with tasks_client("in-process") as client:
+        for method in ("tasks/get", "tasks/cancel", "tasks/update"):
+            with pytest.raises(MCPError) as error:
+                await task_request(client, method, "job:missing")
+            assert error.value.code == -32602
 
 
 STDIO_SERVER = """

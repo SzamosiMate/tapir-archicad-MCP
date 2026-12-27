@@ -32,11 +32,13 @@ For clients that support the standard `mcpServers` configuration, add the follow
   "mcpServers": {
     "ArchicadTapir": {
       "command": "uvx",
-      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+      "args": ["--from", "tapir-archicad-mcp@latest", "archicad-server"]
     }
   }
 }
 ```
+
+`@latest` checks for a new version at every start. Without it, `uvx` keeps using the version it downloaded first. To stay on one version, give its number instead, such as `tapir-archicad-mcp@0.8.1`.
 
 For Claude Desktop, the configuration file is normally:
 
@@ -44,6 +46,16 @@ For Claude Desktop, the configuration file is normally:
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 
 The Microsoft Store build of Claude Desktop does not read the usual `%APPDATA%` configuration file; the bundle is an alternative. Other clients may use a different file or configuration format; follow your client's MCP setup instructions and use the same command and arguments.
+
+### Claude Code
+
+Add the server to Claude Code itself, also if you use Claude Code in the desktop app and the server is already in `claude_desktop_config.json`. Claude Code [does not follow slow commands as tasks](https://code.claude.com/docs/en/mcp#mcp-tasks-in-vs-code-and-the-desktop-app) for servers from that file, so the assistant has to poll them.
+
+```sh
+claude mcp add --scope user ArchicadTapir -- uvx --from tapir-archicad-mcp@latest archicad-server
+```
+
+This makes the server available in all your projects. If the `claude` command is not available, for example because you only use the desktop app, add the `mcpServers` entry from above to `.claude.json` in your user folder, and keep everything else in that file. Then start a new session.
 
 ### Verify the connection
 
@@ -57,6 +69,7 @@ The `discovery_list_active_archicads` tool reports ready instances with project 
 
 - **The client cannot find `uv` or `uvx`:** Install [uv](https://docs.astral.sh/uv/getting-started/installation/), restart the client, and check that its environment can find the executable. GUI applications may use a different PATH than your terminal; if needed, use the executable's absolute path in the client configuration.
 - **The bundle fails to install or the server disconnects:** Uninstall the bundle, restart the client, and reinstall it. The first launch can take longer while uv prepares the environment.
+- **The server does not start without internet access:** `@latest` has to reach [PyPI](https://pypi.org), the Python package index, at every start. Remove `@latest` from the command to start the downloaded version instead.
 - **No ready Archicad instance appears:** Check that Archicad is running and the Tapir add-on is installed and loaded. Discovery reports missing Tapir or unresponsive instances separately; it also reports version warnings.
 - **A command is slow or its response is lost:** See [long-running commands](results-and-sql.md#long-running-commands) before repeating an operation that changes a project.
 - **Server logs:** Look in `~/.tapir_mcp/logs` (on Windows, under your user profile). Every running server writes its own file, with its start time and process ID in the name. Files that were not used for 14 days are deleted.
@@ -75,6 +88,7 @@ Pass flags to `archicad-server` after its name, or set the corresponding environ
 | `--mount-path` | `TAPIR_MCP_MOUNT_PATH` | None | Optional SSE route prefix |
 | `--token` | `TAPIR_MCP_TOKEN` | None | Optional bearer token for HTTP; ignored for stdio |
 | `--async-threshold-seconds` | `TAPIR_MCP_ASYNC_THRESHOLD_SECONDS` | `45` | Maximum wait before returning a running job handle |
+| `--task-threshold-seconds` | `TAPIR_MCP_TASK_THRESHOLD_SECONDS` | `10` | Maximum wait before returning a task, for clients that support [MCP tasks](results-and-sql.md#long-running-commands) |
 | `--job-ttl-seconds` | `TAPIR_MCP_JOB_TTL_SECONDS` | `86400` | Lifetime of finished jobs and their results. Set to `0` to disable age expiry. |
 | `--max-completed-jobs` | `TAPIR_MCP_MAX_COMPLETED_JOBS` | `128` | Maximum retained finished jobs |
 | `--result-store-max-bytes` | `TAPIR_MCP_RESULT_STORE_MAX_BYTES` | `4294967296` | Disk space for all retained results, in the temporary folder. At least 64 MiB. |
@@ -90,7 +104,7 @@ Limits must be positive, except for `--job-ttl-seconds`, and the automatic limit
 For example, start a local Streamable HTTP server:
 
 ```sh
-uvx --from tapir-archicad-mcp archicad-server --transport streamable-http
+uvx --from tapir-archicad-mcp@latest archicad-server --transport streamable-http
 ```
 
 Connect an HTTP-capable MCP client to `http://127.0.0.1:8000/mcp`. Use `--streamable-http-path` to change the endpoint or `--transport sse` for SSE. For HTTP transports, set `TAPIR_MCP_TOKEN` in the server environment (or pass `--token`) to require a bearer token; configure the client to send that token as an Authorization header. Authentication is optional and is not enabled by default. The default bind address accepts local connections only. Consider transport encryption and network access controls before exposing an HTTP server beyond your machine.

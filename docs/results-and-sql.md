@@ -37,7 +37,11 @@ The limits are UTF-8 bytes of compact JSON. At about four bytes per token, the d
 
 ## Long-running commands
 
-If a command takes longer than 45 seconds by default, `archicad_call_tool` returns a job handle while execution continues:
+A slow command continues in the background. How its result arrives depends on the client.
+
+**Clients that support [MCP tasks](https://modelcontextprotocol.io/extensions/tasks/overview)** get a task after 10 seconds. The client follows it by itself and shows its progress, and the assistant gets the result when the command ends. In Claude Code, this needs [its own server entry](setup-and-configuration.md#claude-code). Stopping a task does not stop the command, because Archicad cannot take it back.
+
+**Other clients** get a job handle after 45 seconds:
 
 ```json
 {"status": "running", "jobHandle": "job:83af21..."}
@@ -49,7 +53,7 @@ If a response is lost, call `archicad_get_job()` to list recent jobs before repe
 
 ### Large reads
 
-Most reads of more than 5,000 items are sent to Archicad in parts, and the answer is one result as usual. While such a read runs, `progress` shows how many items are done. Reads that do not answer in the order of their input are sent in one piece.
+Most reads of more than 5,000 items are sent to Archicad in parts, and the answer is one result as usual. While such a read runs, the task or the `progress` of the job shows how many items are done. Reads that do not answer in the order of their input are sent in one piece.
 
 All parts are sent at once, and Archicad works through them without a break. So the read cannot be stopped, and other commands, listing the open projects, and work in Archicad itself wait until it ends. Only another program can still change the project between two parts, if its command arrives while the parts are being sent.
 
