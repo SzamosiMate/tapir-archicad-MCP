@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 DEFAULT_METADATA = CommandMetadata(Presentation.SIZE_BASED)
 
 
-TOOL_CALLABLE_REGISTRY: dict[str, Command] = {}
+COMMAND_REGISTRY: dict[str, Command] = {}
 TOOL_DISCOVERY_CATALOG: dict[str, dict[str, Any]] = {}
 
 
@@ -64,13 +64,13 @@ def register_tool_for_dispatch(
     """
     if handler is None and identity is None:
         raise ValueError(f"Tool {name} needs a handler or an identity.")
-    if name in TOOL_CALLABLE_REGISTRY:
+    if name in COMMAND_REGISTRY:
         log.warning(f"Tool {name} already registered. Overwriting.")
 
     if identity is not None:
         metadata = COMMAND_METADATA[identity]
     arguments_model = _build_tool_arguments_model(name, params_model)
-    TOOL_CALLABLE_REGISTRY[name] = Command(
+    COMMAND_REGISTRY[name] = Command(
         name=name,
         params_model=params_model,
         arguments_model=arguments_model,
@@ -92,8 +92,8 @@ def register_tool_for_dispatch(
 
 def get_command(name: str) -> Command:
     """Resolve static registrations and instance-specific menu identifiers."""
-    if name in TOOL_CALLABLE_REGISTRY:
-        return TOOL_CALLABLE_REGISTRY[name]
+    if name in COMMAND_REGISTRY:
+        return COMMAND_REGISTRY[name]
     if name.startswith("menu_"):
         # Generated modules import the registry before custom tools are initialized.
         from tapir_archicad_mcp.tools.custom.menu import menu_command

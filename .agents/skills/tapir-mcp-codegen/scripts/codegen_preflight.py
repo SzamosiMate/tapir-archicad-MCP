@@ -401,7 +401,7 @@ def validate_generated(release, configs, expected):
     from tapir_archicad_mcp.command_metadata import COMMAND_METADATA
 
     registry = importlib.import_module("tapir_archicad_mcp.tools.tool_registry")
-    entries = registry.TOOL_CALLABLE_REGISTRY
+    entries = registry.COMMAND_REGISTRY
     require(
         {name for name, entry in entries.items() if entry.identity and entry.identity[0] != "custom"} == expected.keys(),
         "Generated runtime registry differs from target metadata",
@@ -419,7 +419,7 @@ def validate_generated(release, configs, expected):
             _ = entry.list_schemas  # Builds the input and the output schema too.
     for name, info in expected.items():
         source, title = info["source"], info["title"]
-        entry = registry.TOOL_CALLABLE_REGISTRY[name]
+        entry = registry.COMMAND_REGISTRY[name]
         models = importlib.import_module(f"multiconn_archicad.models.{source}.commands")
         model_name = title + "Parameters"
         model = getattr(models, model_name) if model_name in release["models"][source] else None
