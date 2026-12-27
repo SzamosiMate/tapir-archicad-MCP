@@ -43,7 +43,7 @@ Copy this prompt into your AI assistant:
 
 If your client supports MCP bundles, download [tapir-archicad.mcpb](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest/download/tapir-archicad.mcpb) and open it in your client. The client must be able to find `uv` on its PATH.
 
-Prefer the old-school approach? Follow the [manual setup instructions](docs/setup-and-configuration.md#manual-configuration)—editing a config file is optional hacker cred.
+For other clients, follow the [manual setup instructions](docs/setup-and-configuration.md#manual-configuration). To let Claude Code track long-running commands automatically, [add the server directly to Claude Code](docs/setup-and-configuration.md#claude-code) even if you already configured Claude Desktop.
 
 ### Try it
 
