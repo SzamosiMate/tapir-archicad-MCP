@@ -373,6 +373,7 @@ def is_image_list(schema, document):
 def validate_generated(release, configs, expected):
     """Check static registrations before imports can hide duplicate or stale definitions."""
     declarations = []
+    locations = {}
     for config in configs:
         modules = {v["module"] for v in expected.values() if v["source"] == config.name}
         paths = {p.stem for p in config.output_dir.glob("*.py")}
@@ -391,6 +392,7 @@ def validate_generated(release, configs, expected):
                     names = [ast.literal_eval(k.value) for k in node.keywords if k.arg == "name"]
                     require(len(names) == 1, f"Invalid registration: {path}")
                     declarations.extend(names)
+                    locations[names[0]] = (config.name, path.stem)
     duplicates = sorted(n for n, count in Counter(declarations).items() if count > 1)
     require(not duplicates, f"Duplicate generated registrations: {duplicates}")
     require(set(declarations) == expected.keys(), "Generated declarations differ from target metadata")
@@ -426,10 +428,8 @@ def validate_generated(release, configs, expected):
         require(entry.output_model is (
             getattr(models, result_model) if result_model in release["models"][source] else None
         ), f"Wrong output model: {name}")
-        require(
-            entry.callable.__module__ == f"tapir_archicad_mcp.tools.generated.{source}.{info['module']}",
-            f"Wrong dispatch source: {name}",
-        )
+        require(locations[name] == (source, info["module"]), f"Wrong generated module: {name}")
+        require(entry.handler is None and entry.identity == (source, title), f"Wrong dispatch target: {name}")
         require(registry.TOOL_DISCOVERY_CATALOG[name]["title"] == title, f"Wrong discovery title: {name}")
         config = next(c for c in configs if c.name == source)
         for attribute, setting in (

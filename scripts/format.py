@@ -3,7 +3,6 @@ import logging
 import subprocess
 import tomllib
 from pathlib import Path
-from textwrap import wrap
 
 log = logging.getLogger(__name__)
 
@@ -50,38 +49,6 @@ def get_max_line_length(default: int = 120) -> int:
 
 
 MAX_LINE_LENGTH = get_max_line_length()
-
-
-def format_docstring(
-    description: str,
-    addendum: str = "",
-    max_line_length: int = MAX_LINE_LENGTH,
-    indent_spaces: int = 4,
-) -> str:
-    """
-    Format a function docstring. Keeps it on a single line if it fits within max_line_length;
-    otherwise wraps paragraphs so that no line exceeds max_line_length once indented.
-    """
-    available_width = max_line_length - indent_spaces
-    clean_desc = " ".join(description.strip().split())
-    has_addendum = bool(addendum.strip())
-
-    # Fits on a single line: indent + 3 quotes + text + 3 quotes <= max_line_length
-    if not has_addendum and (indent_spaces + 6 + len(clean_desc) <= max_line_length):
-        return f'"""{clean_desc}"""'
-
-    paragraphs = [clean_desc]
-    if has_addendum:
-        paragraphs.append(" ".join(addendum.strip().split()))
-
-    wrapped_lines = []
-    for i, para in enumerate(paragraphs):
-        if i > 0:
-            wrapped_lines.append("")
-        wrapped_lines.extend(wrap(para, width=available_width))
-
-    body = "\n".join(wrapped_lines)
-    return f'"""\n{body}\n"""'
 
 
 def format_string_literal(

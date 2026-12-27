@@ -5,7 +5,7 @@ description: Update or regenerate this repository's Archicad MCP tools from a pi
 
 # Tapir MCP code generation
 
-Update the multiconn dependency, regenerate MCP wrappers, review affected config, and prepare a temporary detailed review, condensed repository record and PR message. Fix generator/config sources and regenerate; do not hand-edit generated wrappers.
+Update the multiconn dependency, regenerate the command registrations, review affected config, and prepare a temporary detailed review, condensed repository record and PR message. Fix generator/config sources and regenerate; do not hand-edit generated files.
 
 ## Choose the operation
 
@@ -30,7 +30,7 @@ Preserve a matching manual pin. If explicit targets conflict or no published rel
 Read these repository sources as needed:
 
 - `scripts/generator_config.py`: dependency-derived metadata URLs, group prefixes, exclusions, and images. Read every inline exclusion reason before deciding which release changes affect it.
-- `scripts/generate_tools.py` and `scripts/format.py`: wrapper generation and formatting.
+- `scripts/generate_tools.py` and `scripts/format.py`: generation and formatting of the registrations. They hold no functions: `execution.py` posts each command by its `identity`, and only custom commands have a handler.
 - `tool_results.py`, `command.py` and `tools/tool_registry.py` in the runtime package describe image handling, schemas and registration.
 - `tools/custom/functions.py` and `tools/custom/models.py` under the same package when assessing discovery overlap; compare what the agent can retrieve, not merely metadata held internally.
 
@@ -83,7 +83,7 @@ For a schema/implementation exclusion affected by the release, consult [known sc
 
 **Remove an exclusion when its stated reason is demonstrably resolved in the target release.** Do not retain it merely because it was previously approved or documented. Verify every independent defect behind that exclusion; fixing one typo is insufficient if the response shape or implementation remains wrong. A merged PR, release note, newer branch, or version number alone is insufficient proof. Ordinary retirement of a resolved schema/duplicate exclusion does not require another human decision.
 
-When restoring a command, reassess its group, result metadata and image handling, regenerate its wrapper, and update the tracking entry in the same run. When excluding a command, remove inactive image and metadata entries. Do not permanently suppress a useful general command for one defective branch unless the user chose that policy.
+When restoring a command, reassess its group, result metadata and image handling, regenerate its registration, and update the tracking entry in the same run. When excluding a command, remove inactive image and metadata entries. Do not permanently suppress a useful general command for one defective branch unless the user chose that policy.
 
 ### Base64 images
 
@@ -107,7 +107,7 @@ Repair demonstrated config/generator problems and regenerate until the intended 
 
 - Registered command names and counts match the target metadata after exclusions; no duplicate names, stale imports, or unexpected fallback prefixes.
 - Every registered input and output schema can be built. Registered metadata uses the reviewed objects. Image paths match the extractor, and excluded commands have no inactive config entries.
-- Restored/excluded commands actually appear/disappear, and caller-visible identifier/schema changes are understood. MCP wrappers return raw results, so schema-generation success does not prove upstream result correctness.
+- Restored/excluded commands actually appear/disappear, and caller-visible identifier/schema changes are understood. The server returns raw results, so schema-generation success does not prove upstream result correctness.
 
 Rerun the helper with `--check-generated --offline` after generation, using the same arguments/cache. This additionally checks static declarations and package imports before runtime registration can hide duplicates, then dispatch source, parameter models and input schemas. A successful check does not prove upstream result correctness or replace semantic review and the relevant tests.
 

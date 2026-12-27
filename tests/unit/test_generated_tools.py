@@ -1,8 +1,11 @@
+from unittest.mock import Mock
+
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from payloads import archicad_call_tool
 
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
+from tapir_archicad_mcp.tools.tool_registry import register_tool_for_dispatch
 
 GUID = "12345678-1234-1234-1234-123456789012"
 pytestmark = pytest.mark.asyncio
@@ -32,6 +35,22 @@ async def test_generated_read_tool_dispatches_and_preserves_raw_result(fake_arch
     assert result["elements"] == [{"elementId": {"guid": GUID}}]
     assert result["futureField"] == {"value": None}
     assert fake_archicad.calls[0][0] == "GetSelectedElements"
+
+
+async def test_official_commands_are_posted_to_the_official_api(fake_archicad):
+    fake_archicad.core.post_command = Mock(return_value={"available": True})
+    params = {"addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": "GetAddOnVersion"}}
+
+    result = await archicad_call_tool("dev_is_add_on_command_available", {"port": 19723, "params": params})
+
+    assert result == {"available": True}
+    fake_archicad.core.post_command.assert_called_once_with(command="API.IsAddOnCommandAvailable", parameters=params)
+    assert not fake_archicad.calls
+
+
+async def test_a_command_needs_something_to_run():
+    with pytest.raises(ValueError, match="needs a handler or an identity"):
+        register_tool_for_dispatch(name="test_nothing_to_run", title="T", description="D")
 
 
 async def test_a_dry_run_is_answered_directly_and_a_real_deletion_is_not(fake_archicad):

@@ -88,7 +88,7 @@ See [CI and runner retries](docs/ci.md) for automatic recovery from macOS runner
 
 ### Generated commands
 
-The Archicad command wrappers in `src/tapir_archicad_mcp/tools/generated/` are generated from the exact `multiconn-archicad` version pinned in `pyproject.toml`. See [Command metadata maintenance](.agents/skills/tapir-command-metadata/SKILL.md) for reviewing contracts and regenerating wrappers.
+The Archicad command registrations in `src/tapir_archicad_mcp/tools/generated/` are generated from the exact `multiconn-archicad` version pinned in `pyproject.toml`. See [Command metadata maintenance](.agents/skills/tapir-command-metadata/SKILL.md) for reviewing contracts and regenerating them.
 
 ### Contributions
 

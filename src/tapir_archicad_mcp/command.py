@@ -22,7 +22,6 @@ class Command:
     building all of them would slow down the start."""
 
     name: str
-    callable: Callable
     arguments_model: type[BaseModel]
     metadata: CommandMetadata
     identity: tuple[str, str] | None = None
@@ -30,6 +29,8 @@ class Command:
     output_model: ModelOrUnion = None
     image_field: str | tuple[str, ...] | None = None
     image_list_field: str | tuple[str, ...] | None = None
+    # Only for a command that is more than one Archicad command. All others are posted by their identity.
+    handler: Callable | None = None
 
     @property
     def input_schema(self) -> dict[str, Any]:
@@ -81,7 +82,7 @@ def _input_schema(model: type[BaseModel]) -> dict[str, Any]:
 @cache
 def _output_schema(output_model: ModelOrUnion, contract: Positional | None) -> dict[str, Any]:
     # Upstream wire serializers are annotated Any. Their validation schemas
-    # describe the actual raw JSON fields returned by the wrappers.
+    # describe the actual raw JSON fields that Archicad returns.
     schema = (
         TypeAdapter(output_model).json_schema(schema_generator=CompactJsonSchema)
         if output_model
