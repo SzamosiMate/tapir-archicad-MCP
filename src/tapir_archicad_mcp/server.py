@@ -89,6 +89,12 @@ def parse_args() -> argparse.Namespace:
         help="Maximum execution/poll wait before returning a running JobHandle (default: 45 seconds).",
     )
     parser.add_argument(
+        "--task-threshold-seconds",
+        type=_positive_float,
+        default=os.getenv("TAPIR_MCP_TASK_THRESHOLD_SECONDS", str(JobSettings.task_threshold_seconds)),
+        help="Maximum execution wait before returning an MCP task to a client that supports them (default: 10).",
+    )
+    parser.add_argument(
         "--job-ttl-seconds",
         type=_nonnegative_float,
         default=os.getenv("TAPIR_MCP_JOB_TTL_SECONDS", "86400"),
@@ -153,6 +159,7 @@ def main():
 
     app_module.job_settings = JobSettings(
         async_threshold_seconds=args.async_threshold_seconds,
+        task_threshold_seconds=args.task_threshold_seconds,
         job_ttl_seconds=args.job_ttl_seconds,
         max_completed_jobs=args.max_completed_jobs,
         max_result_bytes=args.result_store_max_bytes,

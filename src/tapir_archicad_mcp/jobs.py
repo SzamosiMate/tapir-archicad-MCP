@@ -44,6 +44,8 @@ class JobSettings:
     """Job configuration; CLI/environment values are validated by the argument parser."""
 
     async_threshold_seconds: float = 45
+    # Shorter, because a client that supports MCP tasks polls without using turns of its agent.
+    task_threshold_seconds: float = 10
     job_ttl_seconds: float = 86400
     max_completed_jobs: int = 128
     # Of all retained results together, on disk.
@@ -97,6 +99,7 @@ class Job:
     port: int | None
     arguments_preview: str
     submitted_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = field(init=False)
     status: JobStatus = JobStatus.RUNNING
     completed_at: str | None = None
     # Written before status, so a reader that sees a final status also sees its outcome.
@@ -107,8 +110,12 @@ class Job:
     future: Future = field(init=False, repr=False)
     completion: asyncio.Future | None = field(default=None, init=False, repr=False)
 
+    def __post_init__(self) -> None:
+        self.updated_at = self.submitted_at
+
     def report(self, done: int, total: int) -> None:
         self.progress = {"progress": {"itemsDone": done, "itemsTotal": total}}
+        self.updated_at = datetime.now(UTC).isoformat()
 
     def summary(self) -> dict:
         return {
@@ -182,17 +189,18 @@ class JobStore:
     def _complete(self, job: Job, result: Any, error: dict | None) -> None:
         job.result = result
         job.error = error
+        job.completed_at = job.updated_at = datetime.now(UTC).isoformat()
         job.status = JobStatus.FAILED if error is not None else JobStatus.COMPLETED
-        job.completed_at = datetime.now(UTC).isoformat()
         self._completed[job.handle] = (self._clock(), getattr(result, "size", 0))
         self.prune()
 
-    async def wait(self, job: Job) -> None:
+    async def wait(self, job: Job, seconds: float | None = None) -> None:
+        """Wait until the job ends, at most the given seconds or the threshold for clients that poll."""
         # All waiters run on the application loop; share one worker-to-loop bridge.
         if job.completion is None:
             job.completion = asyncio.wrap_future(job.future)
         # Cancelling a waiter must never cancel work or its result capture.
-        await asyncio.wait({job.completion}, timeout=self.settings.async_threshold_seconds)
+        await asyncio.wait({job.completion}, timeout=seconds or self.settings.async_threshold_seconds)
 
     @locked
     def get(self, handle: str) -> Job:

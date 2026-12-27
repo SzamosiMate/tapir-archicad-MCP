@@ -26,6 +26,7 @@ def _clear_http_env(monkeypatch):
         "TAPIR_MCP_MOUNT_PATH",
         "TAPIR_MCP_TOKEN",
         "TAPIR_MCP_ASYNC_THRESHOLD_SECONDS",
+        "TAPIR_MCP_TASK_THRESHOLD_SECONDS",
         "TAPIR_MCP_JOB_TTL_SECONDS",
         "TAPIR_MCP_MAX_COMPLETED_JOBS",
         "TAPIR_MCP_RESULT_AUTO_MAX_BYTES",
@@ -155,6 +156,7 @@ def test_job_configuration_defaults_and_environment_cli_precedence(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["server.py"])
     args = parse_args()
     assert (args.async_threshold_seconds, args.job_ttl_seconds, args.max_completed_jobs) == (45, 86400, 128)
+    assert args.task_threshold_seconds == 10
     monkeypatch.setenv("TAPIR_MCP_ASYNC_THRESHOLD_SECONDS", "12.5")
     monkeypatch.setenv("TAPIR_MCP_JOB_TTL_SECONDS", "3600")
     monkeypatch.setenv("TAPIR_MCP_MAX_COMPLETED_JOBS", "20")
@@ -183,6 +185,7 @@ def test_job_configuration_defaults_and_environment_cli_precedence(monkeypatch):
         ("--async-threshold-seconds", "0"),
         ("--async-threshold-seconds", "nan"),
         ("--async-threshold-seconds", "invalid"),
+        ("--task-threshold-seconds", "0"),
         ("--job-ttl-seconds", "-1"),
         ("--max-completed-jobs", "0"),
         ("--max-completed-jobs", "1.5"),
@@ -208,10 +211,12 @@ def test_invalid_environment_can_be_overridden_and_settings_reach_lifespan(monke
 
     _clear_http_env(monkeypatch)
     monkeypatch.setenv("TAPIR_MCP_JOB_TTL_SECONDS", "invalid")
+    monkeypatch.setenv("TAPIR_MCP_TASK_THRESHOLD_SECONDS", "4")
     monkeypatch.setattr(sys, "argv", ["server.py", "--job-ttl-seconds", "0", "--async-threshold-seconds", "3"])
     main()
     assert app_module.job_settings.job_ttl_seconds == 0
     assert app_module.job_settings.async_threshold_seconds == 3
+    assert app_module.job_settings.task_threshold_seconds == 4
 
 
 def test_store_and_query_limits_reach_the_job_settings(monkeypatch, mock_server_run):

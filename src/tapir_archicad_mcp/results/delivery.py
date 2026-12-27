@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
@@ -180,10 +181,23 @@ def deliver(completion: Completion, result_handle: str, *, job_handle: str | Non
     ).mcp()
 
 
+@dataclass
+class TaskOffer:
+    """Set for a call whose client supports MCP tasks. A job that is still running is put here, to become a task."""
+
+    job: Job | None = None
+
+
+task_offer: ContextVar[TaskOffer | None] = ContextVar("task_offer", default=None)
+
+
 async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
-    """Wait for a new job up to the threshold, and deliver its result or its handle."""
-    await store.wait(job)
+    """Wait for a new job up to the threshold, and deliver its result, or else its handle or a task."""
+    offer = task_offer.get()
+    await store.wait(job, None if offer is None else store.settings.task_threshold_seconds)
     if job.status is JobStatus.RUNNING:
+        if offer is not None:
+            offer.job = job
         return build_result(
             {
                 "status": job.status.value,
@@ -193,6 +207,10 @@ async def deliver_job(store: JobStore, job: Job) -> CallToolResult:
                 "next": "Poll with archicad_get_job using this jobHandle.",
             }
         )
+    return await asyncio.to_thread(finished_result, job)
+
+
+def finished_result(job: Job) -> CallToolResult:
     if job.status is JobStatus.FAILED:
         raise ToolError(job.error["message"])
-    return await asyncio.to_thread(deliver, job.result, job.result_handle)
+    return deliver(job.result, job.result_handle)
