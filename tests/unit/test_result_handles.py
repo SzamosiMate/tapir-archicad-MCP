@@ -20,7 +20,7 @@ from tapir_archicad_mcp.results.tables import Table
 from tapir_archicad_mcp.tools.custom.functions import archicad_get_command_schema
 from tapir_archicad_mcp.tools.custom.result_tools import result_read, result_transform
 from tapir_archicad_mcp.tools.tool_registry import (
-    TOOL_CALLABLE_REGISTRY,
+    COMMAND_REGISTRY,
     get_command,
     register_tool_for_dispatch,
 )
@@ -349,7 +349,7 @@ async def test_created_ids_keep_the_position_of_their_inputs(job_store, fake_arc
 
 async def test_a_list_that_needs_an_item_can_be_skipped_as_a_whole(incomplete_rows, fake_archicad):
     """Nothing is sent, so it does not matter that the command does not take an empty list."""
-    registered = [c for c in TOOL_CALLABLE_REGISTRY.values() if c.metadata.positional]
+    registered = [c for c in COMMAND_REGISTRY.values() if c.metadata.positional]
     tried = 0
     for command in registered:
         contract = command.metadata.positional
@@ -468,9 +468,7 @@ async def test_flags_next_to_an_error_stay_readable(fake_archicad):
 
 async def test_a_whole_error_can_stand_in_for_the_result_list(fake_archicad):
     fake_archicad.on_tapir_command("ImportAttributesFromProject", failure())
-    name = next(
-        name for name, e in TOOL_CALLABLE_REGISTRY.items() if e.identity == ("tapir", "ImportAttributesFromProject")
-    )
+    name = next(name for name, e in COMMAND_REGISTRY.items() if e.identity == ("tapir", "ImportAttributesFromProject"))
     arguments = parameters(projectFilePath="missing.pln", attributeTypes=["Layer"])
     assert await archicad_call_tool(name, arguments) == failure()
 

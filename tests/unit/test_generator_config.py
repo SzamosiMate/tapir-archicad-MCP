@@ -47,13 +47,13 @@ def test_floating_dependencies_cannot_select_generator_metadata(tmp_path, depend
 @pytest.mark.parametrize("source", [config.TAPIR_CONFIG, config.OFFICIAL_CONFIG])
 def test_generator_config_image_commands_exist(source):
     from tapir_archicad_mcp.tools.registration import register_all_tools
-    from tapir_archicad_mcp.tools.tool_registry import TOOL_CALLABLE_REGISTRY, TOOL_DISCOVERY_CATALOG
+    from tapir_archicad_mcp.tools.tool_registry import COMMAND_REGISTRY, TOOL_DISCOVERY_CATALOG
 
     register_all_tools()
     configured = {**source.image_fields, **source.image_lists}
     registered = {
         TOOL_DISCOVERY_CATALOG[name]["title"]: entry
-        for name, entry in TOOL_CALLABLE_REGISTRY.items()
+        for name, entry in COMMAND_REGISTRY.items()
         if TOOL_DISCOVERY_CATALOG[name]["title"] in configured
     }
 

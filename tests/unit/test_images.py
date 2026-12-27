@@ -8,7 +8,7 @@ from tapir_archicad_mcp.tool_results import retain_images
 from tapir_archicad_mcp.tools.custom.functions import archicad_call_tool, archicad_get_job
 from tapir_archicad_mcp.tools.custom.result_tools import result_read
 from tapir_archicad_mcp.tools.tool_registry import (
-    TOOL_CALLABLE_REGISTRY,
+    COMMAND_REGISTRY,
     TOOL_DISCOVERY_CATALOG,
     get_command,
     register_tool_for_dispatch,
@@ -36,7 +36,7 @@ def snapshot_command(fake_archicad):
         image_field="snapshot",
     )
     yield "test_snapshot"
-    TOOL_CALLABLE_REGISTRY.pop("test_snapshot")
+    COMMAND_REGISTRY.pop("test_snapshot")
     TOOL_DISCOVERY_CATALOG.pop("test_snapshot")
 
 
