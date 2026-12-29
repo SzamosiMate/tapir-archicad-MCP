@@ -484,3 +484,35 @@ async def test_cancelled_execution_and_poll_recover_over_stdio():
             await session.call_tool("test_release_worker", {})
 
         await exercise_recovery(session, admitted, release)
+
+
+# What Claude Desktop puts on its calls, although it opened the connection with the older handshake.
+ENVELOPE = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "1"},
+    "io.modelcontextprotocol/clientCapabilities": {},
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("transport", ["stdio", "sse", "streamable-http"])
+async def test_calls_of_the_newer_protocol_are_answered_after_the_older_handshake(transport, worker):
+    async with AsyncExitStack() as stack:
+        if transport == "stdio":
+            parameters = StdioServerParameters(command=sys.executable, args=["-c", STDIO_SERVER])
+            streams = await stack.enter_async_context(stdio_client(parameters))
+            session = await stack.enter_async_context(ClientSession(streams[0], streams[1]))
+            await session.initialize()
+        else:
+            session = await stack.enter_async_context(live_session(transport))
+        for _ in range(2):
+            assert payload(await session.call_tool("archicad_get_job", {}, meta=ENVELOPE)) == {"jobs": []}
+
+
+@pytest.mark.asyncio
+async def test_stdio_client_of_the_newer_protocol_keeps_it():
+    parameters = StdioServerParameters(command=sys.executable, args=["-c", STDIO_SERVER])
+    async with Client(stdio_client(parameters)) as client:
+        assert client.protocol_version == "2026-07-28"
+        for _ in range(2):
+            assert payload(await client.call_tool("archicad_get_job", {})) == {"jobs": []}

@@ -11,6 +11,7 @@ from multiconn_archicad import MultiConn
 from starlette.applications import Starlette
 
 from tapir_archicad_mcp.context import job_store_instance, mcp_instance, multi_conn_instance
+from tapir_archicad_mcp.handshake import HandshakeReadStream
 from tapir_archicad_mcp.jobs import JobSettings, JobStore
 from tapir_archicad_mcp.tasks import TasksExtension
 from tapir_archicad_mcp.tool_results import compact_json
@@ -23,6 +24,16 @@ class ArchicadMCPServer(MCPServer):
     """Serialize compact tool results and give SSE resources an application lifetime."""
 
     _sse_active = False
+
+    def __init__(self, *args: Any, **options: Any):
+        super().__init__(*args, **options)
+        serve = self._lowlevel_server.run
+
+        async def run(read_stream, *args, **options) -> None:
+            await serve(HandshakeReadStream(read_stream), *args, **options)
+
+        # Both stdio and SSE serve their connections with this method, and the SDK has no public place to change it.
+        self._lowlevel_server.run = run
 
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Context | None = None
