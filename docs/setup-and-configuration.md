@@ -38,7 +38,7 @@ For clients that support the standard `mcpServers` configuration, add the follow
 }
 ```
 
-`@latest` checks for a new version at every start. Without it, `uvx` keeps using the version it downloaded first. To stay on one version, give its number instead, such as `tapir-archicad-mcp@1.0.0`.
+`@latest` checks for a new version at every start. Without it, `uvx` keeps using the version it downloaded first. To stay on one version, give its number instead, such as `tapir-archicad-mcp@1.0.1`.
 
 For Claude Desktop, the configuration file is normally:
 
