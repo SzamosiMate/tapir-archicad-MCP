@@ -5,7 +5,7 @@ Connect your AI assistant to Archicad. Use natural language to explore projects 
 [![PyPI version](https://img.shields.io/pypi/v/tapir-archicad-mcp)](https://pypi.org/project/tapir-archicad-mcp/)
 [![CI](https://github.com/SzamosiMate/tapir-archicad-MCP/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/SzamosiMate/tapir-archicad-MCP/actions/workflows/test.yml)
 ![Platforms: Windows and macOS](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-blue)
-[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-3.1.0-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-3.2.0-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## See it in action
@@ -21,7 +21,7 @@ Astra uses photos and a plan as references to model in Archicad.
 - Create and modify model elements, and work with views and layouts.
 - Combine, calculate, and compare project data [with SQL](docs/results-and-sql.md), and exchange it with Excel.
 - Export project data and use supported IFC and Teamwork commands.
-- Search **855 Archicad commands** offline. With Tapir 3.0.0 or later, [search and run native menu actions](docs/command-discovery.md#native-menu-actions).
+- Search **862 Archicad commands** offline. With Tapir 3.0.0 or later, [search and run native menu actions](docs/command-discovery.md#native-menu-actions).
 - Connect to multiple running Archicad instances.
 
 ## Quick start
