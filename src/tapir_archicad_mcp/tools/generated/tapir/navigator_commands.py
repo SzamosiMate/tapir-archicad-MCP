@@ -200,11 +200,11 @@ register_tool_for_dispatch(
     title="ChangeLayoutSubsetSettings",
     description=(
         "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the "
-        "fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the "
-        "settings of a subset nor delete one, so a new subset is created with the changed settings right after the old "
-        "one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones "
-        "moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete "
-        "it in Archicad. These navigator functions are not undoable."
+        "fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API cannot change the "
+        "settings of a subset, so a new subset is created with the changed settings right after the old one, and the "
+        "old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are "
+        "moved back. The old subset is left empty, and its id is returned with the new one's: delete it with "
+        "DeleteNavigatorItems (from Archicad 29 on) or in Archicad. These navigator functions are not undoable."
     ),
     params_model=ChangeLayoutSubsetSettingsParameters,
     output_model=ChangeLayoutSubsetSettingsResult,
@@ -305,7 +305,11 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="navigator_create_drawings",
     title="CreateDrawings",
-    description="Creates Drawing elements on the specified or active layout from navigator items.",
+    description=(
+        "Creates Drawing elements on the specified or active layout from navigator items. A layout given by "
+        "layoutDatabaseId need not be opened first, and the front window stays as it was. The Drawings of each layout "
+        "are one undo step."
+    ),
     params_model=CreateDrawingsParameters,
     output_model=CreateDrawingsResult,
     identity=("tapir", "CreateDrawings"),
@@ -407,13 +411,16 @@ register_tool_for_dispatch(
     name="navigator_delete_navigator_items",
     title="DeleteNavigatorItems",
     description=(
-        "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master "
-        "layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View "
-        "Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot "
-        "be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in "
-        "a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed "
-        "execution result. dryRun reports the result of the checks made before deleting (item not found, layout "
-        "subset, View Map folder that is not empty) without deleting anything."
+        "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts "
+        "and subsets of the Layout Book, and independent worksheets and details of the Project Map. A layout subset is "
+        "deleted from Archicad 29 on, and only when it is empty, unless deleteSubsetContents is true: then all the "
+        "layouts and subsets in it are deleted too. View Map folders that are not empty, the other Project Map items "
+        "and marker-linked worksheets and details cannot be deleted; the failed execution result says which case "
+        "applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has "
+        "no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the "
+        "front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting "
+        "(item not found, layout subset that is not empty, View Map folder that is not empty) without deleting "
+        "anything."
     ),
     params_model=DeleteNavigatorItemsParameters,
     output_model=DeleteNavigatorItemsResult,
@@ -1043,9 +1050,11 @@ register_tool_for_dispatch(
     title="SetActiveGraphicalOverrideCombination",
     description=(
         "Applies a graphic override combination, given by id or by name, to the current window. The current window "
-        "must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the "
-        "project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available "
-        "from Archicad 30."
+        "must be a model window (floor plan, section, elevation, 3D, ...). A layout, and a section, elevation, "
+        "interior elevation or 3D document that is not set to Auto-rebuild Model, are refused, because Archicad would "
+        "ask about it in a dialog a JSON command cannot answer. The combination is read back, and the call fails when "
+        "Archicad did not apply it. To remove the overrides, apply the project's 'No Overrides' combination. The saved "
+        "view is not changed (see SetViewSettings for that). Available from Archicad 30."
     ),
     params_model=SetActiveGraphicalOverrideCombinationParameters,
     output_model=SetActiveGraphicalOverrideCombinationResult,
@@ -1156,7 +1165,9 @@ register_tool_for_dispatch(
         "model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, "
         "links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it "
         "refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). "
-        "The name and the reference ID are changed with ModifySections."
+        "showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give "
+        "continuous false before or in the same item, otherwise the item fails. The name and the reference ID are "
+        "changed with ModifySections."
     ),
     params_model=SetSectionsAndElevationsDetailsParameters,
     output_model=SetSectionsAndElevationsDetailsResult,
@@ -1207,7 +1218,11 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="navigator_set_view_settings",
     title="SetViewSettings",
-    description="Sets the view settings of navigator items",
+    description=(
+        "Sets the view settings of navigator items. Each view is read back: when Archicad did not keep a setting "
+        "given, its item fails and names the setting with what the view still has; the other settings given are "
+        "written."
+    ),
     params_model=SetViewSettingsParameters,
     output_model=SetViewSettingsResult,
     identity=("tapir", "SetViewSettings"),
@@ -1253,7 +1268,11 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="navigator_update_drawings",
     title="UpdateDrawings",
-    description="Performs a drawing update on the given elements.",
+    description=(
+        "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the "
+        "Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true "
+        "only when all were updated. Available from Archicad 27."
+    ),
     params_model=UpdateDrawingsParameters,
     output_model=UpdateDrawingsResult,
     identity=("tapir", "UpdateDrawings"),

@@ -90,6 +90,7 @@ TAPIR_CONFIG = ApiSourceConfig(
         "NewProject",  # Discards unsaved work; use the application UI
         "RemoveLibrariesFromBIMcloud",  # Removes shared server libraries used by other projects
         "GenerateDocumentation",  # Internal use only
+        "ShowQuickPick",  # Interactive script dialog
         "ShowScriptUI",  # Application UI workflow
         "GetScriptUIResult",  # Companion to ShowScriptUI
         "ShowScriptProgress",  # Tapir Palette script UI workflow
@@ -153,6 +154,7 @@ OFFICIAL_CONFIG = ApiSourceConfig(
         "Navigator Tree Commands": "navigator",
         "Attribute Commands": "attributes",
         "Element Geometry Commands": "elements",
+        "Element Ownership Commands": "elements",
         "Element Listing Commands": "elements",
         "Element Relation Commands": "elements",
         "Classification Commands": "classifications",
@@ -176,12 +178,15 @@ OFFICIAL_CONFIG = ApiSourceConfig(
         "SetPropertyValuesOfElements",  # Tapir command works on subelements
         "GetPropertyValuesOfElements",  # Tapir command works on subelements
         "GetPropertyValuesOfElementComponents",  # Keep Tapir property-ID compatibility end to end
-        "GetAttributesByType",  # Tapir adds names, indices and MEP/operation types
+        "GetAttributesByType",  # Tapir adds names, indices and creation details
         "IsAlive",  # not useful as tool
         "ExecuteAddOnCommand",  # we handle it with namespaces
-        "CreateAttributeFolders",  # Tapir accepts MEP/operation folder types
+        "CreateAttributeFolders",  # Tapir also supports MEP/operation folders before Archicad 30
         "MoveAttributesAndFolders",  # Tapir returns per-item move results
         "GetBuildingMaterialAttributes",  # Tapir adds manufacturer, fill and display details
+        "GetElementOwner",  # Tapir GetReservationStatusOfElements also returns reservation state
+        "GetAttributesCreationInfo",  # Tapir attribute headers also include the creation method code
+        "GetMEPSystemAttributes",  # Tapir supports multiple domains on older Archicad versions
         "GetLayerCombinationAttributes",  # Tapir returns combination-specific layer states
         "GetProfileAttributes",  # Tapir adds skins, edges and outlines
         "GetSurfaceAttributes",  # Tapir adds texture transforms and alpha settings

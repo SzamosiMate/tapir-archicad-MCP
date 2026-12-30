@@ -283,8 +283,11 @@ register_tool_for_dispatch(
     description=(
         "Reads the stored settings of the given favorites without applying them or placing an element: the element "
         "type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and "
-        "Door favorites, and the sub-elements. A favorite without a marker has no marker field, which is not an error. "
-        "The other settings of the element (pens, layer, structure, etc.) are not returned."
+        "Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and "
+        "text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys "
+        "GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the "
+        "Archicad API). A favorite without a marker has no marker field, which is not an error. The other settings of "
+        "the element (pens, layer, structure, etc.) are not returned."
     ),
     params_model=GetFavoriteSettingsParameters,
     output_model=GetFavoriteSettingsResult,

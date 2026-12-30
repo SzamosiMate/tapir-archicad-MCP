@@ -15,6 +15,8 @@ from multiconn_archicad.models.official.commands import (
     GetLayerAttributesResult,
     GetLineAttributesParameters,
     GetLineAttributesResult,
+    GetOperationProfileAttributesParameters,
+    GetOperationProfileAttributesResult,
     GetPenTableAttributesParameters,
     GetPenTableAttributesResult,
     GetProfileAttributePreviewParameters,
@@ -100,6 +102,15 @@ register_tool_for_dispatch(
     params_model=GetLineAttributesParameters,
     output_model=GetLineAttributesResult,
     identity=("official", "GetLineAttributes"),
+)
+
+register_tool_for_dispatch(
+    name="attributes_get_operation_profile_attributes",
+    title="GetOperationProfileAttributes",
+    description="Returns the detailed operation profile attributes identified by their GUIDs.",
+    params_model=GetOperationProfileAttributesParameters,
+    output_model=GetOperationProfileAttributesResult,
+    identity=("official", "GetOperationProfileAttributes"),
 )
 
 register_tool_for_dispatch(
