@@ -206,7 +206,7 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="attributes_create_graphic_override_combinations",
     title="CreateGraphicOverrideCombinations",
-    description="Creates graphic override combinations from existing rules. Available from Archicad 27.",
+    description="Creates graphic override combinations from existing rules.",
     params_model=CreateGraphicOverrideCombinationsParameters,
     output_model=CreateGraphicOverrideCombinationsResult,
     identity=("tapir", "CreateGraphicOverrideCombinations"),
@@ -226,7 +226,8 @@ register_tool_for_dispatch(
     title="CreateGraphicOverrideRules",
     description=(
         "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured "
-        "conditions. The rule group is created when no rule group has the given name. Available from Archicad 27."
+        "conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule "
+        "group is ignored (those versions have none) and the criterion is given as criterion XML only."
     ),
     params_model=CreateGraphicOverrideRulesParameters,
     output_model=CreateGraphicOverrideRulesResult,
@@ -377,7 +378,7 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="attributes_delete_graphic_override_combinations",
     title="DeleteGraphicOverrideCombinations",
-    description="Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.",
+    description="Deletes graphic override combinations. Their rules are kept.",
     params_model=DeleteGraphicOverrideCombinationsParameters,
     output_model=DeleteGraphicOverrideCombinationsResult,
     identity=("tapir", "DeleteGraphicOverrideCombinations"),
@@ -398,10 +399,7 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="attributes_delete_graphic_override_rules",
     title="DeleteGraphicOverrideRules",
-    description=(
-        "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from "
-        "Archicad 27."
-    ),
+    description="Deletes graphic override rules. They are also removed from the combinations that contain them.",
     params_model=DeleteGraphicOverrideRulesParameters,
     output_model=DeleteGraphicOverrideRulesResult,
     identity=("tapir", "DeleteGraphicOverrideRules"),
@@ -584,7 +582,8 @@ register_tool_for_dispatch(
     description=(
         "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the "
         "search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes "
-        "as structured conditions. Available from Archicad 27."
+        "as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and "
+        "includeCriterion has no effect."
     ),
     params_model=GetGraphicOverrideRulesByNameParameters,
     output_model=GetGraphicOverrideRulesByNameResult,
@@ -755,10 +754,7 @@ register_tool_for_dispatch(
 register_tool_for_dispatch(
     name="attributes_modify_graphic_override_combinations",
     title="ModifyGraphicOverrideCombinations",
-    description=(
-        "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from "
-        "Archicad 27."
-    ),
+    description="Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.",
     params_model=ModifyGraphicOverrideCombinationsParameters,
     output_model=ModifyGraphicOverrideCombinationsResult,
     identity=("tapir", "ModifyGraphicOverrideCombinations"),
@@ -769,8 +765,8 @@ register_tool_for_dispatch(
     title="ModifyGraphicOverrideRules",
     description=(
         "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's "
-        "criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from "
-        "Archicad 27."
+        "criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 "
+        "and 26 the criterion is given as criterion XML only."
     ),
     params_model=ModifyGraphicOverrideRulesParameters,
     output_model=ModifyGraphicOverrideRulesResult,

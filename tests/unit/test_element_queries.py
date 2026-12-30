@@ -150,7 +150,7 @@ async def test_query_handle_reads_retained_matches_without_reexecution(query_api
 @pytest.mark.asyncio
 async def test_dispatch_runs_real_multiconn_nested_query(fake_archicad):
     api = Mock()
-    api.read_header_metadata.return_value = SimpleNamespace(tapir_info=SimpleNamespace(version="2.0.0"))
+    api.read_header_metadata.return_value = SimpleNamespace(tapir_info=SimpleNamespace(version="2.0.1"))
     api.utilities.element = ElementUtilities(api)
     fake_archicad.unified = api
     api.tapir.element.get_elements_by_type.return_value = tapir.ElementsWithExecutionResults(

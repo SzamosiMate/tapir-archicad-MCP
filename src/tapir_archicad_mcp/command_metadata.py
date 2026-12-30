@@ -98,7 +98,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="bb0bd9d74e29fb41a6f2",
     ),
     ("tapir", "ChangeLayoutSubsetSettings"): CommandMetadata(
-        SIZE_BASED, positional=Positional("subsets", "subsets"), reviewed="e2d2e904eac215b18a21"
+        SIZE_BASED, positional=Positional("subsets", "subsets"), reviewed="519ae84ac1082d98a9fe"
     ),
     ("tapir", "ChangeLibraryPartOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -154,7 +154,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ConvertAnalyticalLinksToNonShortest"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("elements", "links"),
-        reviewed="7d9a3165a9e11cc83c95",
+        reviewed="cb7d912976c206b08ae8",
     ),
     ("tapir", "ConvertImages"): CommandMetadata(
         SIZE_BASED, only_reads=True, positional=Positional("images", "images"), reviewed="3a4193570547910626f4"
@@ -184,7 +184,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "Create3DDocuments"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("documentsData", "databases"),
-        reviewed="82c57eee92a545f34d02",
+        reviewed="50476a29ce7eb84fc754",
     ),
     ("tapir", "Create3DStyles"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -194,7 +194,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateAddOnViewpoints"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("viewpoints", "viewpoints"),
-        reviewed="79f8ee2a1ca8409a2e71",
+        reviewed="d8d29cb671c429ba3b31",
     ),
     ("tapir", "CreateAnalyticalLinks"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -224,27 +224,27 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateAnalyticalSupports"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("supports", "elements"),
-        reviewed="d5442c8d5be651db5ee3",
+        reviewed="c45bdbf9c95ac085823d",
     ),
     ("tapir", "CreateAngleDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("angleDimensionsData", "elements"),
-        reviewed="3f56e9724858de49c504",
+        reviewed="16f6a6b7a3d283fdcad6",
     ),
     ("tapir", "CreateArcs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("arcsData", "elements"),
-        reviewed="48148cef4db4822396ee",
+        reviewed="9a701599ffe29a4ad3f1",
     ),
     ("tapir", "CreateAssociativeDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("dimensionsData", "elements"),
-        reviewed="97f156d1a10084f6af6b",
+        reviewed="3ab4a728416a761ec86e",
     ),
     ("tapir", "CreateAssociativeDimensionsOnSection"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("dimensionsData", "elements"),
-        reviewed="a74ff2be647f917a3e02",
+        reviewed="bc707c698564a0ffa8a1",
     ),
     ("tapir", "CreateAttributeFolders"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -254,30 +254,30 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateBeams"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("beamsData", "elements"),
-        reviewed="49a96aca6940daff72b1",
+        reviewed="c6ba332c7ef67c1cccee",
     ),
     ("tapir", "CreateBuildingMaterials"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("buildingMaterialDataArray", "attributeIds"),
-        reviewed="f5a74f85da028332bd42",
+        reviewed="bcb48e180116d4417ec4",
     ),
     ("tapir", "CreateCameraSets"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("cameraSets", "elements"),
-        reviewed="8e686f2f70fa1aee3f58",
+        reviewed="f338ad1179ffa5a88282",
     ),
     ("tapir", "CreateCameras"): CommandMetadata(
-        HANDLE_PREFERRED, positional=Positional("cameras", "elements"), reviewed="e1457d4a7b3e868ceb97"
+        HANDLE_PREFERRED, positional=Positional("cameras", "elements"), reviewed="b9550633ec41ca87ac06"
     ),
     ("tapir", "CreateChangeMarkers"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("changeMarkersData", "elements"),
-        reviewed="63350ed096b5a8138204",
+        reviewed="52af8e274931fa1ed628",
     ),
     ("tapir", "CreateCircles"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("circlesData", "elements"),
-        reviewed="64e07113531d59e49ad1",
+        reviewed="270c0d999a3ffe07d81e",
     ),
     ("tapir", "CreateClassificationItems"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -296,17 +296,17 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateColumns"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("columnsData", "elements"),
-        reviewed="8c9654a5e0a712742c90",
+        reviewed="1b06a10a6b82b102c01c",
     ),
     ("tapir", "CreateComposites"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("compositeDataArray", "attributeIds"),
-        reviewed="0bc041472c13b9740231",
+        reviewed="0eec3b92155e48ca5ffd",
     ),
     ("tapir", "CreateCurtainWalls"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("curtainWallsData", "elements"),
-        reviewed="9853cd2ac531e9a4f66a",
+        reviewed="f325a276a88862ef097e",
     ),
     ("tapir", "CreateDesignOptionCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -326,22 +326,22 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateDetailMarkers"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("detailMarkersData", "elements"),
-        reviewed="8f076bec8f1fa2e18e9f",
+        reviewed="240cf07274290a539b0a",
     ),
     ("tapir", "CreateDetails"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("detailsData", "databases"),
-        reviewed="1745ca61f6e34ba3567c",
+        reviewed="10f43acde8c5fa7fc5f2",
     ),
     ("tapir", "CreateDoors"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("doorsData", "elements"),
-        reviewed="e5e10f5e5d8daa627cae",
+        reviewed="e43fca4eff95b131231b",
     ),
     ("tapir", "CreateDrawings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("drawingsData", "elements"),
-        reviewed="e91b9af7f26ec11023d2",
+        reviewed="18290f416b74bdbd0606",
     ),
     ("tapir", "CreateElectricalCircuits"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -361,7 +361,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateElementSets"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementSets", "elementSets"),
-        reviewed="ccef31683edfaf318655",
+        reviewed="0d05ec6c96023d186101",
     ),
     ("tapir", "CreateElementsFromAnalyticalMembers"): CommandMetadata(
         SIZE_BASED,
@@ -371,7 +371,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateElevations"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elevationsData", "elements"),
-        reviewed="9472bd740d1c7023135f",
+        reviewed="6307cca251dbcde22743",
     ),
     ("tapir", "CreateFavorite"): CommandMetadata(
         SIZE_BASED,
@@ -387,13 +387,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateFills"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("fillDataArray", "attributeIds"),
-        reviewed="c56d2ab80ae10f6f652e",
+        reviewed="241ce2416a62f748f906",
     ),
     ("tapir", "CreateFolderInEmbeddedLibrary"): CommandMetadata(SIZE_BASED, reviewed="f39f05e3be2975bbcf8b"),
     ("tapir", "CreateGraphicOverrideCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideCombinations", "graphicOverrideCombinationIds"),
-        reviewed="4ee8769f4348fae16f3d",
+        reviewed="5eabe61fa055a36cf211",
     ),
     ("tapir", "CreateGraphicOverrideRuleGroups"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -403,23 +403,23 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateGraphicOverrideRules"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideRules", "graphicOverrideRuleIds"),
-        reviewed="ffca75f7a9e21cd00414",
+        reviewed="52bec8745e9ffae98ce2",
     ),
     ("tapir", "CreateGridElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("gridElements", "elements"),
         reason="The index at the start of a warning counts the sent grid elements, without skipped rows.",
-        reviewed="8b6520dbcb895dee95ef",
+        reviewed="aafb28ec452fd9218e78",
     ),
     ("tapir", "CreateGroups"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementGroups", "groupGuids"),
-        reviewed="cb1d02f00b4590d1dfff",
+        reviewed="2989020629b53e22fd76",
     ),
     ("tapir", "CreateHatches"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("hatchesData", "elements"),
-        reviewed="98ae04a50c43a0f0d13a",
+        reviewed="782594d9591e42da0485",
     ),
     ("tapir", "CreateHotlinkInstances"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -434,7 +434,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateHotspots"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("hotspotsData", "elements"),
-        reviewed="aac5687344ee19abcde6",
+        reviewed="17c1ddd348bd0c8dcfe9",
     ),
     ("tapir", "CreateInteriorElevations"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -445,27 +445,27 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateKeynoteFolders"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("foldersData", "keynoteFolderIdsOrErrors"),
-        reviewed="f4e483cffb4d42b615f7",
+        reviewed="3f8b852cf8e3c1938ab2",
     ),
     ("tapir", "CreateKeynoteItems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("itemsData", "keynoteItemIdsOrErrors"),
-        reviewed="475d857425b01edb1734",
+        reviewed="e0866547bae59d24dc67",
     ),
     ("tapir", "CreateKeynoteLabels"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("labelsData", "elements"),
-        reviewed="52c9d3cb40dc12c6e404",
+        reviewed="ce0c7b787fece6de36c3",
     ),
     ("tapir", "CreateLabels"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("labelsData", "elements"),
-        reviewed="608c5bafb0c049b32e0e",
+        reviewed="42f5b3f95f6c88d2b381",
     ),
     ("tapir", "CreateLamps"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("lampsData", "elements"),
-        reviewed="ec35b1125426541b893a",
+        reviewed="19da368059dfc93c837a",
     ),
     ("tapir", "CreateLayerCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -475,32 +475,32 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateLayers"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("layerDataArray", "attributeIds"),
-        reviewed="51b180e1e08a52574c35",
+        reviewed="ff16e59b11128b489fe5",
     ),
     ("tapir", "CreateLayout"): CommandMetadata(
-        HANDLE_PREFERRED, positional=Positional("layoutsData", "databases"), reviewed="b207ba2523510af2872e"
+        HANDLE_PREFERRED, positional=Positional("layoutsData", "databases"), reviewed="c6bbf320891f4bd605a6"
     ),
     ("tapir", "CreateLevelDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("levelDimensionsData", "elements"),
-        reviewed="f3a352fc39253c0eedd1",
+        reviewed="a1fce1b7e0477feebce2",
     ),
     ("tapir", "CreateLibraryPart"): CommandMetadata(SIZE_BASED, reviewed="6681c86af9a85fcba30c"),
     ("tapir", "CreateLibraryPartFromElements"): CommandMetadata(SIZE_BASED, reviewed="4fbfc9b5826d55c2f255"),
     ("tapir", "CreateLibraryParts"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("libraryParts", "libraryParts"),
-        reviewed="64a60c1241d8d8c6fb50",
+        reviewed="97173229d935fec553d0",
     ),
     ("tapir", "CreateLineElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("linesData", "elements"),
-        reviewed="6eabe618e36fea4d55d7",
+        reviewed="bb194fc82c6c0a956001",
     ),
     ("tapir", "CreateLines"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("lineDataArray", "attributeIds"),
-        reviewed="2fdfc3e77c4a85c9303a",
+        reviewed="9e22560770c6cf54340a",
     ),
     ("tapir", "CreateMEPElements"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -520,7 +520,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateMEPPreferenceTables"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("tables", "executionResults"),
-        reviewed="c8e80cdf6968fed4c248",
+        reviewed="2e4a342368da68a2a0bb",
     ),
     ("tapir", "CreateMEPRoutingElements"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -535,7 +535,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateMEPSystems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("mepSystemDataArray", "attributeIds"),
-        reviewed="08d1c382b1870dee21a1",
+        reviewed="2dee8972be069eca175f",
     ),
     ("tapir", "CreateMEPTakeOffs"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -545,42 +545,42 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateMeshes"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("meshesData", "elements"),
-        reviewed="d57b7d288f5c5aed99d9",
+        reviewed="a957c9ac24fcb0e5860e",
     ),
     ("tapir", "CreateMorphs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("morphsData", "elements"),
-        reviewed="fa78778bd393d85b2f61",
+        reviewed="4eb51660e0fa615c76ff",
     ),
     ("tapir", "CreateObjects"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("objectsData", "elements"),
-        reviewed="722ac22d6bc06d8d59e6",
+        reviewed="7d5449c6c79837c46f45",
     ),
     ("tapir", "CreateOpenings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("openingsData", "elements"),
-        reviewed="e43922f72305a8b45c25",
+        reviewed="4e022f081ff8d1539f41",
     ),
     ("tapir", "CreatePenTables"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("penTableDataArray", "attributeIds"),
-        reviewed="f663303b98d1a1a7085f",
+        reviewed="4ba56a8423667360ebbd",
     ),
     ("tapir", "CreatePictures"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("picturesData", "elements"),
-        reviewed="c8382570d8264608cf63",
+        reviewed="6fb9d03552aa5b566795",
     ),
     ("tapir", "CreatePolylines"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("polylinesData", "elements"),
-        reviewed="66c6cf9f66b6205cb2c7",
+        reviewed="532d5d582ee99ca7ce18",
     ),
     ("tapir", "CreateProfiles"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("profileDataArray", "attributeIds"),
-        reviewed="9d2c282725e3442aea0d",
+        reviewed="12f7bb0c13085e870960",
     ),
     ("tapir", "CreateProjectInfoFields"): CommandMetadata(
         SIZE_BASED,
@@ -590,57 +590,57 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateProjectInfoGroups"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("projectInfoGroups", "projectInfoGroupIdsOrErrors"),
-        reviewed="cbc4f28560a9458e4c6a",
+        reviewed="df8bef0bcce65c8f3ac8",
     ),
     ("tapir", "CreatePropertyDefinitions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("propertyDefinitions", "propertyIds"),
-        reviewed="3c668bcbf52a3eced5e5",
+        reviewed="d2611f54771c4d8d5411",
     ),
     ("tapir", "CreatePropertyGroups"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("propertyGroups", "propertyGroupIds"),
-        reviewed="1c2e3abd1cb677756d12",
+        reviewed="68bb79a041aa955d61fe",
     ),
     ("tapir", "CreateRadialDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("radialDimensionsData", "elements"),
-        reviewed="9d63e2d47f462ca0e5aa",
+        reviewed="439c7e35ca6da8e2f0d2",
     ),
     ("tapir", "CreateRailings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("railingsData", "elements"),
-        reviewed="6c7aea46bfdd898d5da7",
+        reviewed="32df658936aa0554d81c",
     ),
     ("tapir", "CreateRailingsFromPolyline"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("railingsData", "elements"),
-        reviewed="7da367d1319447fdff80",
+        reviewed="9497406be6a58d78fe07",
     ),
     ("tapir", "CreateRoofs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("roofsData", "elements"),
-        reviewed="606e75148fb28355b9c4",
+        reviewed="0b8e2eaa15137626ee54",
     ),
     ("tapir", "CreateSections"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("sectionsData", "elements"),
-        reviewed="086509d79691a328e455",
+        reviewed="b1c6b29a0a1574fd7c6f",
     ),
     ("tapir", "CreateShells"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("shellsData", "elements"),
-        reviewed="eebd4fe2d9f4d6e2d845",
+        reviewed="2aebfa1126620880e859",
     ),
     ("tapir", "CreateSkylights"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("skylightsData", "elements"),
-        reviewed="93ca8cbb21c19070b7e4",
+        reviewed="2c51680fa581aad72daa",
     ),
     ("tapir", "CreateSlabs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("slabsData", "elements"),
-        reviewed="d7311f64a9ffa220a41e",
+        reviewed="c3837f22eabfece5404a",
     ),
     ("tapir", "CreateSolidElementLinks"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -650,67 +650,70 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "CreateSolidOperations"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("operations", "results"),
-        reviewed="76b9e52ccc7c85fb2b60",
+        reviewed="cf809d976557500cc008",
     ),
     ("tapir", "CreateSplines"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("splinesData", "elements"),
-        reviewed="ed2d3021c479f0050cbe",
+        reviewed="19b630291cff8d058f32",
     ),
     ("tapir", "CreateStairs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("stairsData", "elements"),
-        reviewed="ca08739af37d99eef1d0",
+        reviewed="d38820075b677d2d7204",
     ),
     ("tapir", "CreateSurfaces"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("surfaceDataArray", "attributeIds"),
-        reviewed="15b59b9ff630adc5c51d",
+        reviewed="a724a6fc1d7a293fddfe",
     ),
     ("tapir", "CreateTexts"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("textsData", "elements"),
-        reviewed="58d267a0bbc2ee3b5cfa",
+        reviewed="c75b03044ae6167175a2",
     ),
     ("tapir", "CreateViewsInViewMap"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("viewsData", "navigatorItems"),
-        reviewed="5ac3b0d00406265b35fe",
+        reviewed="8e955c660b70119e305b",
+    ),
+    ("tapir", "CreateWallEnds"): CommandMetadata(
+        HANDLE_PREFERRED, positional=Positional("wallEndsData", "elements"), reviewed="daec95281dc212d108ac"
     ),
     ("tapir", "CreateWallThicknessDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("dimensionsData", "elements"),
-        reviewed="97d8815fff1771d004b8",
+        reviewed="fe3730b2001779737b58",
     ),
     ("tapir", "CreateWalls"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("wallsData", "elements"),
-        reviewed="907cd7e08e6700098ef0",
+        reviewed="fbb30ac7091559991a59",
     ),
     ("tapir", "CreateWindows"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("windowsData", "elements"),
-        reviewed="5f9bdbb34dfff1268e90",
+        reviewed="1d6f3549bea7c7ec465c",
     ),
     ("tapir", "CreateWorksheetMarkers"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("worksheetMarkersData", "elements"),
-        reviewed="a29721651a6f79561a93",
+        reviewed="4f5e68e730eee6c95d62",
     ),
     ("tapir", "CreateWorksheets"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("worksheetsData", "databases"),
-        reviewed="290e900f57e8b3725f67",
+        reviewed="5ca321c7ee63cfd3e2aa",
     ),
     ("tapir", "CreateZoneCategories"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("zoneCategoryDataArray", "attributeIds"),
-        reviewed="ad3ea7107547aee2ef51",
+        reviewed="4de181741a1f9d6c9ccb",
     ),
     ("tapir", "CreateZones"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("zonesData", "elements"),
-        reviewed="bf1e275b2b2bdf8e24bb",
+        reviewed="872dbadc0424cec54af1",
     ),
     ("tapir", "DeactivateDesignOptionsInCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -817,7 +820,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "DeleteGraphicOverrideCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideCombinationIds", "executionResults"),
-        reviewed="25ad48bcb36eb70d9003",
+        reviewed="448fca15c618a2b67a4b",
     ),
     ("tapir", "DeleteGraphicOverrideRuleGroups"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -827,7 +830,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "DeleteGraphicOverrideRules"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideRuleIds", "executionResults"),
-        reviewed="4eb53ec3190e93045f14",
+        reviewed="19299656d8763dd7f720",
     ),
     ("tapir", "DeleteHotlinkNodes"): CommandMetadata(
         SIZE_BASED,
@@ -863,7 +866,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "DeleteNavigatorItems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("navigatorItemIds", "executionResults"),
-        reviewed="47a958d5f1a6b82ef3d9",
+        reviewed="ab443bdfa3d4920f9284",
     ),
     ("tapir", "DeleteProjectData"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -946,7 +949,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "FindDimensionStandard"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6e246370d4759add5fc8"),
     ("tapir", "FindLibraryParts"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="5599a144ee3a622fc9a7"),
-    ("tapir", "FindModelViewOption"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="10b7c5e5d0409fecb405"),
+    ("tapir", "FindModelViewOption"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="aa22e146155d746f6735"),
     ("tapir", "FinishHierarchicalEditing"): CommandMetadata(SIZE_BASED, reviewed="98daf153739b43a60eca"),
     ("tapir", "FitInWindow"): CommandMetadata(SIZE_BASED, reviewed="818ef59149d0a568b194"),
     ("tapir", "Get2DBoundingBoxes"): CommandMetadata(
@@ -969,6 +972,9 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("tapir", "Get3DGeometryOfElements"): CommandMetadata(
         SIZE_BASED, only_reads=True, positional=Positional("elements", "geometries3D"), reviewed="0e34453e6759df6a5447"
+    ),
+    ("tapir", "Get3DModelBodiesOfElements"): CommandMetadata(
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "elements"), reviewed="6bbd6a7d5c143dcecfed"
     ),
     ("tapir", "Get3DModelCounts"): CommandMetadata(
         SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("counts"),), reviewed="e1879be2606f7d9e8711"
@@ -1123,7 +1129,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeIds", "properties"),
-        reviewed="2abdab4eb205c73243c2",
+        reviewed="c1978dd59d0f41545181",
     ),
     ("tapir", "GetBuildingMaterials"): CommandMetadata(
         SIZE_BASED,
@@ -1198,14 +1204,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         reason="Returns the colliding pairs of two element groups.",
-        reviewed="6d00b6c380ea310f2eee",
+        reviewed="3d1390531da8b438a559",
     ),
     ("tapir", "GetCommentsFromIssue"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="3ff670c4960635a32b2d"),
     ("tapir", "GetConnectedElements"): CommandMetadata(
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "connectedElements"),
-        reviewed="cc03a26242fd410d215e",
+        reviewed="113a88b7a96d6a6fa072",
     ),
     ("tapir", "GetContainingDatabases"): CommandMetadata(
         SIZE_BASED,
@@ -1252,7 +1258,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         HANDLE_PREFERRED,
         only_reads=True,
         positional=Positional("navigatorItemIds", "databases"),
-        reviewed="4687ca8960ab57a21d0b",
+        reviewed="797e4f6f755cf24344ba",
     ),
     ("tapir", "GetDatabases"): CommandMetadata(
         SIZE_BASED,
@@ -1297,14 +1303,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             partial_output_types=("DetailsOfElement",),
         ),
         reason="The pinned client documents ordered errors with supplied elements; omitted elements search the project.",
-        reviewed="248fc32bd9126446f246",
+        reviewed="18b8b7c71da480b3202e",
     ),
     ("tapir", "GetDialogAutoClose"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="b0f619c64a805104e6e1"),
     ("tapir", "GetDimensionData"): CommandMetadata(
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "dimensionsData"),
-        reviewed="c7578f45e8bbb10d77f1",
+        reviewed="71e19b4969804cf641cc",
     ),
     ("tapir", "GetDimensionStandards"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="1b1cff71f54a46cec452"),
     ("tapir", "GetDocumentFrom3DDefaults"): CommandMetadata(
@@ -1362,10 +1368,10 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="1331f899e945b1c8e579",
     ),
     ("tapir", "GetElementFieldDefinitions"): CommandMetadata(
-        SIZE_BASED, only_reads=True, reviewed="6094137e7c4e84f14298"
+        SIZE_BASED, only_reads=True, reviewed="6fcb9505fca70db4d0d2"
     ),
     ("tapir", "GetElementFields"): CommandMetadata(
-        SIZE_BASED, only_reads=True, positional=Positional("elements", "elementFields"), reviewed="da6f305cdd486feff28d"
+        SIZE_BASED, only_reads=True, positional=Positional("elements", "elementFields"), reviewed="a529309ad04696af8c37"
     ),
     ("tapir", "GetElementFromUser"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="646690e3b20456f55b11"),
     ("tapir", "GetElementPreviewImage"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="88a079f65264ee90e7f8"),
@@ -1386,7 +1392,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         only_reads=True,
         outcome_lists=(OutcomeList("executionResultForDatabases", unit="database"),),
         reason="Rows follow elements if given, but criteria leave some out, and offset and nextOffset page upstream.",
-        reviewed="93b929ed1ac6b7ffaef4",
+        reviewed="9ea6417253ec9d5d30fb",
     ),
     ("tapir", "GetElementTrims"): CommandMetadata(
         SIZE_BASED,
@@ -1471,7 +1477,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("favorites", "favoriteSettings"),
-        reviewed="0767393917c1900f1bbe",
+        reviewed="6ac248cc694b867104e3",
     ),
     ("tapir", "GetFavoritesByType"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="c7da8d8d59151cd0bc15"),
     ("tapir", "GetFieldsOfElementDefaults"): CommandMetadata(
@@ -1484,7 +1490,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeIds", "fills"),
-        reviewed="ccb85866f9421eef3b05",
+        reviewed="fde63788b4483db30c2e",
     ),
     ("tapir", "GetFontsByName"): CommandMetadata(
         SIZE_BASED,
@@ -1497,7 +1503,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "gdlParametersOfElements"),
-        reviewed="db81977c4f6cee9826ad",
+        reviewed="87b2b232100a0bcab245",
     ),
     ("tapir", "GetGDLParametersOfLibraryParts"): CommandMetadata(
         SIZE_BASED,
@@ -1519,7 +1525,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("graphicOverrideRules", "graphicOverrideRules"),
-        reviewed="b7c180ac3ec76a53ae3b",
+        reviewed="387ca46d4271b2e9cd20",
     ),
     ("tapir", "GetGraphicalOverrideStyleOfElements"): CommandMetadata(
         SIZE_BASED,
@@ -1657,7 +1663,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("layoutDatabaseIds", "layoutSettings"),
-        reviewed="d61093a047841c81b259",
+        reviewed="35fafa204ad5882603fe",
     ),
     ("tapir", "GetLayoutSubsetSettings"): CommandMetadata(
         SIZE_BASED,
@@ -1870,7 +1876,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("modelViewOptions", "modelViewOptionDetails"),
-        reviewed="c8ae6d954ffe9b8b6846",
+        reviewed="f9e56d0eb07cf9414ef8",
     ),
     ("tapir", "GetModelViewOptions"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d4058dc752e400508b4b"),
     ("tapir", "GetModulData"): CommandMetadata(
@@ -1898,7 +1904,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "openings"),
-        reviewed="3d61b610b4db4b49189f",
+        reviewed="d1975eff42aaef4560d8",
     ),
     ("tapir", "GetOpeningFloorPlanParameters"): CommandMetadata(
         SIZE_BASED,
@@ -1916,7 +1922,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "openingTransformations"),
-        reviewed="44902b7080fa48b28f48",
+        reviewed="f4bd4b75ec9b2d2e0d3a",
     ),
     ("tapir", "GetPens"): CommandMetadata(
         SIZE_BASED,
@@ -1941,7 +1947,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "profileValuesOfElements"),
-        reviewed="1cd7d37063d97cfa1280",
+        reviewed="77cf18214e71ea12278d",
     ),
     ("tapir", "GetProfiles"): CommandMetadata(
         SIZE_BASED,
@@ -2060,7 +2066,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "GetRenderingScenes"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="7cb7678e20b7b2b2010e"),
     ("tapir", "GetRenovationFilters"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="d4c619717005e65f5950"),
     ("tapir", "GetRenovationStatusNames"): CommandMetadata(
-        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("renovationStatuses"),), reviewed="930a80a3f2a47515f6fc"
+        SIZE_BASED, only_reads=True, outcome_lists=(OutcomeList("renovationStatuses"),), reviewed="89981e04ff0d62b84cc4"
     ),
     ("tapir", "GetRenovationStatusOfElements"): CommandMetadata(
         SIZE_BASED,
@@ -2104,7 +2110,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "detailsOfElements"),
-        reviewed="dd2492bb675711950b66",
+        reviewed="0793d2a389f86b389ee5",
     ),
     ("tapir", "GetSelectedElements"): CommandMetadata(
         HANDLE_PREFERRED, only_reads=True, reviewed="095560c98683b1f26d0d"
@@ -2142,6 +2148,12 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "GetSplineMaxDistances"): CommandMetadata(
         SIZE_BASED, only_reads=True, positional=Positional("splines", "results"), reviewed="ab0d5ae3afee64c62bab"
     ),
+    ("tapir", "GetStairSymbolParametersOfDefaults"): CommandMetadata(
+        SIZE_BASED,
+        only_reads=True,
+        reason="Parameter names filter the symbols and do not determine their order.",
+        reviewed="9cc030b8f48dc0f881f6",
+    ),
     ("tapir", "GetStories"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="6e24a4b6c271edea1d06"),
     ("tapir", "GetStoryControlPrimitives"): CommandMetadata(
         SIZE_BASED, only_reads=True, reviewed="c67e10c0c294665d701c"
@@ -2151,7 +2163,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "subelements"),
-        reviewed="1802a9620bd34ecf0536",
+        reviewed="5a70dd84b7eee5e651bc",
     ),
     ("tapir", "GetSunSettings"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="9fe8825aedcb5a3cf673"),
     ("tapir", "GetSurfaceQuantitiesOfElements"): CommandMetadata(
@@ -2159,7 +2171,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         only_reads=True,
         positional=Positional("elements", "surfaceQuantitiesOfElements"),
         reason="Covering elements are shared context, not a parallel input list.",
-        reviewed="45365e89968a08a35ba8",
+        reviewed="b01e4d1f0da84fdcc8ff",
     ),
     ("tapir", "GetSurfaceTypesOfElements"): CommandMetadata(
         SIZE_BASED, only_reads=True, positional=Positional("elements", "surfaceTypes"), reviewed="a90b3672f65c72601a22"
@@ -2168,7 +2180,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeIds", "surfaces"),
-        reviewed="f7462e99f3cd12702929",
+        reviewed="3f41555bfa5da089597d",
     ),
     ("tapir", "GetSurveyPointTransformation"): CommandMetadata(
         SIZE_BASED, only_reads=True, reviewed="ecc3d52e95ce8e4c4bd9"
@@ -2247,7 +2259,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("navigatorItemIds", "viewSettings"),
-        reviewed="123d7c1f9e8107b936bd",
+        reviewed="7dd5f2c4af5d16a816dc",
     ),
     ("tapir", "GetVisibleSkinStatus"): CommandMetadata(
         SIZE_BASED,
@@ -2345,17 +2357,17 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyAngleDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("angleDimensionsWithDetails", "executionResults"),
-        reviewed="a5a04e88b4fa16ad4924",
+        reviewed="089c8fef2d69fc6ff83b",
     ),
     ("tapir", "ModifyAssociativeDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("dimensionsWithDetails", "executionResults"),
-        reviewed="6bc89981072de79e4eb0",
+        reviewed="ce643137cc3585ec4a56",
     ),
     ("tapir", "ModifyBeams"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("beamsWithDetails", "executionResults"),
-        reviewed="e0761b3cf5df303b148d",
+        reviewed="bf96d301b86bcc1ea2cc",
     ),
     ("tapir", "ModifyCameraSets"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2370,32 +2382,32 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyChangeMarkers"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("changeMarkersWithDetails", "executionResults"),
-        reviewed="83fa6517256c94eed56d",
+        reviewed="bfd871edffb377126a40",
     ),
     ("tapir", "ModifyColumns"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("columnsWithDetails", "executionResults"),
-        reviewed="fd3ba87d95c03b1a6f86",
+        reviewed="8617310fb9f9dd8192b4",
     ),
     ("tapir", "ModifyCurtainWallClasses"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("curtainWallsWithClasses", "executionResults"),
-        reviewed="19dad81ff613ae566b9f",
+        reviewed="45824e5e4274d4f91819",
     ),
     ("tapir", "ModifyCurtainWallFrames"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("framesWithDetails", "executionResults"),
-        reviewed="9df69b517f89e99e8351",
+        reviewed="0e1a756e48100205ef07",
     ),
     ("tapir", "ModifyCurtainWallPanels"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("panelsWithDetails", "executionResults"),
-        reviewed="71c81b7eea83433f983b",
+        reviewed="35868fdffc7fe56cfaaa",
     ),
     ("tapir", "ModifyCurtainWalls"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("curtainWallsWithDetails", "executionResults"),
-        reviewed="3ced1834b099d808a9fd",
+        reviewed="66ea575421aec62e206a",
     ),
     ("tapir", "ModifyDetailMarkers"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2405,7 +2417,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyDoors"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("doorsWithDetails", "executionResults"),
-        reviewed="c06bb8f3b5d5cd7997ce",
+        reviewed="0cb8636b37e80b2f9b2a",
     ),
     ("tapir", "ModifyElectricalCircuits"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2426,17 +2438,17 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyGraphicOverrideCombinations"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideCombinations", "executionResults"),
-        reviewed="3b66fd4994c37d307bde",
+        reviewed="3a0185ca6cac48ac6a6b",
     ),
     ("tapir", "ModifyGraphicOverrideRules"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("graphicOverrideRules", "executionResults"),
-        reviewed="adea2124eb40d7a20968",
+        reviewed="b3f47d54602f1c4f88e9",
     ),
     ("tapir", "ModifyHatches"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("hatchesWithDetails", "executionResults"),
-        reviewed="144c60d598bc997ae34c",
+        reviewed="2fe5f94d03b054c979ae",
     ),
     ("tapir", "ModifyKeynoteFolders"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2456,7 +2468,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyLamps"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("lampsWithDetails", "executionResults"),
-        reviewed="ca3b7fd1b9797212e293",
+        reviewed="93b64a8b7c36f0c97f68",
     ),
     ("tapir", "ModifyLayers"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2515,17 +2527,17 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyMeshes"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("meshesData", "executionResults"),
-        reviewed="f0e0d6365896c6b7adaa",
+        reviewed="ae29e0911ed888051aef",
     ),
     ("tapir", "ModifyMorphs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("morphsWithDetails", "executionResults"),
-        reviewed="950e59c9b307dd5bc4a1",
+        reviewed="2eafa6183da01bd55c99",
     ),
     ("tapir", "ModifyObjects"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("objectsWithDetails", "executionResults"),
-        reviewed="50e501b0dc0d45cfd4c7",
+        reviewed="598596580f1b0e2cdcf8",
     ),
     ("tapir", "ModifyOpenings"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2541,23 +2553,23 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         HANDLE_PREFERRED,
         positional=Positional("picturesWithDetails", "elements"),
         reason="A changed picture is replaced: elements holds the new IDs.",
-        reviewed="f40b456cd043d051c0f9",
+        reviewed="b983852249a390ae8448",
     ),
     ("tapir", "ModifyPolylines"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("polylinesWithDetails", "executionResults"),
-        reviewed="a75d4704147f9b0c43da",
+        reviewed="913e31b5f9fe4177f9a5",
     ),
     ("tapir", "ModifyPropertyValueOfElements"): CommandMetadata(SIZE_BASED, reviewed="0bbbcb8c4cf6328495a2"),
     ("tapir", "ModifyRadialDimensions"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("radialDimensionsWithDetails", "executionResults"),
-        reviewed="44b9ba522a1189497a56",
+        reviewed="236000bfc234af2ed87e",
     ),
     ("tapir", "ModifyRailings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("railingsWithDetails", "executionResults"),
-        reviewed="e2e63c950abd7aa634f4",
+        reviewed="517c9693351c04b2f752",
     ),
     ("tapir", "ModifyRevisionIssues"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2567,7 +2579,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyRoofs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("roofsWithDetails", "executionResults"),
-        reviewed="a84ad07e9347956cd295",
+        reviewed="bafa8456666f471d35cf",
     ),
     ("tapir", "ModifySections"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2577,7 +2589,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyShells"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("shellsWithDetails", "executionResults"),
-        reviewed="cdf1d91e152c18e82105",
+        reviewed="a8a3663f0f07beb7f6fd",
     ),
     ("tapir", "ModifySkylights"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2587,12 +2599,12 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifySlabs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("slabsWithDetails", "executionResults"),
-        reviewed="a16af2a3e3243ca17021",
+        reviewed="73cf1cc06dc914931bb1",
     ),
     ("tapir", "ModifyStairs"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("stairsWithDetails", "executionResults"),
-        reviewed="7ec34282f6d88f4e992a",
+        reviewed="4984f970e0918b0a5fbe",
     ),
     ("tapir", "ModifyStory"): CommandMetadata(SIZE_BASED, reviewed="12f76933e81f6f6a37be"),
     ("tapir", "ModifyTexts"): CommandMetadata(
@@ -2603,17 +2615,17 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "ModifyWalls"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("wallsWithDetails", "executionResults"),
-        reviewed="3776e399d41cb40e49fb",
+        reviewed="e9e754b13077cd16a766",
     ),
     ("tapir", "ModifyWindows"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("windowsWithDetails", "executionResults"),
-        reviewed="88baad893ab672446ebb",
+        reviewed="d732fdefab19b3237c1c",
     ),
     ("tapir", "ModifyZones"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("zonesWithDetails", "executionResults"),
-        reviewed="72e4987471f7ab1ad840",
+        reviewed="700de25a37a74ba78ffa",
     ),
     ("tapir", "MoveAttributesAndFolders"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2623,6 +2635,11 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         ),
         reason="Each list follows its own input, attributeIds and attributeFolders; there is no shared one.",
         reviewed="bc110be4eac3e8cc80ca",
+    ),
+    ("tapir", "MoveClassificationItems"): CommandMetadata(
+        HANDLE_PREFERRED,
+        positional=Positional("classificationItemsToMove", "executionResults"),
+        reviewed="e3574692a9ae07778365",
     ),
     ("tapir", "MoveDesignOptionsToAnotherSet"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2666,7 +2683,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="1b115f7f3f15e22f491c",
     ),
     ("tapir", "OpenLibraryPartInEditor"): CommandMetadata(SIZE_BASED, reviewed="a22201e58facaca55260"),
-    ("tapir", "OpenProject"): CommandMetadata(SIZE_BASED, reviewed="fd956abef8aea5d2161d"),
+    ("tapir", "OpenProject"): CommandMetadata(SIZE_BASED, reviewed="b971759ab542e3cd2cd0"),
     ("tapir", "PhotoRender"): CommandMetadata(SIZE_BASED, reviewed="96ba11e745c53ce7c76e"),
     ("tapir", "PlaceOpenings"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -2690,42 +2707,42 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "RecreateAngleDimensions"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("angleDimensions", "results"),
-        reviewed="cc8487feccb3b6dde5c2",
+        reviewed="1016b125c4cd92d223c3",
     ),
     ("tapir", "RecreateCurtainWalls"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("curtainWalls", "results"),
-        reviewed="d541ba49dc64a793bd36",
+        reviewed="d74c54f8b2bbff92f4a9",
     ),
     ("tapir", "RecreateDoors"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("doors", "results"),
-        reviewed="7deca44fde14dae6c7e9",
+        reviewed="56221937e156905224b9",
     ),
     ("tapir", "RecreateRailings"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("railings", "results"),
-        reviewed="ea822854a87db8a55496",
+        reviewed="f403efee176c75f0269b",
     ),
     ("tapir", "RecreateSkylights"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("skylights", "results"),
-        reviewed="beea916c4e73cd79a404",
+        reviewed="38182730f4b4c37c995b",
     ),
     ("tapir", "RecreateStairs"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("stairs", "results"),
-        reviewed="599ccdaa1b86c309e31d",
+        reviewed="abf32c978aeb7f1aa3b3",
     ),
     ("tapir", "RecreateWindows"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("windows", "results"),
-        reviewed="bc2bdc77c1f743c696db",
+        reviewed="f4cffa7b356dc0b6acf1",
     ),
     ("tapir", "RecreateZones"): CommandMetadata(
         SIZE_BASED,
         positional=Positional("zones", "results"),
-        reviewed="137541cc33bbd6e88d75",
+        reviewed="c4a4f483cfd8524ba809",
     ),
     ("tapir", "RedrawCurrentDatabase"): CommandMetadata(SIZE_BASED, reviewed="1becb8e512fd14e7b224"),
     ("tapir", "RefreshElements"): CommandMetadata(
@@ -2891,13 +2908,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="596893784edc1e3070d0",
     ),
     ("tapir", "SaveAsModuleFile"): CommandMetadata(SIZE_BASED, reviewed="4861e4df57e68d32b194"),
-    ("tapir", "SaveCurrentWindowAsImage"): CommandMetadata(SIZE_BASED, reviewed="8bdbf639679ff1b71fb9"),
+    ("tapir", "SaveCurrentWindowAsImage"): CommandMetadata(SIZE_BASED, reviewed="8ce11d1e91a67fe1b7e0"),
     ("tapir", "SaveProject"): CommandMetadata(SIZE_BASED, reviewed="b3b9a5d144e74e8bee2a"),
     ("tapir", "SaveProjectAsArchive"): CommandMetadata(SIZE_BASED, reviewed="2a5a770f9e0bb4ac5f6f"),
     ("tapir", "ScaleElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elements", "executionResults"),
-        reviewed="24c23609243feb0f9c06",
+        reviewed="19283f25da7445b45084",
     ),
     ("tapir", "ScreenToModel"): CommandMetadata(
         SIZE_BASED,
@@ -2919,7 +2936,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         positional=Positional("activeDesignOptionsInCombinations", "executionResults"),
         reviewed="da055b1a72d74b3691b5",
     ),
-    ("tapir", "SetActiveGraphicalOverrideCombination"): CommandMetadata(SIZE_BASED, reviewed="2e8815d995854baa3d54"),
+    ("tapir", "SetActiveGraphicalOverrideCombination"): CommandMetadata(SIZE_BASED, reviewed="f1809d355f8d2ac51d20"),
     ("tapir", "SetActiveRenovationFilter"): CommandMetadata(SIZE_BASED, reviewed="9f9a0658587aa880d27f"),
     ("tapir", "SetAnalyticalGenerationSettingsToNoRule"): CommandMetadata(SIZE_BASED, reviewed="ae9cd55296e091d2ca93"),
     ("tapir", "SetAnalyticalReleases"): CommandMetadata(
@@ -2989,7 +3006,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         HANDLE_PREFERRED,
         outcome_lists=(OutcomeList("executionResults"),),
         reason="Openings whose drawIndex needs their host moved are handled first, and the results follow that order.",
-        reviewed="598c24cb0dccae3bf51e",
+        reviewed="cc8c365339678a745f8f",
     ),
     ("tapir", "SetDialogAutoClose"): CommandMetadata(SIZE_BASED, reviewed="61ab25b0029c20861a16"),
     ("tapir", "SetDocumentFrom3DDefaults"): CommandMetadata(SIZE_BASED, reviewed="acae8940f2ced91a45e7"),
@@ -2997,14 +3014,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         HANDLE_PREFERRED,
         positional=Positional("elementsWithFields", "executionResults"),
         inline_if_true="dryRun",
-        reviewed="de87fbd6809d25345e89",
+        reviewed="08f4c6095d7fbd7c47c7",
     ),
     ("tapir", "SetElementInfoStrings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elements", "executionResults"),
         reviewed="6b27436007f61c88921c",
     ),
-    ("tapir", "SetElementNotificationClient"): CommandMetadata(SIZE_BASED, reviewed="698bab98f8d012c48569"),
+    ("tapir", "SetElementNotificationClient"): CommandMetadata(SIZE_BASED, reviewed="cbaf3a5a2c6276a3bb80"),
     ("tapir", "SetElementUserData"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementUserData", "executionResults"),
@@ -3014,14 +3031,14 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         HANDLE_PREFERRED,
         positional=Positional("fieldsOfElementDefaults", "executionResults"),
         inline_if_true="dryRun",
-        reviewed="cdd70a5b467beb1c434c",
+        reviewed="a940f5b9ca4af1ffcc60",
     ),
     ("tapir", "SetGDLDate"): CommandMetadata(SIZE_BASED, reviewed="1c09f57ca5380c137402"),
     ("tapir", "SetGDLParametersOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementsWithGDLParameters", "executionResults"),
         inline_if_true="dryRun",
-        reviewed="f049221d1d7375ddfb6d",
+        reviewed="dbef4b77a84ef3ec4cb0",
     ),
     ("tapir", "SetGeoLocation"): CommandMetadata(SIZE_BASED, reviewed="7f268b5020a44112ed7f"),
     ("tapir", "SetGhostStorySettings"): CommandMetadata(SIZE_BASED, reviewed="efbfdbca2459e45b11b8"),
@@ -3055,7 +3072,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetInteriorElevationsDetails"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("interiorElevationsWithDetails", "executionResults"),
-        reviewed="92c4150b24ab517f10e8",
+        reviewed="af4cbb7e84ba7826b8b8",
     ),
     ("tapir", "SetLast3DDefaultLevels"): CommandMetadata(
         SIZE_BASED, paired_inputs=("elementTypes", "levels"), reviewed="d58b7dfac94210034230"
@@ -3068,7 +3085,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetLayoutSettings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("layoutsData", "executionResults"),
-        reviewed="55ee871b08ea7c1b5f90",
+        reviewed="56efc5e8026cbe284a58",
     ),
     ("tapir", "SetLibraries"): CommandMetadata(SIZE_BASED, reviewed="b3e4e03b0c5edb4930a5"),
     ("tapir", "SetLibraryPartCustomSection"): CommandMetadata(SIZE_BASED, reviewed="1b02c826094185031fd8"),
@@ -3107,7 +3124,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetMarkerLibraryPartOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementsWithMarkerLibraryPart", "executionResults"),
-        reviewed="b7a8615ebce835362ebd",
+        reviewed="c01ec3cd9ad0fafba7c2",
     ),
     ("tapir", "SetMarkerParametersOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -3120,7 +3137,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetOpeningDetails"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("openingsWithDetails", "executionResults"),
-        reviewed="3c7614cda539753d6da3",
+        reviewed="9e9571db0ce5953687c5",
     ),
     ("tapir", "SetOpeningFloorPlanParameters"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -3138,6 +3155,11 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         reviewed="ba197bd8a7a39cc5880e",
     ),
     ("tapir", "SetPlaceSettings"): CommandMetadata(SIZE_BASED, reviewed="bd533466ebe86a67b967"),
+    ("tapir", "SetProfileValuesOfElements"): CommandMetadata(
+        HANDLE_PREFERRED,
+        positional=Positional("elementsWithProfileValues", "executionResults"),
+        reviewed="607128342c98056b703a",
+    ),
     ("tapir", "SetProjectData"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("values", "executionResults"),
@@ -3150,7 +3172,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetPropertyValuesOfAttributes"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("attributePropertyValues", "executionResults"),
-        reviewed="a2dd97e5ed8efb017802",
+        reviewed="6f67317f3ed33d432c07",
     ),
     ("tapir", "SetPropertyValuesOfElementDefaults"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -3164,7 +3186,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "executionResults",
         ),
         inline_if_true="dryRun",
-        reviewed="5fc0e38ca3c0807d0f71",
+        reviewed="42491b1ba95431140277",
     ),
     ("tapir", "SetRenovationStatusOfElements"): CommandMetadata(
         HANDLE_PREFERRED,
@@ -3173,12 +3195,15 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
             "executionResults",
         ),
         inline_if_true="dryRun",
-        reviewed="5bce9debc8bb85a8db5f",
+        reviewed="0fe49028dcbd6f350f4f",
     ),
     ("tapir", "SetSectionsAndElevationsDetails"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("elementsWithDetails", "executionResults"),
-        reviewed="cef56546158a8a595bcd",
+        reviewed="3cc9820f4924764eec36",
+    ),
+    ("tapir", "SetStairSymbolParametersOfDefaults"): CommandMetadata(
+        HANDLE_PREFERRED, positional=Positional("symbols", "executionResults"), reviewed="07b680fbccd4580f828a"
     ),
     ("tapir", "SetStories"): CommandMetadata(
         SIZE_BASED,
@@ -3211,7 +3236,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "SetViewSettings"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("navigatorItemIdsWithViewSettings", "executionResults"),
-        reviewed="df4757e6cee62c142ac3",
+        reviewed="29e72d1933952b5bc9ee",
     ),
     ("tapir", "SetZoneLabelingSettings"): CommandMetadata(SIZE_BASED, reviewed="090dee331db93e8131a3"),
     ("tapir", "SetZoneStampOfDefaults"): CommandMetadata(SIZE_BASED, reviewed="9fcbf4ae625030fac622"),
@@ -3270,14 +3295,16 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ("tapir", "UpdateClassificationItems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("classificationItems", "executionResults"),
-        reviewed="7619ff86b0c35f2e9d12",
+        reviewed="892a3e06a916b04ddf58",
     ),
     ("tapir", "UpdateClassificationSystems"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("classificationSystems", "executionResults"),
         reviewed="2ef30eafaec4c80a3f68",
     ),
-    ("tapir", "UpdateDrawings"): CommandMetadata(SIZE_BASED, reviewed="e04c50193a84dcaabe21"),
+    ("tapir", "UpdateDrawings"): CommandMetadata(
+        HANDLE_PREFERRED, positional=Positional("elements", "executionResults"), reviewed="0dd933caacb1e8152c4c"
+    ),
     ("tapir", "UpdateFavoritesFromElements"): CommandMetadata(
         HANDLE_PREFERRED,
         positional=Positional("favoritesFromElements", "executionResults"),
@@ -3335,13 +3362,13 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
     ),
     ("official", "GetAllPropertyNames"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="2e6f60c1164a11f6c756"),
     ("official", "GetAttributeFolderStructure"): CommandMetadata(
-        SIZE_BASED, only_reads=True, reviewed="115c415bd0198959e9ac"
+        SIZE_BASED, only_reads=True, reviewed="399c60080ad876788fbc"
     ),
     ("official", "GetAttributeFolders"): CommandMetadata(
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeFolderIds", "attributeFolders"),
-        reviewed="9a149f69c8e03120cdb9",
+        reviewed="44e9e8e577591f510e9e",
     ),
     ("official", "GetAttributesIndices"): CommandMetadata(
         SIZE_BASED,
@@ -3381,7 +3408,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeIds", "attributes"),
-        reviewed="d789f8c4daa0c046bfbf",
+        reviewed="9db11e93461e579a38d5",
     ),
     ("official", "GetDetailNavigatorItems"): CommandMetadata(
         SIZE_BASED,
@@ -3411,7 +3438,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("zones", "elementsRelatedToZones"),
-        reviewed="068c96decf2c73f258d8",
+        reviewed="6693860c8d8d1ba23b0f",
     ),
     ("official", "GetElevationNavigatorItems"): CommandMetadata(
         SIZE_BASED,
@@ -3450,11 +3477,18 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         positional=Positional("navigatorItemIds", "navigatorItemIdAndTypeList"),
         reviewed="80c9c1130a5af1770d2e",
     ),
+    ("official", "GetOperationProfileAttributes"): CommandMetadata(
+        SIZE_BASED,
+        only_reads=True,
+        outcome_lists=(OutcomeList("attributes"),),
+        reason="Archicad 30 does not document the order of operation profile results.",
+        reviewed="6b3001d57bd2f1322c00",
+    ),
     ("official", "GetPenTableAttributes"): CommandMetadata(
         SIZE_BASED,
         only_reads=True,
         positional=Positional("attributeIds", "attributes"),
-        reviewed="1ade3d6247fd47844a9b",
+        reviewed="bbe206f77cd035b5ed53",
     ),
     ("official", "GetProductInfo"): CommandMetadata(SIZE_BASED, only_reads=True, reviewed="27236b521c9fcd5512f9"),
     ("official", "GetProfileAttributePreview"): CommandMetadata(
@@ -3498,7 +3532,7 @@ COMMAND_METADATA: dict[tuple[str, str], CommandMetadata] = {
         SIZE_BASED,
         only_reads=True,
         positional=Positional("elements", "typesOfElements"),
-        reviewed="b365fa52884fcc422824",
+        reviewed="6900e4c360a59d6a0514",
     ),
     ("official", "GetWorksheetNavigatorItems"): CommandMetadata(
         SIZE_BASED,

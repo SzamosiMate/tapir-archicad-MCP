@@ -121,7 +121,7 @@ Search omits actions that Tapir flags as opening a dialog. Disabled items can st
 
 ### Element queries
 
-With Tapir 2.0.0 or newer, ask your assistant to find elements by type, property values, or classification. For example, ask it to find exterior walls with a fire rating of at least 60 minutes using the properties available in your project. The `elements_query` command accepts nested AND/OR conditions and returns a [result handle](results-and-sql.md#use-a-result-in-a-command) to the matching element IDs, ready for the next command.
+With Tapir 2.0.1 or newer, ask your assistant to find elements by type, property values, or classification. For example, ask it to find exterior walls with a fire rating of at least 60 minutes using the properties available in your project. The `elements_query` command accepts nested AND/OR conditions and returns a [result handle](results-and-sql.md#use-a-result-in-a-command) to the matching element IDs, ready for the next command.
 
 By default, the command searches the floor plan. Pass `params.elements` to filter a list of candidate IDs while preserving their order and duplicate matches. An empty candidate list yields no matches.
 

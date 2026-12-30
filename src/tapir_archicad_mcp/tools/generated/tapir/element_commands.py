@@ -39,6 +39,8 @@ from multiconn_archicad.models.tapir.commands import (
     Get3DBoundingBoxesResult,
     Get3DGeometryOfElementsParameters,
     Get3DGeometryOfElementsResult,
+    Get3DModelBodiesOfElementsParameters,
+    Get3DModelBodiesOfElementsResult,
     Get3DModelCountsResult,
     GetAllElementsParameters,
     GetAllElementsResult,
@@ -154,6 +156,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetSnapPointsOfElementsResult,
     GetSplineMaxDistancesParameters,
     GetSplineMaxDistancesResult,
+    GetStairSymbolParametersOfDefaultsParameters,
+    GetStairSymbolParametersOfDefaultsResult,
     GetStoryControlPrimitivesParameters,
     GetStoryControlPrimitivesResult,
     GetSubelementsOfHierarchicalElementsParameters,
@@ -254,8 +258,12 @@ from multiconn_archicad.models.tapir.commands import (
     SetOpeningFloorPlanParametersResult,
     SetOpeningSymbolParametersParameters,
     SetOpeningSymbolParametersResult,
+    SetProfileValuesOfElementsParameters,
+    SetProfileValuesOfElementsResult,
     SetRenovationStatusOfElementsParameters,
     SetRenovationStatusOfElementsResult,
+    SetStairSymbolParametersOfDefaultsParameters,
+    SetStairSymbolParametersOfDefaultsResult,
     SetURLReferencesOfElementsParameters,
     SetURLReferencesOfElementsResult,
     SetZoneLabelingSettingsParameters,
@@ -575,6 +583,26 @@ register_tool_for_dispatch(
 )
 
 register_tool_for_dispatch(
+    name="elements_get3_d_model_bodies_of_elements",
+    title="Get3DModelBodiesOfElements",
+    description=(
+        "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a "
+        "selection or marquee view and a cutaway included) by the element they belong to, without generating anything "
+        "or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and "
+        "vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with "
+        "includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it "
+        "and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden "
+        "layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an "
+        "element that does not exist gets an error item. An element behind another one still has its bodies. Also "
+        "gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a "
+        "cutaway or section plane cannot be read from the model."
+    ),
+    params_model=Get3DModelBodiesOfElementsParameters,
+    output_model=Get3DModelBodiesOfElementsResult,
+    identity=("tapir", "Get3DModelBodiesOfElements"),
+)
+
+register_tool_for_dispatch(
     name="elements_get3_d_model_counts",
     title="Get3DModelCounts",
     description=(
@@ -738,23 +766,24 @@ register_tool_for_dispatch(
     title="GetDetailsOfElements",
     description=(
         "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the "
-        "optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns "
-        "no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, "
-        "floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional "
-        "additionalFields parameter to also get the info string, the compound info string, the library part unique ID "
-        "and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, "
-        "balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as "
-        "GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair "
-        "returns the structure settings of each part and side (structures, with the monolith or side stringer data of "
-        "its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its "
-        "left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a "
-        "worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase "
-        "set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without "
-        "opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element "
-        "returns the details the MEP commands give: a route (routing element), routing segment or routing node as "
-        "GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as "
-        "GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of "
-        "the elements GetMEPElementDetails reads)."
+        "optional server-side filter (types, floorIndices, layerIndices) are queried, without the objects that belong "
+        "to another element (zone stamps, the parts of stairs and railings) unless filters has IncludeSubElemObjects; "
+        "an empty elements list returns no details. Use the optional fields parameter to return only the fields you "
+        "need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example "
+        "floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound "
+        "info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, "
+        "inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail "
+        "connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library "
+        "part and settings. A Stair returns the structure settings of each part and side (structures, with the "
+        "monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair "
+        "also returns its plan outline (its left and right boundary lines) and its walking lines. An element of "
+        "another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, "
+        "layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read "
+        "in full in its own database, without opening a window. Archicad 29 already reads such elements in full "
+        "without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing "
+        "element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, "
+        "elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in "
+        "GetMEPElements (and in the details of the elements GetMEPElementDetails reads)."
     ),
     params_model=GetDetailsOfElementsParameters,
     output_model=GetDetailsOfElementsResult,
@@ -861,8 +890,9 @@ register_tool_for_dispatch(
         "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that "
         "GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and "
         "SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is "
-        "read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad "
-        "versions answer that it is not available."
+        "read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) "
+        "are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions "
+        "answer that it is not available."
     ),
     params_model=GetElementFieldDefinitionsParameters,
     output_model=GetElementFieldDefinitionsResult,
@@ -875,7 +905,9 @@ register_tool_for_dispatch(
     description=(
         "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an "
         "angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the "
-        "other commands do not return."
+        "other commands do not return. The fields of the element header (head.modiStamp, head.renovationFilterGuid, "
+        "head.lockId ...) are returned only when given by path, so that every field returned without a list can be "
+        "written back."
     ),
     params_model=GetElementFieldsParameters,
     output_model=GetElementFieldsResult,
@@ -1241,11 +1273,12 @@ register_tool_for_dispatch(
     title="GetProfileValuesOfElements",
     description=(
         "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width "
-        "and height of the stretched profile and the value of each profile modifier, measured on the stretched profile "
-        "of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on "
-        "the profile attribute when Archicad returns no profile of a beam or column segment, or one without its "
-        "profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read "
-        "only: the Archicad API has no function that writes an element's modifier values or stretch."
+        "and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile "
+        "modifier (one item per Profile wall, one per Profile segment of a beam or column). They are read from the "
+        "element's own properties, as the element's settings in Archicad show them. A width or height Archicad has no "
+        "property for is measured on the stretched profile of the element, or, when Archicad returns no profile of a "
+        "beam or column segment, on the profile attribute (measuredOnProfileAttribute). SetProfileValuesOfElements "
+        "changes the values."
     ),
     params_model=GetProfileValuesOfElementsParameters,
     output_model=GetProfileValuesOfElementsResult,
@@ -1445,6 +1478,20 @@ register_tool_for_dispatch(
     params_model=GetSplineMaxDistancesParameters,
     output_model=GetSplineMaxDistancesResult,
     identity=("tapir", "GetSplineMaxDistances"),
+)
+
+register_tool_for_dispatch(
+    name="elements_get_stair_symbol_parameters_of_defaults",
+    title="GetStairSymbolParametersOfDefaults",
+    description=(
+        "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair "
+        "grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL "
+        "parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API "
+        "does not give the symbols of a placed Stair."
+    ),
+    params_model=GetStairSymbolParametersOfDefaultsParameters,
+    output_model=GetStairSymbolParametersOfDefaultsResult,
+    identity=("tapir", "GetStairSymbolParametersOfDefaults"),
 )
 
 register_tool_for_dispatch(
@@ -1706,7 +1753,8 @@ register_tool_for_dispatch(
         "goes back to its automatic place on the new arc. The old angle dimension is then deleted. Each angle "
         "dimension is recreated in its own undo step, and when any step fails nothing is changed for it. The new angle "
         "dimension has a new GUID: the result maps the old GUID to the new one and lists what could not be carried "
-        "over (the group it was in)."
+        "over (the group it was in). With dryRun it changes nothing and previews each angle dimension instead: what "
+        "the new one would get, what would be lost and what the preview cannot check."
     ),
     params_model=RecreateAngleDimensionsParameters,
     output_model=RecreateAngleDimensionsResult,
@@ -1720,14 +1768,16 @@ register_tool_for_dispatch(
         "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls "
         "takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant "
         "angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen "
-        "in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the "
-        "old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner "
-        "frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its "
-        "Element ID, renovation status, classifications, element categories, property values, solid element operations "
-        "and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and "
-        "when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over "
-        "(labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again "
-        "from its classes and pattern, as when it is drawn again in Archicad."
+        "in Archicad 29). Without coordinates the old reference line is kept, with its curved segments unless arcs is "
+        "given. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel "
+        "classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, "
+        "unless height or angle is given; it also gets its Element ID, renovation status, classifications, element "
+        "categories, property values, solid element operations and trims, and the old curtain wall is then deleted. "
+        "Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that "
+        "curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels "
+        "changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is "
+        "drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new "
+        "one would get, what would be lost, the database searched for dimensions and what the preview cannot check."
     ),
     params_model=RecreateCurtainWallsParameters,
     output_model=RecreateCurtainWallsResult,
@@ -1747,7 +1797,9 @@ register_tool_for_dispatch(
         "classifications, element categories and property values, and the old door is then deleted. Each door is "
         "recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a "
         "new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, "
-        "dimensions of the current database that measured the old door, group)."
+        "dimensions of the current database that measured the old door, group). With dryRun it changes nothing and "
+        "previews each door instead: its wall and the new one, what the new door would get, what would be lost, the "
+        "database searched for dimensions and what the preview cannot check."
     ),
     params_model=RecreateDoorsParameters,
     output_model=RecreateDoorsResult,
@@ -1768,7 +1820,10 @@ register_tool_for_dispatch(
         "railing is recreated in two undo steps (create, then delete the old one), and when any step fails the old "
         "railing is kept as it was and no new railing is left behind. The result lists what could not be carried over "
         "(labels, dimensions, group). Settings given to single segments, nodes or posts of the old railing are not "
-        "carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad."
+        "carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad. "
+        "With dryRun it changes nothing and previews each railing instead: what the new one would get, what would be "
+        "lost, the database searched for dimensions and what the preview cannot check (among them the slab or stair "
+        "the railing was placed on)."
     ),
     params_model=RecreateRailingsParameters,
     output_model=RecreateRailingsResult,
@@ -1788,7 +1843,10 @@ register_tool_for_dispatch(
         "skylight's Element ID, classifications, element categories and property values, and the old skylight is then "
         "deleted. Each skylight is recreated in its own undo step, and when any step fails nothing is changed for that "
         "skylight. The new skylight has a new GUID: the result maps the old GUID to the new one and lists what could "
-        "not be carried over (labels, dimensions of the current database that measured the old skylight, group)."
+        "not be carried over (labels, dimensions of the current database that measured the old skylight, group). With "
+        "dryRun it changes nothing and previews each skylight instead: its roof or shell and the new one, what the new "
+        "skylight would get, what would be lost, the database searched for dimensions and what the preview cannot "
+        "check."
     ),
     params_model=RecreateSkylightsParameters,
     output_model=RecreateSkylightsResult,
@@ -1810,7 +1868,9 @@ register_tool_for_dispatch(
         "current database that measured the old stair, and the group it was in). Archicad lays out the boundaries and "
         "the walking lines of the new stair again from its baseline and flight width, so boundaries or a walking line "
         "edited by hand on the old stair are not carried over; the API cannot write them, so an item that gives one is "
-        "refused and the stair is left as it was."
+        "refused and the stair is left as it was. With dryRun it changes nothing and previews each stair instead: what "
+        "the new one would get, what would be lost, the database searched for dimensions and what the preview cannot "
+        "check."
     ),
     params_model=RecreateStairsParameters,
     output_model=RecreateStairsResult,
@@ -1830,7 +1890,9 @@ register_tool_for_dispatch(
         "Element ID, classifications, element categories and property values, and the old window is then deleted. Each "
         "window is recreated in its own undo step, and when any step fails nothing is changed for that window. The new "
         "window has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over "
-        "(labels, dimensions of the current database that measured the old window, group)."
+        "(labels, dimensions of the current database that measured the old window, group). With dryRun it changes "
+        "nothing and previews each window instead: its wall and the new one, what the new window would get, what would "
+        "be lost, the database searched for dimensions and what the preview cannot check."
     ),
     params_model=RecreateWindowsParameters,
     output_model=RecreateWindowsResult,
@@ -1851,7 +1913,9 @@ register_tool_for_dispatch(
         "zone that would overlap another zone of the story is refused, as CreateZones refuses it, unless allowOverlap "
         "is true. Each zone is recreated in its own undo step, and when any step fails nothing is changed for that "
         "zone. The new zone has a new GUID: the result maps the old GUID to the new one and lists what could not be "
-        "carried over (labels, dimensions of the current database that measured the old zone, group)."
+        "carried over (labels, dimensions of the current database that measured the old zone, group). With dryRun it "
+        "changes nothing and previews each zone instead: what the new zone would get, what would be lost, the database "
+        "searched for dimensions and what the preview cannot check."
     ),
     params_model=RecreateZonesParameters,
     output_model=RecreateZonesResult,
@@ -1971,10 +2035,12 @@ register_tool_for_dispatch(
         "Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal "
         "factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and "
         "level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, "
-        "Arc, Circle, Spline, Hatch and Hotspot. An element of another type (library parts such as objects, lamps, "
-        "doors and windows, stairs, railings, curtain walls, shells, morphs, texts, subelements, dimensions, labels, "
-        "...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements "
-        "are still scaled."
+        "Arc, Circle, Spline, Hatch, Hotspot and Morph. A Morph is scaled in 3D by its transformation: by factor in X "
+        "and Y and by factorZ (default 1) in Z around centerZ (default its bottom), so a morph can be made lower or "
+        "higher without sending its body; only morphs take a factorZ other than 1. An element of another type (library "
+        "parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, texts, subelements, "
+        "dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and "
+        "the other elements are still scaled."
     ),
     params_model=ScaleElementsParameters,
     output_model=ScaleElementsResult,
@@ -2063,7 +2129,9 @@ register_tool_for_dispatch(
         "Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field "
         "and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the "
         "automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked "
-        "arrowheads, or a railing component Archicad generates from its node or segment."
+        "arrowheads, or a railing component Archicad generates from its node or segment. Of the element header only "
+        "head.renovationFilterGuid (the setting Show on Renovation Filter) is written; Archicad keeps it for most "
+        "element types, but not for stairs, railings, sections and elevations."
     ),
     params_model=SetElementFieldsParameters,
     output_model=SetElementFieldsResult,
@@ -2100,7 +2168,8 @@ register_tool_for_dispatch(
         "the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each "
         "value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and "
         "the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with "
-        "libInd, the library part, which Archicad refuses in the tool defaults): the failure names them."
+        "libInd, the library part, which Archicad refuses in the tool defaults): the failure names them. Of the "
+        "element header only head.renovationFilterGuid is accepted, and it is read back like the others."
     ),
     params_model=SetFieldsOfElementDefaultsParameters,
     output_model=SetFieldsOfElementDefaultsResult,
@@ -2119,15 +2188,22 @@ register_tool_for_dispatch(
         "for example) has no GDL parameters. The parameters are read back after the change, and a written parameter "
         "Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or "
         "one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a "
-        "whole array too, but not A, B or a single array item) is compared with the value read back. With dryRun true "
-        "no element is changed and no undo step is created: the parameters are written to the element's parameter list "
-        "and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that "
-        "passes the checks made before changing it gets wouldChange, listing the parameters a real run would change "
-        "(the given ones and the ones the Parameter Script changes with them) with their old and new values. The "
-        "railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no "
-        "parameter session in the Archicad API: their parameters are written to the component itself, no Parameter "
-        "Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value "
-        "Archicad does not keep (one the railing's settings set) gives a failed execution result naming it."
+        "whole array too, but not A, B or a single array item) is compared with the value read back. With readBack "
+        "true, the result of every changed element also lists each given parameter, A, B and single array items "
+        "included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, "
+        "changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and "
+        "no undo step is created: the parameters are written to the element's parameter list and its Parameter Script "
+        "runs as in a real run, the response has dryRun set to true, and each element that passes the checks made "
+        "before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the "
+        "ones the Parameter Script changes with them) with their old and new values. The railing components "
+        "GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in "
+        "the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run "
+        "lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one "
+        "the railing's settings set) gives a failed execution result naming it. The markers of Sections, Elevations "
+        "and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and "
+        "storyHandleMarkerElementId of GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation "
+        "in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size "
+        "of an Interior Elevation, is not kept."
     ),
     params_model=SetGDLParametersOfElementsParameters,
     output_model=SetGDLParametersOfElementsResult,
@@ -2152,11 +2228,18 @@ register_tool_for_dispatch(
     name="elements_set_marker_library_part_of_elements",
     title="SetMarkerLibraryPartOfElements",
     description=(
-        "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name "
-        "(find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is "
-        "accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker "
-        "settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back "
-        "does not use the library part. The marker gets the new library part's default parameters, which "
+        "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, "
+        "story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and "
+        "Worksheets (marker and segmentIndex), given by its name (find the available ones with "
+        "GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the "
+        "marker's present library part, is accepted. The markers of Sections, Elevations, Interior Elevations, Details "
+        "and Worksheets are read back: when they do not use the new library part, or the element's marker settings "
+        "(marker size, pens, the common marker of an Interior Elevation) changed with them, the item fails and the "
+        "element is put back as it was; a marker the element does not show is not added. A Window or Door without a "
+        "marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds "
+        "none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of "
+        "CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not "
+        "use the library part. The marker gets the new library part's default parameters, which "
         "SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An "
         "element from a hotlinked module is refused: its marker can only be changed in the module's source file."
     ),
@@ -2242,6 +2325,23 @@ register_tool_for_dispatch(
 )
 
 register_tool_for_dispatch(
+    name="elements_set_profile_values_of_elements",
+    title="SetProfileValuesOfElements",
+    description=(
+        "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and "
+        "the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or "
+        "column per item. Only that element or segment changes, not the profile attribute or the other elements that "
+        "use it. A modifier can be reset to the value of the profile. The height of a Profile wall is the height of "
+        "its profile. Every value is read back: when Archicad does not keep one, such as a width the profile cannot be "
+        "stretched to, the item is a failed execution result and the element gets its earlier values back. "
+        "GetProfileValuesOfElements reads the values."
+    ),
+    params_model=SetProfileValuesOfElementsParameters,
+    output_model=SetProfileValuesOfElementsResult,
+    identity=("tapir", "SetProfileValuesOfElements"),
+)
+
+register_tool_for_dispatch(
     name="elements_set_renovation_status_of_elements",
     title="SetRenovationStatusOfElements",
     description=(
@@ -2259,6 +2359,20 @@ register_tool_for_dispatch(
     params_model=SetRenovationStatusOfElementsParameters,
     output_model=SetRenovationStatusOfElementsResult,
     identity=("tapir", "SetRenovationStatusOfElements"),
+)
+
+register_tool_for_dispatch(
+    name="elements_set_stair_symbol_parameters_of_defaults",
+    title="SetStairSymbolParametersOfDefaults",
+    description=(
+        "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool "
+        "defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are "
+        "changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed "
+        "execution result names the parameter. Placed Stairs do not change."
+    ),
+    params_model=SetStairSymbolParametersOfDefaultsParameters,
+    output_model=SetStairSymbolParametersOfDefaultsResult,
+    identity=("tapir", "SetStairSymbolParametersOfDefaults"),
 )
 
 register_tool_for_dispatch(

@@ -22,6 +22,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetClassificationsOfToolDefaultsResult,
     ImportClassificationsXmlParameters,
     ImportClassificationsXmlResult,
+    MoveClassificationItemsParameters,
+    MoveClassificationItemsResult,
     SetClassificationsOfAttributesParameters,
     SetClassificationsOfAttributesResult,
     SetClassificationsOfElementDefaultsParameters,
@@ -166,6 +168,21 @@ register_tool_for_dispatch(
 )
 
 register_tool_for_dispatch(
+    name="classifications_move_classification_items",
+    title="MoveClassificationItems",
+    description=(
+        "Moves Classification Items within their Classification System: right before or after another item, or to the "
+        "first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep "
+        "their guid, id, name and description, and the elements classified with them stay classified. Archicad has no "
+        "call that moves an item, so the whole system is written again in the new order by an import; it is read back, "
+        "and if anything but the order is different the whole call is taken back and nothing is moved."
+    ),
+    params_model=MoveClassificationItemsParameters,
+    output_model=MoveClassificationItemsResult,
+    identity=("tapir", "MoveClassificationItems"),
+)
+
+register_tool_for_dispatch(
     name="classifications_set_classifications_of_attributes",
     title="SetClassificationsOfAttributes",
     description=(
@@ -212,7 +229,7 @@ register_tool_for_dispatch(
     title="UpdateClassificationItems",
     description=(
         "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so "
-        "the elements classified with them. Items cannot be moved to another parent."
+        "the elements classified with them. MoveClassificationItems moves items to another place or parent."
     ),
     params_model=UpdateClassificationItemsParameters,
     output_model=UpdateClassificationItemsResult,

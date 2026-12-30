@@ -713,7 +713,8 @@ register_tool_for_dispatch(
     title="OpenProject",
     description=(
         "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has "
-        "no query for them, so call SaveProject first when they must be kept."
+        "no query for them, so call SaveProject first when they must be kept. An archive (.pla) is opened with the "
+        "library parts inside it, in Archicad 30 on Windows without a dialog."
     ),
     params_model=OpenProjectParameters,
     output_model=OpenProjectResult,
@@ -813,8 +814,13 @@ register_tool_for_dispatch(
     title="SaveCurrentWindowAsImage",
     description=(
         "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does "
-        "with a picture format. Master layout windows are not supported: save a layout that uses the master layout "
-        "instead. With overwrite false it refuses to replace an existing file."
+        "with a picture format. The image has the size of the window on screen, unless a size is given: for a 2D "
+        "window one of width, height and resolution, for the 3D window width and height. An image of a 2D window with "
+        "a given size shows the entire drawing with a margin around it, not only the part the window shows, in the "
+        "proportions of the window and with at most 4000 pixels on its longer side. The zoom of the window, or the "
+        "size of the 3D window, is put back afterwards (Archicad fits the zoom of a resized 3D window again). Returns "
+        "the size of the written image. Master layout windows are not supported: save a layout that uses the master "
+        "layout instead. With overwrite false it refuses to replace an existing file."
     ),
     params_model=SaveCurrentWindowAsImageParameters,
     output_model=SaveCurrentWindowAsImageResult,

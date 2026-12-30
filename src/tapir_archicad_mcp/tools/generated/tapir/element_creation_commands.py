@@ -64,6 +64,8 @@ from multiconn_archicad.models.tapir.commands import (
     CreateStairsResult,
     CreateTextsParameters,
     CreateTextsResult,
+    CreateWallEndsParameters,
+    CreateWallEndsResult,
     CreateWallsParameters,
     CreateWallsResult,
     CreateWallThicknessDimensionsParameters,
@@ -182,9 +184,9 @@ register_tool_for_dispatch(
     name="elements_create_curtain_walls",
     title="CreateCurtainWalls",
     description=(
-        "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. "
-        "The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells "
-        "can assign them to the grid."
+        "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column "
+        "(primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain "
+        "Wall tool defaults; the pattern cells can assign them to the grid."
     ),
     params_model=CreateCurtainWallsParameters,
     output_model=CreateCurtainWallsResult,
@@ -508,6 +510,21 @@ register_tool_for_dispatch(
     params_model=CreateTextsParameters,
     output_model=CreateTextsResult,
     identity=("tapir", "CreateTexts"),
+)
+
+register_tool_for_dispatch(
+    name="elements_create_wall_ends",
+    title="CreateWallEnds",
+    description=(
+        "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or "
+        "with the library part and the GDL parameters given. A wall end is as high as its wall, whatever height the "
+        "tool has, and is on the layer of its wall. Curved and polygonal walls, and an end that has a wall end "
+        "already, are refused. Wall ends are Window elements: GetConnectedElements lists them for a wall, "
+        "ChangeLibraryPartOfElements and SetGDLParametersOfElements change them."
+    ),
+    params_model=CreateWallEndsParameters,
+    output_model=CreateWallEndsResult,
+    identity=("tapir", "CreateWallEnds"),
 )
 
 register_tool_for_dispatch(

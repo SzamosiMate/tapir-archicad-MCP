@@ -60,7 +60,7 @@ register_tool_for_dispatch(
         "systems and items with classification commands. Use the command schema for test kinds and operators. "
         "Collection tests take arrays: contains requires all requested items; does not contain requires none. "
         "List equality preserves order and duplicates; multi-enum equality ignores order. "
-        "Numeric quantities use SI units, except angles use degrees. Requires Tapir 2.0.0 or newer. "
+        "Numeric quantities use SI units, except angles use degrees. Requires Tapir 2.0.1 or newer. "
         "Returns matching element IDs; per-element evaluation errors are omitted. "
         "Invalid queries and query-wide failures fail the command. Does not change selection."
     ),
