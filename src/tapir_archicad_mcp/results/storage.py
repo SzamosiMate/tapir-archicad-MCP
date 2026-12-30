@@ -26,9 +26,11 @@ from tapir_archicad_mcp.results.records import Columns, item_fields, make_record
 _IMAGE = "$image"
 
 
-def open_database(max_bytes: int) -> sqlite3.Connection:
-    """An empty name makes the database temporary. It may be read by several threads at once."""
-    db = sqlite3.connect("", check_same_thread=False, isolation_level=None, uri=True)
+def open_database(max_bytes: int, *, shared: bool = False) -> sqlite3.Connection:
+    """Create a temporary database for one operation or a retained result shared across workers."""
+    # Concurrent readers can interfere when CPython reuses a prepared statement (python/cpython#118172).
+    options = {"cached_statements": 0} if shared else {}
+    db = sqlite3.connect("", check_same_thread=not shared, isolation_level=None, uri=True, **options)
     db.execute("pragma journal_mode = off")
     (page_size,) = db.execute("pragma page_size").fetchone()
     db.execute(f"pragma max_page_count = {max(1, max_bytes // page_size)}")
@@ -67,7 +69,7 @@ class InputSource(Enum):
 class Storage:
     def __init__(self, max_bytes: int) -> None:
         self._max_bytes = max_bytes
-        self._db = open_database(max_bytes)
+        self._db = open_database(max_bytes, shared=True)
         weakref.finalize(self, self._db.close)
         self._db.execute("create table field (name text primary key, value text)")
         # In the order of the command's own result. A field that is not a list is read when it is needed.
