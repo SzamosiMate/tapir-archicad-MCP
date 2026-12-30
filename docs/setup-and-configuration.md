@@ -11,7 +11,7 @@ See [Command discovery](command-discovery.md) for searching the Archicad catalog
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server and its dependencies. It must be available on the PATH seen by your MCP client.
 - An MCP client: the AI application that connects to the server.
 
-uv can download a compatible Python version if needed. If managing Python yourself, the server supports Python 3.12, 3.13, and 3.14.
+uv can download a compatible Python version if needed. If managing Python yourself, the server supports Python 3.12 through 3.15.
 
 The server connects to running Archicad instances on its host and targets Tapir 3.1.0. Available commands and parameters depend on the installed Archicad and Tapir versions. Discovery reports version warnings.
 
