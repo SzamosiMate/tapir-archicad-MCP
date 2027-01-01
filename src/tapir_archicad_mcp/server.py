@@ -64,7 +64,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--port",
         type=int,
-        default=int(os.getenv("TAPIR_MCP_PORT", "8000")),
+        default=os.getenv("TAPIR_MCP_PORT", "8000"),
         help="Port to bind for HTTP-based transports.",
     )
     parser.add_argument(
