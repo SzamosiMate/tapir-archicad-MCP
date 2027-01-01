@@ -94,14 +94,15 @@ def test_server_env_fallback_configuration(monkeypatch, mock_server_run):
     )
 
 
-def test_server_cli_override_configuration(monkeypatch, mock_server_run):
+@pytest.mark.parametrize("env_port", ["9999", "invalid"])
+def test_server_cli_override_configuration(monkeypatch, mock_server_run, env_port):
     """
     Tests that passing CLI flags overrides any existing environment variables
     and resolves correctly on the transport call.
     """
     # Set environment variables that should be overridden
     monkeypatch.setenv("TAPIR_MCP_HOST", "10.0.0.5")
-    monkeypatch.setenv("TAPIR_MCP_PORT", "9999")
+    monkeypatch.setenv("TAPIR_MCP_PORT", env_port)
 
     # Pass different values via command line flags
     monkeypatch.setattr(
@@ -132,6 +133,30 @@ def test_server_cli_override_configuration(monkeypatch, mock_server_run):
         sse_path="/cli-sse-path/sse",
         message_path="/cli-sse-path/messages/",
     )
+
+
+def test_invalid_port_environment_is_rejected(monkeypatch, capsys):
+    from tapir_archicad_mcp.server import parse_args
+
+    _clear_http_env(monkeypatch)
+    monkeypatch.setenv("TAPIR_MCP_PORT", "invalid")
+    monkeypatch.setattr(sys, "argv", ["server.py"])
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+    assert error.value.code == 2
+    assert "argument --port" in capsys.readouterr().err
+
+
+def test_help_is_available_with_invalid_port_environment(monkeypatch, capsys):
+    from tapir_archicad_mcp.server import parse_args
+
+    _clear_http_env(monkeypatch)
+    monkeypatch.setenv("TAPIR_MCP_PORT", "invalid")
+    monkeypatch.setattr(sys, "argv", ["server.py", "--help"])
+    with pytest.raises(SystemExit) as error:
+        parse_args()
+    assert error.value.code == 0
+    assert "usage:" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
